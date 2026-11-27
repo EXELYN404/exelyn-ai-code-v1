@@ -112,13 +112,13 @@ function lookupTierDbIds(tier: TierSelector): number[] {
   const labels = TIER_SIZE_LABELS[tier];
   const placeholders = labels.map(() => '?').join(', ');
   const db = getDb();
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT m.id as id
     FROM models m
     LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
     WHERE m.enabled = 1 AND m.size_label IN (${placeholders})
     ORDER BY COALESCE(fc.priority, 0) ASC, m.id ASC
-  `).all(...labels) as { id: number }[];
+  `).all(...labels)) as { id: number }[];
   return rows.map(r => r.id);
 }
 

@@ -148,10 +148,10 @@ async function readPriorityOverrides(): Promise<Record<string, number>> {
   }
 }
 async function allEngineRows(): Promise<SearchEngineRow[]> {
-  return getDb()
+  return (await getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, key_id, meta_json
                 FROM media_models WHERE modality = ? ORDER BY priority, id`)
-    .all(SEARCH_MODALITY) as SearchEngineRow[];
+    .all(SEARCH_MODALITY)) as SearchEngineRow[];
 }
 
 /** Every search engine row in effective order (local reorder over catalog
@@ -292,7 +292,7 @@ async function tavilyShaped(url: string, platform: string, cred: ReservedProvide
   return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
 }
 const ADAPTERS: Record<string, Adapter> = {
-  async serpsearch: async (cred, query, opts, n) => {
+  serpsearch: async (cred, query, opts, n) => {
     const news = opts.topic === 'news';
     const url = new URL(`${SERPSEARCH_BASE_URL}/${news ? 'news' : 'search'}`);
     url.searchParams.set('query', query);
@@ -317,7 +317,7 @@ const ADAPTERS: Record<string, Adapter> = {
 const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
       title: str(r.title), url: str(r.url), content: str(r.description),
     }));
-    return { async results: keepHits(hits).slice(0, n) };
+    return { results: keepHits(hits).slice(0, n) };
   },
   // Brave: a bad key is a 422 carrying BRAVE_BAD_KEY_CODE (mapped to 401 so
   // coolDown benches it), a QUOTA_LIMITED 429 is spent credit (mapped to 402),
@@ -374,7 +374,7 @@ const rows = news ? parsed?.results : parsed?.web?.results;
       url: str(r.url),
       content: str(r.text) || str(r.summary) || (Array.isArray(r.highlights) ? r.highlights.filter(h => typeof h === 'string').join(' … ') : ''),
     }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   firecrawl: async (cred, query, opts, n) => {
@@ -392,7 +392,7 @@ const rows = news ? parsed?.results : parsed?.web?.results;
       url: str(r.url),
       content: str(r.description) || str(r.snippet) || str(r.markdown),
     }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   linkup: async (cred, query, opts, n) => {
@@ -413,7 +413,7 @@ const rows = news ? parsed?.results : parsed?.web?.results;
 const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
       .filter(r => r.type === undefined || r.type === 'text')
       .map(r => ({ title: str(r.name), url: str(r.url), content: str(r.content) }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   // Keyless: the stored `no-key` sentinel goes through the anonymous Search
@@ -441,7 +441,7 @@ const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
       url: str(r.url),
       content: Array.isArray(r.excerpts) ? r.excerpts.filter(e => typeof e === 'string').join(' … ') : '',
     }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   // Keyless: the stored `no-key` sentinel calls the public endpoint, which
@@ -463,7 +463,7 @@ const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
       url: str(r.url),
       content: str(r.snippet) || str(r.description),
     }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   // Outcrawl ranks hits itself and sends no score, so keepHits scores them by
@@ -479,7 +479,7 @@ const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
       url: str(r.url),
       content: str(r.snippet),
     }));
-    return { async results: keepHits(hits) };
+    return { results: keepHits(hits) };
   },
 
   // TinyFish returns hits in rank order with no score and takes no result
@@ -607,7 +607,7 @@ export interface SearchStatus {
  *  cooldowns. Runs no search and spends no quota. */
 export async function searchStatus(): Promise<SearchStatus> {
   const db = getDb();
-  const keys = db.prepare('SELECT id, platform, status FROM api_keys WHERE enabled = 1').all() as
+  const keys = (await db.prepare('SELECT id, platform, status FROM api_keys WHERE enabled = 1').all()) as
     { id: number; platform: string; status: string }[];
   const rows = orderedEngines().filter(r => ADAPTERS[r.platform]);
   const engines = rows.map(async row => {
@@ -798,10 +798,10 @@ const FREE_LAG_MS = 30 * 24 * 60 * 60 * 1000;
 
 export async function listSearchEngines(): Promise<SearchEngineView[]> {
   const db = getDb();
-  const keyRows = db.prepare(`
+  const keyRows = (await db.prepare(`
     SELECT id, platform, enabled, status FROM api_keys
      WHERE platform = 'custom' OR platform IN (${[...SEARCH_ENGINE_PLATFORMS].map(() => '?').join(', ')})
-  `).all(...SEARCH_ENGINE_PLATFORMS) as { id: number; platform: string; enabled: number; status: string }[];
+  `).all(...SEARCH_ENGINE_PLATFORMS)) as { id: number; platform: string; enabled: number; status: string }[];
   const healthy = (k: { enabled: number; status: string }) => k.enabled === 1 && (k.status === 'healthy' || k.status === 'unknown');
   const monthCounts = new Map(
     (db.prepare(`
@@ -888,12 +888,12 @@ export async function searchAnalytics(range: SearchAnalyticsRange): Promise<Sear
   const where = since ? 'WHERE created_at >= ?' : '';
   const args = since ? [since] : [];
 
-  const totals = db.prepare(`
+  const totals = (await db.prepare(`
     SELECT COUNT(*) AS attempts,
            COALESCE(SUM(CASE WHEN status = 'ok' THEN 1 ELSE 0 END), 0) AS ok,
            COALESCE(AVG(latency_ms), 0) AS avg_latency
       FROM search_requests ${where}
-  `).get(...args) as { attempts: number; ok: number; avg_latency: number };
+  `).get(...args)) as { attempts: number; ok: number; avg_latency: number };
   const today = (db.prepare(`
     SELECT COUNT(*) AS n FROM search_requests WHERE status = 'ok' AND created_at >= datetime('now', 'start of day')
   `).get() as { n: number }).n;

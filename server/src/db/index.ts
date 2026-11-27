@@ -8,6 +8,7 @@ export type { Db, DbFactory, DbStatement } from './types.js';
 let db: Db;
 let pool: Pool | null = null;
 let keyStoreDecryptable: boolean | null = null;
+const settingsCache = new Map<string, string>();
 
 export function getDb(): Db {
   if (!db) {
@@ -190,6 +191,11 @@ export async function initDb(
       value TEXT NOT NULL
     );
   `);
+  try {
+    const rows = await database.query<{ key: string; value: string }>('SELECT key, value FROM settings');
+    settingsCache.clear();
+    for (const r of rows) settingsCache.set(r.key, r.value);
+  } catch { /* ignore during bootstrap */ }
 
   try {
     if (!isEncryptionKeyInitialized()) initEncryptionKey(database as any);
@@ -217,14 +223,20 @@ export async function getUnifiedApiKey(): Promise<string | null> {
 }
 export async function regenerateUnifiedKey(): Promise<string> {
   const key = `exelyn-${crypto.randomBytes(24).toString('hex')}`;
+  settingsCache.set('unified_api_key', key);
   await getDb().prepare("UPDATE settings SET value = ? WHERE key = 'unified_api_key'").run(key);
   return key;
 }
-export async function getSetting(key: string): Promise<string | undefined> {
+export function getSetting(key: string): string | undefined {
+  return settingsCache.get(key);
+}
+export async function getSettingAsync(key: string): Promise<string | undefined> {
   const row = await getDb().prepare('SELECT value FROM settings WHERE key = ?').get<{ value: string }>(key);
+  if (row?.value !== undefined) settingsCache.set(key, row.value);
   return row?.value;
 }
 export async function setSetting(key: string, value: string): Promise<void> {
+  settingsCache.set(key, value);
   await getDb().prepare(`
     INSERT INTO settings (key, value) VALUES (?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value

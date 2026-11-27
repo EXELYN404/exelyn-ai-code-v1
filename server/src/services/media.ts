@@ -229,9 +229,9 @@ async function throwIfClientGone(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw new MediaError('client closed the request', 499);
 }
 export async function listMediaModels(modality: MediaModality): Promise<MediaModelRow[]> {
-  return getDb()
+  return (await getDb()
     .prepare('SELECT * FROM media_models WHERE modality = ? AND enabled = 1 ORDER BY priority, id')
-    .all(modality) as MediaModelRow[];
+    .all(modality)) as MediaModelRow[];
 }
 
 /** All media models (every media modality, including disabled) for the
@@ -239,9 +239,9 @@ export async function listMediaModels(modality: MediaModality): Promise<MediaMod
  *  'search' / 'decision') but have their own pages and APIs, so they are left
  *  out here. */
 export async function listAllMediaModels(): Promise<MediaModelRow[]> {
-  return getDb()
+  return (await getDb()
     .prepare("SELECT * FROM media_models WHERE modality NOT IN ('search', 'decision', 'translation', 'summarization') ORDER BY modality, priority, id")
-    .all() as MediaModelRow[];
+    .all()) as MediaModelRow[];
 }
 interface ProviderCredential {
   release?: () => void;
@@ -1314,7 +1314,7 @@ export async function runImageGeneration(model: string | undefined, params: Imag
     const tried = new Set<number>();
     do {
       const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = KEYLESS_CAPABLE.has(row.platform)
-        ? { credential: { async id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
+        ? { credential: { id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
         : reserveProviderCredential(row, 0, keyId => tried.has(keyId));
       if (!credential) {
         if (budgetBlocked) {
@@ -1794,7 +1794,7 @@ let lastError: MediaError | null = null;
     const tried = new Set<number>();
     do {
       const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = m.platform === 'ovh'
-        ? { credential: { async id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
+        ? { credential: { id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
         : reserveProviderCredential({ platform: m.platform, key_id: m.keyId, model_id: m.modelId }, 0,
         keyId => tried.has(keyId) || (m.platform !== 'custom' && isOnCooldown(m.platform, m.modelId, keyId)));
       if (!credential) {
@@ -1845,7 +1845,7 @@ export async function runSpeech(model: string | undefined, params: SpeechParams)
     const tried = new Set<number>();
     do {
       const { credential, budgetBlocked, cooldownBlocked, cooldownRetryAfterMs } = KEYLESS_CAPABLE.has(row.platform) || row.platform === 'ovh'
-        ? { credential: { async id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
+        ? { credential: { id: null, key: null, baseUrl: null, release: async () => {} }, budgetBlocked: false, cooldownBlocked: false, cooldownRetryAfterMs: undefined }
         : reserveProviderCredential(row, 0, keyId => tried.has(keyId));
       if (!credential) {
         if (budgetBlocked) {

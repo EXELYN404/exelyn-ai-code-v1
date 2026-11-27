@@ -17,7 +17,7 @@ async function requireInferenceAuth(req: Request, res: Response): Promise<boolea
   return true;
 }
 const moderationBody = z.object({
-  async model: z.string().optional(),
+  model: z.string().optional(),
   input: z.union([z.string(), z.array(z.string())]),
 });
 

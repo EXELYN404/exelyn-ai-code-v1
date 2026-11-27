@@ -106,11 +106,11 @@ export async function ineligibleMessage(platform: string, reason: IneligibleReas
 // (or the bundled baseline) wrote, or any embedding / media row, which only
 // the catalog and the bundled baseline write for a built-in platform.
 async function hasCatalogOwnedRows(db: Db, platform: string): Promise<boolean> {
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT (SELECT COUNT(*) FROM models           WHERE platform = ? AND source = 'catalog')
          + (SELECT COUNT(*) FROM embedding_models WHERE platform = ?)
          + (SELECT COUNT(*) FROM media_models     WHERE platform = ?) AS c
-  `).get(platform, platform, platform) as { c: number };
+  `).get(platform, platform, platform)) as { c: number };
   return row.c > 0;
 }
 interface KeyRow {
@@ -257,12 +257,12 @@ export interface BuiltinDiscoveryResult {
   failures: Array<{ platform: string; error: string }>;
 }
 async function usableKeys(db: Db, platform: string): Promise<KeyRow[]> {
-  return db.prepare(`
+  return (await db.prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
       FROM api_keys
      WHERE platform = ? AND enabled = 1 AND status != 'invalid'
      ORDER BY CASE status WHEN 'healthy' THEN 0 ELSE 1 END, id
-  `).all(platform) as KeyRow[];
+  `).all(platform)) as KeyRow[];
 }
 
 /**

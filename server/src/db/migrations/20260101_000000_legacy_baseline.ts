@@ -27,13 +27,13 @@ function renameModel(
   toModelId: string,
   apply: (db: Db) => void,
 ): void {
-  const src = db
+  const src = (await db
     .prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
-    .get(platform, fromModelId) as { id: number } | undefined;
+    .get(platform, fromModelId)) as { id: number } | undefined;
   if (!src) return;
-  const dst = db
+  const dst = (await db
     .prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
-    .get(platform, toModelId) as { id: number } | undefined;
+    .get(platform, toModelId)) as { id: number } | undefined;
   if (dst) {
     // The rename already happened once (or the catalog shipped the new id
     // first). Drop the stale row rather than crash on the UNIQUE index.
@@ -274,7 +274,7 @@ function createTables(db: Db) {
 // requested_model = model_id means the pin was honored; a different model_id
 // means rate limits or failures forced a failover to another model.
 function ensureRequestRequestedModelColumn(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(requests)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'requested_model')) {
     db.prepare('ALTER TABLE requests ADD COLUMN requested_model TEXT').run();
   }
@@ -284,13 +284,13 @@ function ensureRequestRequestedModelColumn(db: Db) {
 // to the first chunk). NULL for non-streaming or pre-existing rows. Feeds the
 // bandit router's latency axis (server/src/services/scoring.ts).
 function ensureRequestTtfbColumn(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(requests)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'ttfb_ms')) {
     db.prepare('ALTER TABLE requests ADD COLUMN ttfb_ms INTEGER').run();
   }
 }
 function ensureRequestKeyIdColumn(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(requests)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'key_id')) {
     db.prepare('ALTER TABLE requests ADD COLUMN key_id INTEGER').run();
   }
@@ -300,7 +300,7 @@ function ensureRequestKeyIdColumn(db: Db) {
 // `base_url` is the upstream endpoint for the user-configured 'custom' provider
 // (#117). NULL for every built-in platform — they use their hardcoded base URL.
 function ensureApiKeysBaseUrlColumn(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(api_keys)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(api_keys)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'base_url')) {
     db.prepare('ALTER TABLE api_keys ADD COLUMN base_url TEXT').run();
   }
@@ -310,7 +310,7 @@ function ensureApiKeysBaseUrlColumn(db: Db) {
 // so several custom providers can coexist (#212). NULL for built-in platforms
 // (any key of the platform serves any of its models).
 function ensureModelsKeyIdColumn(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(models)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(models)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'key_id')) {
     db.prepare('ALTER TABLE models ADD COLUMN key_id INTEGER').run();
     // Backfill: bind pre-existing custom models to the (single) legacy custom
@@ -323,7 +323,7 @@ function ensureModelsKeyIdColumn(db: Db) {
   }
 }
 function seedModels(db: Db) {
-  const count = db.prepare('SELECT COUNT(*) as cnt FROM models').get() as { cnt: number };
+  const count = (await db.prepare('SELECT COUNT(*) as cnt FROM models').get()) as { cnt: number };
   if (count.cnt > 0) return;
 
   const insert = db.prepare(`
@@ -379,7 +379,7 @@ function seedModels(db: Db) {
   insertMany();
 
   // Seed default fallback config from models
-  const allModels = db.prepare('SELECT id, intelligence_rank FROM models ORDER BY intelligence_rank ASC').all() as { id: number; intelligence_rank: number }[];
+  const allModels = (await db.prepare('SELECT id, intelligence_rank FROM models ORDER BY intelligence_rank ASC').all()) as { id: number; intelligence_rank: number }[];
   const insertFallback = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
   const insertFallbacks = db.transaction(() => {
     for (let i = 0; i < allModels.length; i++) {
@@ -462,12 +462,12 @@ const insert = db.prepare(`
     for (const m of newModels) insert.run(...m);
 
     // Ensure every model has a fallback_config row (new inserts + any orphans)
-const missing = db.prepare(`
+const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL
       ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFallback = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -542,11 +542,11 @@ const deleteModel = db.prepare(`DELETE FROM models WHERE platform = ? AND model_
   const applyAdditions = db.transaction(() => {
     for (const a of additions) insert.run(...a);
     // Fallback entries for new models
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -700,11 +700,11 @@ function migrateModelsV4(db: Db) {
 
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -780,11 +780,11 @@ function migrateModelsV5(db: Db) {
   `);
   const apply = db.transaction(() => {
     insert.run('cerebras', 'zai-glm-4.7', 'GLM-4.7 (Cerebras)', 7, 1, 'Frontier', 10, 100, null, null, '~3M', 8192);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -867,11 +867,11 @@ function migrateModelsV6(db: Db) {
   ];
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -928,11 +928,11 @@ function migrateModelsV7(db: Db) {
   ];
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -964,11 +964,11 @@ function migrateModelsV8(db: Db) {
   ];
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1029,11 +1029,11 @@ function migrateModelsV10(db: Db) {
   ];
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1130,11 +1130,11 @@ function migrateModelsV11(db: Db) {
 
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1219,11 +1219,11 @@ function migrateModelsV12(db: Db) {
   ];
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1406,11 +1406,11 @@ function migrateModelsV13(db: Db) {
 
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1476,7 +1476,7 @@ function migrateModelsV15(db: Db) {
 // clear "no vision model" error, while a false positive routes an image to a
 // model that chokes. Idempotent — safe on fresh seeds and upgrades alike.
 function migrateModelsV16Vision(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(models)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(models)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'supports_vision')) {
     db.prepare('ALTER TABLE models ADD COLUMN supports_vision INTEGER NOT NULL DEFAULT 0').run();
   }
@@ -1647,11 +1647,11 @@ function migrateModelsV18OpenCodeZen(db: Db) {
 
   const apply = db.transaction(() => {
     for (const a of additions) insert.run(...a);
-    const missing = db.prepare(`
+    const missing = (await db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-    `).all() as { id: number }[];
+    `).all()) as { id: number }[];
     if (missing.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -1793,7 +1793,7 @@ function migrateModelsV21PruneDead(db: Db) {
 // pollinations). Idempotent — reset-then-set, safe on fresh seeds and
 // upgrades alike.
 function migrateModelsV22Tools(db: Db) {
-  const columns = db.prepare('PRAGMA table_info(models)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(models)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'supports_tools')) {
     db.prepare('ALTER TABLE models ADD COLUMN supports_tools INTEGER NOT NULL DEFAULT 0').run();
   }
@@ -2026,7 +2026,7 @@ function migrateEmbeddingsV1(db: Db) {
 
   // Tag request rows so embeddings traffic doesn't pollute the chat token
   // budget / headroom math. Existing rows backfill to 'chat' via the default.
-  const columns = db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(requests)').all()) as { name: string }[];
   if (!columns.some(col => col.name === 'request_type')) {
     db.prepare("ALTER TABLE requests ADD COLUMN request_type TEXT NOT NULL DEFAULT 'chat'").run();
   }
@@ -2268,11 +2268,11 @@ function migrateQuirksV1(db: Db) {
 /** Append any models not yet in the fallback chain, lowest priority, ordered by
  * intelligence_rank. Shared by the recent model migrations (V18–V20). */
 function backfillFallback(db: Db) {
-  const missing = db.prepare(`
+  const missing = (await db.prepare(`
     SELECT m.id FROM models m
     LEFT JOIN fallback_config f ON m.id = f.model_db_id
     WHERE f.id IS NULL ORDER BY m.intelligence_rank ASC
-  `).all() as { id: number }[];
+  `).all()) as { id: number }[];
   if (missing.length > 0) {
     const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
     const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -2280,7 +2280,7 @@ function backfillFallback(db: Db) {
   }
 }
 function ensureUnifiedKey(db: Db) {
-  const existing = db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string } | undefined;
+  const existing = (await db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get()) as { value: string } | undefined;
   if (!existing) {
     const key = `freellmapi-${crypto.randomBytes(24).toString('hex')}`;
     db.prepare("INSERT INTO settings (key, value) VALUES ('unified_api_key', ?)").run(key);
@@ -2319,7 +2319,7 @@ function migrateProfilesInit(db: Db) {
   `).run();
 
   // 2. Ensure Default profile exists
-  const hasDefault = db.prepare("SELECT COUNT(*) as cnt FROM profiles WHERE type = 'default'").get() as { cnt: number };
+  const hasDefault = (await db.prepare("SELECT COUNT(*) as cnt FROM profiles WHERE type = 'default'").get()) as { cnt: number };
   if (hasDefault.cnt === 0) {
     const minOrder = (db.prepare('SELECT COALESCE(MIN(sort_order), 0) AS mn FROM profiles').get() as { mn: number }).mn;
     const targetOrder = Math.min(-1, minOrder - 1);

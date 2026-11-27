@@ -494,7 +494,7 @@ let appliedPlatformsCache: { raw: string; platforms: Set<string> } | null = null
  * those providers serve.
  */
 export async function appliedCatalogPlatforms(db: Db): Promise<Set<string>> {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON) as { value: string } | undefined;
+  const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON)) as { value: string } | undefined;
   const raw = row?.value ?? '';
   if (appliedPlatformsCache && appliedPlatformsCache.raw === raw) return appliedPlatformsCache.platforms;
   let platforms = new Set<string>();
@@ -914,11 +914,11 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     applyAllModelOverrides(db);
 
     // Ensure every model has a fallback_config row (same invariant migrations keep).
-    const missingFb = db
+    const missingFb = (await db
       .prepare(
         `SELECT m.id FROM models m LEFT JOIN fallback_config f ON m.id = f.model_db_id WHERE f.id IS NULL`,
       )
-      .all() as { id: number }[];
+      .all()) as { id: number }[];
     if (missingFb.length > 0) {
       const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
       const addFb = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
@@ -934,7 +934,7 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // the old size_label NOT IN ('User','Custom') heuristic, which lost user
     // rows whose label didn't follow the convention. The platform/key_id
     // predicates stay as belt and braces.
-    const candidates = db
+    const candidates = (await db
       .prepare(`
         SELECT id, platform, model_id
           FROM models
@@ -942,7 +942,7 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
            AND key_id IS NULL
            AND source = 'catalog'
       `)
-      .all() as { id: number; platform: string; model_id: string }[];
+      .all()) as { id: number; platform: string; model_id: string }[];
     const deleteFb = db.prepare('DELETE FROM fallback_config WHERE model_db_id = ?');
     const deleteModel = db.prepare('DELETE FROM models WHERE id = ?');
     for (const c of candidates) {
@@ -962,9 +962,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // source='catalog' by now, so what is left is exactly the discovered
     // stopgap the catalog has superseded.
     const managed = catalogPlatforms(catalog);
-    const discoveredRows = db
+    const discoveredRows = (await db
       .prepare('SELECT id, platform FROM models WHERE source = ?')
-      .all(DISCOVERED_MODEL_SOURCE) as { id: number; platform: string }[];
+      .all(DISCOVERED_MODEL_SOURCE)) as { id: number; platform: string }[];
     for (const d of discoveredRows) {
       if (!managed.has(d.platform)) continue;
       deleteFb.run(d.id);
@@ -976,9 +976,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // cascade in routes/keys.ts removes these at delete time; this is the
     // backstop for orphans from older builds or manual DB edits. Shared rows
     // (key_id NULL) are never touched — only key-bound rows whose key is gone.
-    const orphanChat = db
+    const orphanChat = (await db
       .prepare('SELECT id FROM models WHERE key_id IS NOT NULL AND key_id NOT IN (SELECT id FROM api_keys)')
-      .all() as { id: number }[];
+      .all()) as { id: number }[];
     for (const o of orphanChat) {
       deleteFb.run(o.id);
       deleteModel.run(o.id);
@@ -994,9 +994,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // catalog that omits those keys must leave them alone. Widening this back
     // to a `!=` filter would silently delete every video row on the first sync
     // from an older catalog.
-    const mediaCandidates = db
+    const mediaCandidates = (await db
       .prepare("SELECT id, platform, model_id FROM media_models WHERE modality IN ('image', 'audio')")
-      .all() as { id: number; platform: string; model_id: string }[];
+      .all()) as { id: number; platform: string; model_id: string }[];
     const deleteMedia = db.prepare('DELETE FROM media_models WHERE id = ?');
     for (const c of mediaCandidates) {
       if (!MEDIA_PLATFORMS.has(c.platform)) continue; // not media-managed by this binary
@@ -1009,9 +1009,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // Prune video rows only when this catalog actually carries the dedicated
     // snapshot. An older catalog cannot know whether a video row was retired.
     if (catalog.videoModels) {
-      const videoCandidates = db
+      const videoCandidates = (await db
         .prepare("SELECT id, platform, model_id FROM media_models WHERE modality = 'video'")
-        .all() as { id: number; platform: string; model_id: string }[];
+        .all()) as { id: number; platform: string; model_id: string }[];
       for (const c of videoCandidates) {
         if (!VIDEO_PLATFORMS.has(c.platform)) continue;
         if (!inVideoCatalog.has(`${c.platform}:${c.model_id}`)) {
@@ -1025,9 +1025,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // snapshot. Custom search relays (platform 'custom') are the user's own
     // and never pruned.
     if (catalog.searchEngines) {
-      const searchCandidates = db
+      const searchCandidates = (await db
         .prepare('SELECT id, platform, model_id FROM media_models WHERE modality = ?')
-        .all(SEARCH_MODALITY) as { id: number; platform: string; model_id: string }[];
+        .all(SEARCH_MODALITY)) as { id: number; platform: string; model_id: string }[];
       for (const c of searchCandidates) {
         if (!SEARCH_ENGINE_PLATFORMS.has(c.platform)) continue;
         if (!inSearchCatalog.has(`${c.platform}:${c.model_id}`)) {
@@ -1040,9 +1040,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // Prune decision models only when the catalog carries the decisionModels
     // snapshot (same rule as search engines).
     if (catalog.decisionModels) {
-      const decisionCandidates = db
+      const decisionCandidates = (await db
         .prepare('SELECT id, platform, model_id FROM media_models WHERE modality = ?')
-        .all(DECISION_MODALITY) as { id: number; platform: string; model_id: string }[];
+        .all(DECISION_MODALITY)) as { id: number; platform: string; model_id: string }[];
       for (const c of decisionCandidates) {
         if (!CATALOG_DECISION_PLATFORMS.has(c.platform)) continue;
         if (!inDecisionCatalog.has(`${c.platform}:${c.model_id}`)) {
@@ -1056,9 +1056,9 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
     // snapshot (mirrors the embeddings rule), scoped to the modality so
     // image/audio rows are never touched by it.
     if (catalog.transcriptionModels) {
-      const sttCandidates = db
+      const sttCandidates = (await db
         .prepare("SELECT id, platform, model_id FROM media_models WHERE modality = 'transcription'")
-        .all() as { id: number; platform: string; model_id: string }[];
+        .all()) as { id: number; platform: string; model_id: string }[];
       for (const c of sttCandidates) {
         if (!TRANSCRIPTION_PLATFORMS.has(c.platform)) continue;
         if (!inTranscriptionCatalog.has(`${c.platform}:${c.model_id}`)) {
@@ -1090,7 +1090,7 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
       // 3.5 family is asymmetric and rejects the custom probe with HTTP 400
       // "'input_type' parameter is required for asymmetric models"), so
       // binding it to a key was the only way to keep it alive.
-      const embeddingCandidates = db
+      const embeddingCandidates = (await db
         .prepare(`
           SELECT id, platform, model_id
             FROM embedding_models
@@ -1098,7 +1098,7 @@ async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<
              AND key_id IS NULL
              AND source = 'catalog'
         `)
-        .all() as { id: number; platform: string; model_id: string }[];
+        .all()) as { id: number; platform: string; model_id: string }[];
       const deleteEmbedding = db.prepare('DELETE FROM embedding_models WHERE id = ?');
       for (const c of embeddingCandidates) {
         if (!EMBEDDING_PLATFORMS.has(c.platform)) continue;

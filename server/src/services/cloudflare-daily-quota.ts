@@ -53,9 +53,9 @@ export function benchCloudflareAccount(
  */
 export function benchCloudflareAccountId(account: string, durationMs: number, source: CooldownSource): number {
   const db = getDb();
-  const keys = db.prepare(
+  const keys = (await db.prepare(
     "SELECT id, encrypted_key, iv, auth_tag FROM api_keys WHERE platform = 'cloudflare' AND enabled = 1",
-  ).all() as { id: number; encrypted_key: string; iv: string; auth_tag: string }[];
+  ).all()) as { id: number; encrypted_key: string; iv: string; auth_tag: string }[];
   const keyIds = keys.filter(k => {
     try {
       return cloudflareAccountId(decrypt(k.encrypted_key, k.iv, k.auth_tag)) === account;
@@ -65,9 +65,9 @@ export function benchCloudflareAccountId(account: string, durationMs: number, so
   }).map(k => k.id);
   if (keyIds.length === 0) return 0;
 
-  const models = db.prepare(
+  const models = (await db.prepare(
     "SELECT model_id FROM models WHERE platform = 'cloudflare' AND enabled = 1",
-  ).all() as { model_id: string }[];
+  ).all()) as { model_id: string }[];
 
   let benched = 0;
   for (const keyId of keyIds) {

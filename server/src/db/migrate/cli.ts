@@ -168,13 +168,13 @@ async function toMigrationBindingName(filename: string): Promise<string> {
   return `migration${filename.replace(/\.ts$/, '').replace(/[^a-zA-Z0-9_]/g, '_')}`;
 }
 async function dropAllUserTables(db: Db): Promise<void> {
-  const tables = db.prepare(`
+  const tables = (await db.prepare(`
     SELECT name
       FROM sqlite_master
      WHERE type = 'table'
        AND name NOT LIKE 'sqlite_%'
      ORDER BY name ASC
-  `).all() as { name: string }[];
+  `).all()) as { name: string }[];
 
   db.pragma('foreign_keys = OFF');
   try {

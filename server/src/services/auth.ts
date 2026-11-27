@@ -42,7 +42,7 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 export function userCount(): number {
-  const row = getDb().prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number };
+  const row = (await getDb().prepare('SELECT COUNT(*) AS c FROM users').get()) as { c: number };
   return row.c;
 }
 
@@ -94,8 +94,8 @@ const randomSecret = crypto.randomBytes(32).toString('hex');
 /** Verify credentials. Returns the user on success, null on failure. */
 export function verifyCredentials(email: string, password: string): SessionUser | null {
   const db = getDb();
-  const row = db.prepare('SELECT id, email, password_hash, has_local_password FROM users WHERE email = ?')
-    .get(normalizeEmail(email)) as { id: number; email: string; password_hash: string; has_local_password: number } | undefined;
+  const row = (await db.prepare('SELECT id, email, password_hash, has_local_password FROM users WHERE email = ?')
+    .get(normalizeEmail(email))) as { id: number; email: string; password_hash: string; has_local_password: number } | undefined;
   if (!row || row.has_local_password === 0) return null;
   if (!verifyPassword(password, row.password_hash)) return null;
   return {
@@ -115,7 +115,7 @@ export function desktopSessionToken(): string {
   if (userCount() === 0) {
     createUser('desktop@localhost', crypto.randomBytes(24).toString('hex'));
   }
-const first = getDb().prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get() as { id: number };
+const first = (await getDb().prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get()) as { id: number };
   return createSession(first.id, 'desktop');
 }
 
@@ -142,11 +142,11 @@ export function stampSessionReauthenticated(tokenHash: string, now = Date.now())
 export function validateSession(token: string | undefined | null): SessionUser | null {
   if (!token) return null;
   const db = getDb();
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT s.user_id, s.expires_at_ms, s.auth_source, s.reauthenticated_at_ms, u.email, u.has_local_password
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ?
-  `).get(sha256(token)) as {
+  `).get(sha256(token))) as {
     user_id: number;
     expires_at_ms: number;
     auth_source: string;
@@ -209,8 +209,8 @@ export function resetReauthFailures(): void {
 /** Update the email of the authenticated user after verifying the current password. Throws { code: 'email_taken' } on conflict. */
 export function updateEmail(userId: number, currentPassword: string, newEmail: string): boolean {
   const db = getDb();
-  const row = db.prepare('SELECT password_hash, has_local_password FROM users WHERE id = ?')
-    .get(userId) as { password_hash: string; has_local_password: number } | undefined;
+  const row = (await db.prepare('SELECT password_hash, has_local_password FROM users WHERE id = ?')
+    .get(userId)) as { password_hash: string; has_local_password: number } | undefined;
   if (!row || row.has_local_password === 0) return false;
   if (!verifyPassword(currentPassword, row.password_hash)) return false;
 
@@ -229,8 +229,8 @@ export function updateEmail(userId: number, currentPassword: string, newEmail: s
 /** Update the password of the authenticated user after verifying the current one. Invalidates all sessions on success. */
 export function updatePassword(userId: number, currentPassword: string, newPassword: string): boolean {
   const db = getDb();
-  const row = db.prepare('SELECT password_hash, has_local_password FROM users WHERE id = ?')
-    .get(userId) as { password_hash: string; has_local_password: number } | undefined;
+  const row = (await db.prepare('SELECT password_hash, has_local_password FROM users WHERE id = ?')
+    .get(userId)) as { password_hash: string; has_local_password: number } | undefined;
   if (!row || row.has_local_password === 0) return false;
   if (!verifyPassword(currentPassword, row.password_hash)) return false;
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(newPassword), userId);
@@ -240,7 +240,7 @@ export function updatePassword(userId: number, currentPassword: string, newPassw
 
 /** The single account's email, or null before first-run setup. */
 export function accountEmail(): string | null {
-  const row = getDb().prepare('SELECT email FROM users LIMIT 1').get() as { email: string } | undefined;
+  const row = (await getDb().prepare('SELECT email FROM users LIMIT 1').get()) as { email: string } | undefined;
   return row?.email ?? null;
 }
 
@@ -252,7 +252,7 @@ export function accountEmail(): string | null {
  */
 export function resetUserPassword(newPassword: string): SessionUser | null {
   const db = getDb();
-  const row = db.prepare('SELECT id, email FROM users LIMIT 1').get() as { id: number; email: string } | undefined;
+  const row = (await db.prepare('SELECT id, email FROM users LIMIT 1').get()) as { id: number; email: string } | undefined;
   if (!row) return null;
   db.prepare('UPDATE users SET password_hash = ?, has_local_password = 1 WHERE id = ?')
     .run(hashPassword(newPassword), row.id);

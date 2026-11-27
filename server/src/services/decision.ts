@@ -125,10 +125,10 @@ async function parseMeta(raw: string | null): Promise<DecisionModelMeta> {
   }
 }
 async function allDecisionRows(): Promise<DecisionModelRow[]> {
-  return getDb()
+  return (await getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, meta_json, key_id
                 FROM media_models WHERE modality = ? ORDER BY priority, id`)
-    .all(DECISION_MODALITY) as DecisionModelRow[];
+    .all(DECISION_MODALITY)) as DecisionModelRow[];
 }
 
 // ── Adapters ────────────────────────────────────────────────────────────────
@@ -202,11 +202,11 @@ async function cloudflareKey(key: string): { accountId: string; token: string } 
   return { accountId: key.slice(0, sep), token: key.slice(sep + 1) };
 }
 const ADAPTERS: Record<string, Adapter> = {
-  async nutrient: async (cred, modelId, body, signal) => {
+  nutrient: async (cred, modelId, body, signal) => {
     if (!['nutrient-document-decision','nutrient-systemone'].includes(modelId)) throw new DecisionError('Unsupported Nutrient decision model', 400);
     const json = await upstream('https://api.nutrient.io/ai/v1/systemone', 'nutrient', {
       method: 'POST', redirect: 'error', headers: {Authorization: 'Bearer ' + cred.key, 'Content-Type': 'application/json'},
-      body: JSON.stringify({async model:modelId, state:body.state, questions:body.questions}),
+      body: JSON.stringify({model:modelId, state:body.state, questions:body.questions}),
     }, signal);
     return checkedDecisionResult(json, 'nutrient', modelId, body);
   },
@@ -252,7 +252,7 @@ const answers = new Map<string, unknown>();
       }
       answers.set(a.name, { type: 'noul', noul: a.probability });
     }
-    return { answers: Object.fromEntries(answers), usage: { async input_tokens: json.usage.input_tokens, output_tokens: 0 } };
+    return { answers: Object.fromEntries(answers), usage: { input_tokens: json.usage.input_tokens, output_tokens: 0 } };
   },
   // Gemini Decisions uses input (not System One's state) and reports usage
   // under total_input_tokens. It is not a generateContent/chat model.
@@ -309,7 +309,7 @@ const answers = new Map<string, unknown>();
       ? body.state : { message: body.state };
     const json = await upstream('https://aisenseapi.com/services/v1/decide', 'aisense', {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ async model: modelId, state, questions: body.questions }),
+      body: JSON.stringify({ model: modelId, state, questions: body.questions }),
     }, signal);
     return checkedDecisionResult(json, 'aisense', modelId, body);
   },
@@ -380,7 +380,7 @@ const allowed = q.type === 'choice' ? Object.keys(q.criteria as object) : (q.cri
       answers.set(a.name, { type: q.type, [q.type]: a[q.type], probabilities: Object.fromEntries(probabilities), confidence: a.confidence });
     }
     if (answers.size !== questions.length) throw new DecisionError('blockrun omitted requested answers', 502);
-    return { async answers: Object.fromEntries(answers), usage: usageOf(json.usage) };
+    return { answers: Object.fromEntries(answers), usage: usageOf(json.usage) };
   },
   apinex: async (cred, modelId, body, signal) => {
     const json = await upstream(`${APINEX_BASE_URL}/decisions`, 'apinex', {
@@ -448,7 +448,7 @@ const answers = answersOf(json.answers, 'beatapi');
     if (json?.success === false || !json?.result) {
       throw new DecisionError(`cloudflare: ${json?.errors?.[0]?.message ?? 'no result'}`, 502);
     }
-    return { async answers: answersOf(json.result.answers, 'cloudflare'), usage: usageOf(json.result.usage) };
+    return { answers: answersOf(json.result.answers, 'cloudflare'), usage: usageOf(json.result.usage) };
   },
   // OpenRouter serves decision models on its alpha decisions endpoint (not
   // under /api/v1), same System One body with the full model id.
@@ -820,10 +820,10 @@ export interface DecisionModelView {
 export async function listDecisionModels(): Promise<DecisionModelView[]> {
   const db = getDb();
   const platforms = [...DECISION_PLATFORMS];
-  const keyRows = db.prepare(`
+  const keyRows = (await db.prepare(`
     SELECT platform, enabled, status FROM api_keys
      WHERE platform IN (${platforms.map(() => '?').join(', ')})
-  `).all(...platforms) as { platform: string; enabled: number; status: string }[];
+  `).all(...platforms)) as { platform: string; enabled: number; status: string }[];
   const healthy = (k: { enabled: number; status: string }) => k.enabled === 1 && (k.status === 'healthy' || k.status === 'unknown');
   const monthCounts = new Map(
     (db.prepare(`

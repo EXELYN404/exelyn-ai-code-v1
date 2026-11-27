@@ -1,9 +1,9 @@
 import type { Db } from '../db/types.js';
 
 function boundModelCount(db: Db, keyId: number): number {
-  const chat = db.prepare("SELECT COUNT(*) AS n FROM models WHERE platform = 'custom' AND key_id = ?").get(keyId) as { n: number };
-  const embeddings = db.prepare("SELECT COUNT(*) AS n FROM embedding_models WHERE platform = 'custom' AND key_id = ?").get(keyId) as { n: number };
-  const media = db.prepare("SELECT COUNT(*) AS n FROM media_models WHERE platform = 'custom' AND key_id = ?").get(keyId) as { n: number };
+  const chat = (await db.prepare("SELECT COUNT(*) AS n FROM models WHERE platform = 'custom' AND key_id = ?").get(keyId)) as { n: number };
+  const embeddings = (await db.prepare("SELECT COUNT(*) AS n FROM embedding_models WHERE platform = 'custom' AND key_id = ?").get(keyId)) as { n: number };
+  const media = (await db.prepare("SELECT COUNT(*) AS n FROM media_models WHERE platform = 'custom' AND key_id = ?").get(keyId)) as { n: number };
   return chat.n + embeddings.n + media.n;
 }
 
@@ -31,8 +31,8 @@ function endpointModelCount(db: Db, baseUrl: string): number {
 export function deleteUnusedCustomEndpointKey(db: Db, keyId: number | null | undefined) {
   if (keyId == null) return;
 
-  const row = db.prepare("SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom'")
-    .get(keyId) as { base_url: string | null } | undefined;
+  const row = (await db.prepare("SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom'")
+    .get(keyId)) as { base_url: string | null } | undefined;
 
   // No base_url means no pool to belong to, so the key answers for itself.
   if (!row?.base_url) {

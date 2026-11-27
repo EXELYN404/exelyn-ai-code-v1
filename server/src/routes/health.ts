@@ -14,7 +14,7 @@ export const healthRouter = Router();
 healthRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
 
-  const platforms = db.prepare(`
+  const platforms = (await db.prepare(`
     SELECT
       platform,
       COUNT(*) as total_keys,
@@ -26,13 +26,13 @@ healthRouter.get('/', async (_req: Request, res: Response) => {
       SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END) as enabled_keys
     FROM api_keys
     GROUP BY platform
-  `).all() as any[];
+  `).all()) as any[];
 
-  const keys = db.prepare(`
+  const keys = (await db.prepare(`
     SELECT id, platform, label, status, enabled, created_at, last_checked_at, last_healthy_at, last_health_error
     FROM api_keys
     ORDER BY platform, created_at DESC
-  `).all() as any[];
+  `).all()) as any[];
 
   res.json({
     platforms: platforms.map(p => ({
@@ -61,7 +61,7 @@ healthRouter.get('/', async (_req: Request, res: Response) => {
     degradation: getDegradationStatus(),
     // false means the encryption key no longer matches the stored ciphertext,
     // so every key below fails with a decrypt error for the same reason.
-    keyStore: { async decryptable: isKeyStoreDecryptable() },
+    keyStore: { decryptable: isKeyStoreDecryptable() },
   });
 });
 
@@ -81,7 +81,7 @@ const status = await checkKeyHealth(keyId);
 // don't apply, and providers that must not be polled (#1599) are checked too.
 healthRouter.post('/check-all', async (_req: Request, res: Response) => {
   await checkAllKeys({ force: true, manual: true });
-  res.json({ async success: true });
+  res.json({ success: true });
 });
 
 // Poll one key's provider-reported balance now (#1403). The health pass only
@@ -97,7 +97,7 @@ healthRouter.post('/quota/:keyId', async (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const row = db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId) as any;
+  const row = (await db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId)) as any;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
     return;

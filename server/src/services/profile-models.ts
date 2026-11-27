@@ -1,11 +1,11 @@
 import type { Db } from '../db/types.js';
 
 export function getActiveProfileId(db: Db): number | null {
-  const setting = db.prepare("SELECT value FROM settings WHERE key = 'active_profile_id'").get() as { value: string } | undefined;
+  const setting = (await db.prepare("SELECT value FROM settings WHERE key = 'active_profile_id'").get()) as { value: string } | undefined;
   if (!setting) return null;
   const profileId = parseInt(setting.value, 10);
   if (!Number.isInteger(profileId)) return null;
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as { id: number } | undefined;
+  const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId)) as { id: number } | undefined;
   return profile ? profileId : null;
 }
 
@@ -17,8 +17,8 @@ const AUTO_INCLUDING_PROFILES_SQL = `
 `;
 
 export function ensureModelInProfiles(db: Db, modelDbId: number): void {
-  const profiles = db.prepare(AUTO_INCLUDING_PROFILES_SQL).all() as { id: number }[];
-  const fallback = db.prepare('SELECT enabled FROM fallback_config WHERE model_db_id = ?').get(modelDbId) as { enabled: number } | undefined;
+  const profiles = (await db.prepare(AUTO_INCLUDING_PROFILES_SQL).all()) as { id: number }[];
+  const fallback = (await db.prepare('SELECT enabled FROM fallback_config WHERE model_db_id = ?').get(modelDbId)) as { enabled: number } | undefined;
   if (!fallback) return;
 
   const exists = db.prepare('SELECT 1 FROM profile_models WHERE profile_id = ? AND model_db_id = ?');
@@ -32,7 +32,7 @@ export function ensureModelInProfiles(db: Db, modelDbId: number): void {
   }
 }
 export function ensureAllModelsInProfiles(db: Db): void {
-  const profiles = db.prepare(AUTO_INCLUDING_PROFILES_SQL).all() as { id: number }[];
+  const profiles = (await db.prepare(AUTO_INCLUDING_PROFILES_SQL).all()) as { id: number }[];
   if (profiles.length === 0) return;
 
   const missing = db.prepare(`

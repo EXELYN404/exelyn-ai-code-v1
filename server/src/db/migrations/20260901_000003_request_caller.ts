@@ -14,7 +14,7 @@
 import type { Db } from '../types.js';
 
 function hasColumn(db: Db, table: string, column: string): boolean {
-  const row = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  const row = (await db.prepare(`PRAGMA table_info(${table})`).all()) as Array<{ name: string }>;
   return row.some(c => c.name === column);
 }
 export function up(db: Db): void {

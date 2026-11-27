@@ -119,13 +119,13 @@ export function getPenaltyInspector(): PenaltyInspectorSnapshot {
   const penalties = getAllPenalties();
   if (penalties.length > 0) {
     const placeholders = penalties.map(() => '?').join(',');
-    const models = db.prepare(`
+    const models = (await db.prepare(`
       SELECT m.id AS model_db_id, m.platform, m.model_id, m.display_name,
              m.enabled AS model_enabled, fc.enabled AS fallback_enabled, fc.priority
         FROM models m
         LEFT JOIN fallback_config fc ON fc.model_db_id = m.id
        WHERE m.id IN (${placeholders})
-    `).all(...penalties.map(p => p.modelDbId)) as Array<{
+    `).all(...penalties.map(p => p.modelDbId))) as Array<{
       model_db_id: number;
       platform: string;
       model_id: string;
@@ -151,7 +151,7 @@ export function getPenaltyInspector(): PenaltyInspectorSnapshot {
       addReason(row, 'penalty');
     }
   }
-const cooldownRows = db.prepare(`
+const cooldownRows = (await db.prepare(`
     SELECT c.platform, c.model_id, c.key_id, c.expires_at_ms,
            m.id AS model_db_id, m.display_name, m.enabled AS model_enabled,
            fc.enabled AS fallback_enabled, fc.priority,
@@ -162,7 +162,7 @@ const cooldownRows = db.prepare(`
       LEFT JOIN api_keys ak ON ak.id = c.key_id
      WHERE c.expires_at_ms > ?
      ORDER BY c.expires_at_ms ASC
-  `).all(now) as Array<{
+  `).all(now)) as Array<{
     platform: string;
     model_id: string;
     key_id: number;
@@ -195,7 +195,7 @@ const cooldownRows = db.prepare(`
     addReason(row, 'cooldown');
   }
 const since = toSqliteDateTime(now - INSPECTOR_LOOKBACK_MINUTES * 60 * 1000);
-  const errorRows = db.prepare(`
+  const errorRows = (await db.prepare(`
     SELECT r.id, r.platform, r.model_id, r.key_id, r.error, r.latency_ms, r.created_at,
            m.id AS model_db_id, m.display_name, m.enabled AS model_enabled,
            fc.enabled AS fallback_enabled, fc.priority,
@@ -208,7 +208,7 @@ const since = toSqliteDateTime(now - INSPECTOR_LOOKBACK_MINUTES * 60 * 1000);
        AND r.created_at >= ?
      ORDER BY r.created_at DESC, r.id DESC
      LIMIT 250
-  `).all(since) as Array<{
+  `).all(since)) as Array<{
     id: number;
     platform: string;
     model_id: string;

@@ -660,7 +660,7 @@ async function enforceFusionResponseFormat(result: FusionResult, responseFormat:
 }
 async function quotaContextForRoute(route: RouteResult, endpoint: string): Promise<QuotaObservationContext> {
   return {
-    async platform: route.platform as Platform,
+    platform: route.platform as Platform,
     keyId: route.keyId,
     modelId: route.modelId,
     quotaPoolKey: inferQuotaPoolKey(route.platform as Platform, route.modelId),
@@ -902,11 +902,11 @@ const IMAGE_TOKEN_ESTIMATE = 1000;
       const sticky = getStickyModel(sessionMessages, sessionIdHeader, stickyStrategyKey);
       preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
     } else {
-      const enabled = db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(routedModel) as { id: number } | undefined;
+      const enabled = (await db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(routedModel)) as { id: number } | undefined;
       if (enabled) {
         preferredModel = enabled.id;
       } else {
-        const disabled = db.prepare('SELECT id FROM models WHERE model_id = ?').get(routedModel) as { id: number } | undefined;
+        const disabled = (await db.prepare('SELECT id FROM models WHERE model_id = ?').get(routedModel)) as { id: number } | undefined;
         const reason = disabled ? 'is disabled' : 'is not in the catalog';
         res.status(400).json({
           error: {
@@ -1083,7 +1083,7 @@ const responseId = newId('resp');
         estimatedTokens: estimatedTotal,
         vision: hasImage,
         hooks: {
-          async onJudgeDelta: async (delta) => {
+          onJudgeDelta: async (delta) => {
             if (!delta) return;
             openTextItem();
             fusionSse('response.output_text.delta', {
@@ -1710,7 +1710,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       }));
 
       traceRouteEvent('Responses', {
-        async event: 'ok',
+        event: 'ok',
         requestId: requestGroupId,
         attempt,
         platform: route.platform,
@@ -1726,7 +1726,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       const latency = Date.now() - start;
       const safeError = sanitizeProviderErrorMessage(err.message);
       traceRouteEvent('Responses', {
-        async event: 'fail',
+        event: 'fail',
         requestId: requestGroupId,
         attempt,
         platform: route.platform,
@@ -1749,7 +1749,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       } else {
         setFallbackHeaders(res, info.attempts.length, info.attempts);
         setExhaustionHeaders(res, exhaustion);
-        res.status(exhaustion.status).json({ async error: exhaustionErrorPayload(exhaustion) });
+        res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion) });
       }
     },
     onExhausted: async (exhaustion, info) => {

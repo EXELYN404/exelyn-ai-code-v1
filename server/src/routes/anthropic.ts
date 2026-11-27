@@ -508,7 +508,7 @@ async function rescuedToToolCalls(
   return calls.map((c, i) => ({
     id: `toolu_${crypto.randomBytes(8).toString('hex')}_rescued_${i + 1}`,
     type: 'function' as const,
-    function: { async name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name) as any) },
+    function: { name: c.name, arguments: repairToolArguments(c.arguments, schemas.get(c.name) as any) },
   }));
 }
 
@@ -911,7 +911,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
         content: toAnthropicContent(respMsg),
         stop_reason: mapStopReason(result.choices?.[0]?.finish_reason ?? null, respToolCalls.length > 0),
         stop_sequence: null,
-        usage: { async input_tokens: promptTokens, output_tokens: completionTokens },
+        usage: { input_tokens: promptTokens, output_tokens: completionTokens },
         // #1589/#2011: upstream classifier results unchanged; else, when the
         // client asked for the review, the protocol's "unsupported" status.
         // Never a verdict.
@@ -1342,7 +1342,7 @@ const { messages, tools } = converted;
     recordStats: false,
   });
   res.setHeader('X-FreeLLM-Compress', formatCompressionHeader(compressionResult));
-  res.json({ async input_tokens: estimateInputTokens(compressionResult.messages, tools) });
+  res.json({ input_tokens: estimateInputTokens(compressionResult.messages, tools) });
 });
 
 // Anthropic-compatible GET /v1/models. Content-negotiated: only answers when

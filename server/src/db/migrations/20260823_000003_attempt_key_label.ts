@@ -16,13 +16,13 @@ import type { Db } from '../types.js';
  * later, historical attempts keep the label they actually used.
  */
 export function up(db: Db): void {
-  const columns = db.prepare(`PRAGMA table_info(request_attempts)`).all() as { name: string }[];
+  const columns = (await db.prepare(`PRAGMA table_info(request_attempts)`).all()) as { name: string }[];
   if (!columns.some((c) => c.name === 'key_label')) {
     db.prepare('ALTER TABLE request_attempts ADD COLUMN key_label TEXT').run();
   }
 }
 export function down(db: Db): void {
-  const columns = db.prepare(`PRAGMA table_info(request_attempts)`).all() as { name: string }[];
+  const columns = (await db.prepare(`PRAGMA table_info(request_attempts)`).all()) as { name: string }[];
   if (columns.some((c) => c.name === 'key_label')) {
     db.prepare('ALTER TABLE request_attempts DROP COLUMN key_label').run();
   }

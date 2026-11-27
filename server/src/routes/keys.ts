@@ -117,7 +117,7 @@ const ALLOWED_IMPORT_EXTENSIONS = new Set(['.env', '.json', '.jsonc', '.md', '.t
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { async fileSize: 5 * 1024 * 1024, files: 10 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 10 },
   fileFilter: async (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_IMPORT_EXTENSIONS.has(ext)) {
@@ -297,11 +297,11 @@ export async function isExportableKey(row: { platform: string; baseUrl: string |
 // (#1327).
 async function enabledModelCount(platform: string): Promise<number> {
   const db = getDb();
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT (SELECT COUNT(*) FROM models           WHERE platform = ? AND enabled = 1)
          + (SELECT COUNT(*) FROM embedding_models WHERE platform = ? AND enabled = 1)
          + (SELECT COUNT(*) FROM media_models     WHERE platform = ? AND enabled = 1) AS c
-  `).get(platform, platform, platform) as { c: number };
+  `).get(platform, platform, platform)) as { c: number };
   return row.c;
 }
 
@@ -367,14 +367,14 @@ const baseUrl = openAICompatBaseUrl(platform);
 // "check off".
 keysRouter.get('/providers', (_req: Request, res: Response) => {
   const db = getDb();
-  const countRows = db.prepare(`
+  const countRows = (await db.prepare(`
     SELECT
       platform,
       COUNT(*) AS total_keys,
       SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END) AS enabled_keys
     FROM api_keys
     GROUP BY platform
-  `).all() as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
+  `).all()) as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
   const countsByPlatform = new Map(countRows.map(r => [r.platform, r]));
 
   const providers = getAllProviders()
@@ -401,7 +401,7 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
   res.json({
     providers,
     summary: {
-      async total: providers.length,
+      total: providers.length,
       configured,
       unconfigured: providers.length - configured,
     },
@@ -411,7 +411,7 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
 // List all keys (masked)
 keysRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
-  const rows = db.prepare('SELECT * FROM api_keys ORDER BY created_at DESC').all() as any[];
+  const rows = (await db.prepare('SELECT * FROM api_keys ORDER BY created_at DESC').all()) as any[];
   const modelCounts = new Map<string, number>();
   const modelCountFor = async (platform: string): number => {
     if (!modelCounts.has(platform)) modelCounts.set(platform, enabledModelCount(platform));
@@ -552,7 +552,7 @@ const cooldowns = cooldownsByKeyId.get(Number(row.id)) ?? [];
       models: row.platform === 'custom' ? (modelsByEndpoint.get(endpointOf(Number(row.id))) ?? []) : undefined,
       modelDiscovery: canDiscover(row.platform),
       cooldowns: cooldowns.map(c => ({
-        async modelId: c.modelId,
+        modelId: c.modelId,
         source: c.source,
         expiresAtMs: c.expiresAtMs,
         remainingMs: c.remainingMs,
@@ -590,8 +590,8 @@ keysRouter.delete('/:id/cooldowns/checkin', async (req: Request, res: Response) 
     res.status(400).json({ error: 'Invalid key id' });
     return;
   }
-const row = getDb().prepare('SELECT platform FROM api_keys WHERE id = ?')
-    .get(id) as { platform: string } | undefined;
+const row = (await getDb().prepare('SELECT platform FROM api_keys WHERE id = ?')
+    .get(id)) as { platform: string } | undefined;
   if (!row) {
     res.status(404).json({ error: 'Key not found' });
     return;
@@ -675,7 +675,7 @@ keysRouter.get('/export', async (req: Request, res: Response) => {
   if (healthyOnly) {
     whereClause = "WHERE status = 'healthy'";
   }
-const rows = db.prepare(`SELECT * FROM api_keys ${whereClause} ORDER BY platform, created_at ASC`).all() as any[];
+const rows = (await db.prepare(`SELECT * FROM api_keys ${whereClause} ORDER BY platform, created_at ASC`).all()) as any[];
 
   // Decrypt and filter — only export keys with a real value
   const decryptedKeys = rows
@@ -789,8 +789,8 @@ keysRouter.post('/:id/reveal', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-const row = getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
-    .get(id) as { encrypted_key: string; iv: string; auth_tag: string } | undefined;
+const row = (await getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
+    .get(id)) as { encrypted_key: string; iv: string; auth_tag: string } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
     return;
@@ -799,22 +799,22 @@ const row = getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WH
   try {
     res.json({ key: decrypt(row.encrypted_key, row.iv, row.auth_tag) });
   } catch {
-    res.status(500).json({ error: { async message: 'This key could not be decrypted. It was stored with a different ENCRYPTION_KEY.' } });
+    res.status(500).json({ error: { message: 'This key could not be decrypted. It was stored with a different ENCRYPTION_KEY.' } });
   }
 });
 
 // #1870: no-key providers this install's catalog offers but it has not added.
 keysRouter.get('/keyless-available', async (_req: Request, res: Response) => {
-  res.json({ async providers: availableKeylessProviders() });
+  res.json({ providers: availableKeylessProviders() });
 });
 
 keysRouter.post('/keyless-available/enable', async (_req: Request, res: Response) => {
-  res.json({ async enabled: enableAvailableKeylessProviders() });
+  res.json({ enabled: enableAvailableKeylessProviders() });
 });
 
 keysRouter.post('/keyless-available/dismiss', async (_req: Request, res: Response) => {
   dismissAvailableKeylessProviders();
-  res.json({ async ok: true });
+  res.json({ ok: true });
 });
 
 // Add a key
@@ -848,8 +848,8 @@ const { platform } = parsed.data;
   const db = getDb();
 
   if (isKeyless) {
-    const rows = db.prepare('SELECT id, encrypted_key, iv, auth_tag FROM api_keys WHERE platform = ? ORDER BY id')
-      .all(platform) as { id: number; encrypted_key: string; iv: string; auth_tag: string }[];
+    const rows = (await db.prepare('SELECT id, encrypted_key, iv, auth_tag FROM api_keys WHERE platform = ? ORDER BY id')
+      .all(platform)) as { id: number; encrypted_key: string; iv: string; auth_tag: string }[];
     const plaintext = async (r: typeof rows[number]): string | null => {
       try { return decrypt(r.encrypted_key, r.iv, r.auth_tag); } catch { return null; }
     };
@@ -1003,8 +1003,8 @@ async function resolveEndpointRef(ref: { keyId?: number; baseUrl?: string }): Pr
   const requestedBaseUrl = ref.baseUrl === undefined ? undefined : normalizeBaseUrl(ref.baseUrl);
 
   if (ref.keyId !== undefined) {
-    const row = db.prepare('SELECT id, platform, base_url, encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
-      .get(ref.keyId) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string } | undefined;
+    const row = (await db.prepare('SELECT id, platform, base_url, encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
+      .get(ref.keyId)) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string } | undefined;
     if (!row || row.platform !== 'custom' || !row.base_url) {
       throw Object.assign(new Error('keyId does not name a custom endpoint'), { status: 400 });
     }
@@ -1024,10 +1024,10 @@ let storedKey: string | null = null;
 
   // Any key of this base_url serves the whole endpoint (#619), so the first one
   // is as good a representative as any.
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT id, encrypted_key, iv, auth_tag FROM api_keys
      WHERE platform = 'custom' AND base_url = ? ORDER BY id
-  `).all(requestedBaseUrl) as Array<{ id: number; encrypted_key: string; iv: string; auth_tag: string }>;
+  `).all(requestedBaseUrl)) as Array<{ id: number; encrypted_key: string; iv: string; auth_tag: string }>;
   for (const row of rows) {
     try {
       return { baseUrl: requestedBaseUrl, keyId: row.id, storedKey: decrypt(row.encrypted_key, row.iv, row.auth_tag) };
@@ -1095,9 +1095,9 @@ async function registerImportedModels(
 
   for (const m of embeds) {
     try {
-      const existing = db.prepare(
+      const existing = (await db.prepare(
         "SELECT dimensions FROM embedding_models WHERE platform = 'custom' AND model_id = ?",
-      ).get(m.id) as { dimensions: number } | undefined;
+      ).get(m.id)) as { dimensions: number } | undefined;
       const dimensions = existing?.dimensions ?? await probeEmbeddingDimensions(baseUrl, apiKey, m.id);
       registerCustomEmbeddingModel(db, {
         keyId,
@@ -1145,7 +1145,7 @@ const discoverModelsSchema = z.object({
   apiKey: z.string().optional(),
 }).refine(
   d => d.baseUrl !== undefined || d.keyId !== undefined,
-  { async message: 'baseUrl or keyId is required' },
+  { message: 'baseUrl or keyId is required' },
 );
 
 keysRouter.post('/custom/discover-models', async (req: Request, res: Response) => {
@@ -1189,9 +1189,9 @@ let endpoint: CustomEndpointRef;
     if (endpoint.keyId != null) {
       const poolIds = [...customEndpointKeyIds(db, endpoint.keyId)];
       const placeholders = poolIds.map(() => '?').join(', ');
-      const rows = db.prepare(
+      const rows = (await db.prepare(
         `SELECT model_id FROM models WHERE platform = 'custom' AND key_id IN (${placeholders})`,
-      ).all(...poolIds) as { model_id: string }[];
+      ).all(...poolIds)) as { model_id: string }[];
       for (const row of rows) registeredIds.add(row.model_id);
     }
 const models = discovered.map(m => ({ ...m, registered: registeredIds.has(m.id) }));
@@ -1232,10 +1232,10 @@ interface BuiltinKeyRow {
   proxy_auth_tag?: string | null;
 }
 async function builtinKeyRow(keyId: number): Promise<BuiltinKeyRow | undefined> {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
       FROM api_keys WHERE id = ?
-  `).get(keyId) as BuiltinKeyRow | undefined;
+  `).get(keyId)) as BuiltinKeyRow | undefined;
   return row && row.platform !== 'custom' ? row : undefined;
 }
 async function discoverForBuiltinKey(key: BuiltinKeyRow, apiKey: string | undefined, res: Response): Promise<void> {
@@ -1267,7 +1267,7 @@ async function discoverForBuiltinKey(key: BuiltinKeyRow, apiKey: string | undefi
   }
 }
 const registerDiscoveredSchema = z.object({
-  async keyId: z.number().int().positive(),
+  keyId: z.number().int().positive(),
   models: z.array(z.string().trim().min(1).max(256)).min(1).max(500),
 });
 
@@ -1296,7 +1296,7 @@ const ids = [...new Set(parsed.data.models)];
   const chat = ids.filter(id => classifyModelId(id) === undefined);
   const result = registerDiscoveredModels(db, key.platform, chat.map(modelId => ({ modelId })), { explicit: true });
   res.json({
-    async platform: key.platform,
+    platform: key.platform,
     created: result.created.length,
     registered: result.created,
     existing: result.existing,
@@ -1342,9 +1342,9 @@ let endpoint: CustomEndpointRef;
     const db = getDb();
     poolIds = [...customEndpointKeyIds(db, endpoint.keyId)];
     const placeholders = poolIds.map(() => '?').join(', ');
-    const row = db.prepare(
+    const row = (await db.prepare(
       `SELECT model_id FROM models WHERE platform = 'custom' AND key_id IN (${placeholders}) ORDER BY id LIMIT 1`,
-    ).get(...poolIds) as { model_id: string } | undefined;
+    ).get(...poolIds)) as { model_id: string } | undefined;
     registeredModelId = row?.model_id ?? null;
   }
 
@@ -1544,9 +1544,9 @@ const added = resolveCustomEndpointKey(db, baseUrl, providedKey, label, endpoint
 const embeddingsRegistered: Array<{ model: string }> = [];
   for (const e of embedEntries) {
     try {
-      const existing = db.prepare(
+      const existing = (await db.prepare(
         "SELECT dimensions FROM embedding_models WHERE platform = 'custom' AND model_id = ?",
-      ).get(e.modelId) as { dimensions: number } | undefined;
+      ).get(e.modelId)) as { dimensions: number } | undefined;
       const dimensions = existing?.dimensions ?? await probeEmbeddingDimensions(baseUrl, providedKey ?? storedKey, e.modelId);
       registerCustomEmbeddingModel(db, {
         keyId,
@@ -1685,7 +1685,7 @@ const baseUrl = normalizeBaseUrl(parsedKey.baseUrl);
         modelsRegistered,
       });
     } catch (handlerErr: any) {
-      res.status(handlerErr.status ?? 500).json({ error: { async message: handlerErr.message } });
+      res.status(handlerErr.status ?? 500).json({ error: { message: handlerErr.message } });
     }
   });
 });
@@ -1709,7 +1709,7 @@ const keys: Array<{
 
       // Build a set of existing decrypted key values for duplicate detection
       const db = getDb();
-      const existingRows = db.prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys').all() as any[];
+      const existingRows = (await db.prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys').all()) as any[];
       const existingKeys = new Set<string>();
       for (const row of existingRows) {
         try {
@@ -1743,7 +1743,7 @@ let duplicateCount = 0;
 
       res.json({ keys, total: keys.length, skipped, duplicates: duplicateCount });
     } catch (handlerErr: any) {
-      res.status(handlerErr.status ?? 500).json({ error: { async message: handlerErr.message } });
+      res.status(handlerErr.status ?? 500).json({ error: { message: handlerErr.message } });
     }
   });
 });
@@ -1760,7 +1760,7 @@ let imported = 0;
 
   // Build a set of existing decrypted key values for duplicate detection
   const db = getDb();
-  const existingRows = db.prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys').all() as any[];
+  const existingRows = (await db.prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys').all()) as any[];
   const existingKeys = new Set<string>();
   for (const row of existingRows) {
     try {
@@ -1845,7 +1845,7 @@ keysRouter.delete('/:id', async (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const row = db.prepare('SELECT platform, base_url FROM api_keys WHERE id = ?').get(id) as { platform: string; base_url: string | null } | undefined;
+  const row = (await db.prepare('SELECT platform, base_url FROM api_keys WHERE id = ?').get(id)) as { platform: string; base_url: string | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
     return;
@@ -1870,18 +1870,18 @@ const db = getDb();
     // theirs. Legacy rows (key_id NULL) are swept once no custom keys remain,
     // so they never linger in the fallback chain forever (#189).
     if (row.platform === 'custom') {
-      const defaultEmbedding = db.prepare("SELECT value FROM settings WHERE key = 'embeddings_default_family'").get() as { value: string } | undefined;
+      const defaultEmbedding = (await db.prepare("SELECT value FROM settings WHERE key = 'embeddings_default_family'").get()) as { value: string } | undefined;
       // #926: the scheduled custom-model sync only knows a model by "is it in
       // the table yet". Without a tombstone, a key the operator deleted to get
       // rid of its models would have them all re-registered by the next pass.
       const scope = endpointScopeForBaseUrl(row.base_url);
-      const doomed = db.prepare("SELECT model_id FROM models WHERE platform = 'custom' AND key_id = ?").all(id) as { model_id: string }[];
+      const doomed = (await db.prepare("SELECT model_id FROM models WHERE platform = 'custom' AND key_id = ?").all(id)) as { model_id: string }[];
       for (const m of doomed) recordCustomModelTombstone(db, scope, m.model_id);
       db.prepare("DELETE FROM fallback_config WHERE model_db_id IN (SELECT id FROM models WHERE platform = 'custom' AND key_id = ?)").run(id);
       db.prepare("DELETE FROM models WHERE platform = 'custom' AND key_id = ?").run(id);
       db.prepare("DELETE FROM embedding_models WHERE platform = 'custom' AND key_id = ?").run(id);
       db.prepare("DELETE FROM media_models WHERE platform = 'custom' AND key_id = ?").run(id);
-      const remaining = db.prepare("SELECT COUNT(*) AS n FROM api_keys WHERE platform = 'custom'").get() as { n: number };
+      const remaining = (await db.prepare("SELECT COUNT(*) AS n FROM api_keys WHERE platform = 'custom'").get()) as { n: number };
       if (remaining.n === 0) {
         db.prepare("DELETE FROM fallback_config WHERE model_db_id IN (SELECT id FROM models WHERE platform = 'custom')").run();
         db.prepare("DELETE FROM models WHERE platform = 'custom'").run();
@@ -1891,7 +1891,7 @@ const db = getDb();
       if (defaultEmbedding) {
         const stillExists = db.prepare('SELECT 1 FROM embedding_models WHERE family = ? LIMIT 1').get(defaultEmbedding.value);
         if (!stillExists) {
-          const replacement = db.prepare('SELECT family FROM embedding_models ORDER BY family, priority LIMIT 1').get() as { family: string } | undefined;
+          const replacement = (await db.prepare('SELECT family FROM embedding_models ORDER BY family, priority LIMIT 1').get()) as { family: string } | undefined;
           if (replacement) {
             db.prepare("UPDATE settings SET value = ? WHERE key = 'embeddings_default_family'").run(replacement.family);
           }
@@ -1910,7 +1910,7 @@ const db = getDb();
   });
   remove();
 
-  res.json({ async success: true });
+  res.json({ success: true });
 });
 
 // Toggle all keys for a platform
@@ -1942,7 +1942,7 @@ const db = getDb();
       ? db.prepare("UPDATE api_keys SET enabled = ? WHERE platform = 'custom' AND group_label IS NULL").run(enabled ? 1 : 0)
       : db.prepare("UPDATE api_keys SET enabled = ? WHERE platform = 'custom' AND group_label = ?").run(enabled ? 1 : 0, groupLabel);
 
-  res.json({ async success: true, enabled, updatedKeys: result.changes });
+  res.json({ success: true, enabled, updatedKeys: result.changes });
 });
 
 // Update key (toggle enable/disable or edit label)
@@ -1964,8 +1964,8 @@ const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTok
 
   if (key !== undefined) {
     const db = getDb();
-    const stored = db.prepare('SELECT platform, encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
-      .get(id) as { platform: string; encrypted_key: string; iv: string; auth_tag: string } | undefined;
+    const stored = (await db.prepare('SELECT platform, encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
+      .get(id)) as { platform: string; encrypted_key: string; iv: string; auth_tag: string } | undefined;
     if (!stored) {
       res.status(404).json({ error: { message: 'Key not found' } });
       return;
@@ -2030,7 +2030,7 @@ const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTok
   // endpoint's whole key pool rather than this one row.
   const db = getDb();
   if (groupLabel !== undefined) {
-    const row = db.prepare('SELECT platform FROM api_keys WHERE id = ?').get(id) as { platform: string } | undefined;
+    const row = (await db.prepare('SELECT platform FROM api_keys WHERE id = ?').get(id)) as { platform: string } | undefined;
     if (!row) {
       res.status(404).json({ error: { message: 'Key not found' } });
       return;

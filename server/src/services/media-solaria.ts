@@ -28,7 +28,7 @@ let target: URL;
   } catch { throw new AudioError('OVH returned an invalid transcription session', 502); }
   // Session URLs contain ephemeral credentials. Never report them on errors.
   const socket = await openProviderWebSocket(target.href, 'ovh').catch(async () => { throw new AudioError('OVH transcription socket unavailable', 502); });
-  return new Promise<{ async text: string; language: string; duration: number }>(async (resolve, reject) => {
+  return new Promise<{ text: string; language: string; duration: number }>(async (resolve, reject) => {
     let done = false, ended = false, offset = 0, chars = 0, pump: ReturnType<typeof setTimeout> | undefined;
     const parts: string[] = [];
     const finish = async (error?: AudioError) => {
@@ -47,7 +47,7 @@ const chunk = pcm.subarray(offset, offset + 3200); offset += chunk.length; socke
         pump = setTimeout(send, chunk.length / 32);
       } catch { fail(); }
     };
-    socket.addEventListener('open', send, { async once: true });
+    socket.addEventListener('open', send, { once: true });
     socket.addEventListener('error', fail);
     socket.addEventListener('close', e => { if (ended && e.code === 1000 && parts.length) finish(); else fail(); });
     socket.addEventListener('message', async e => {

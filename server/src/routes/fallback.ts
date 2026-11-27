@@ -255,11 +255,11 @@ fallbackRouter.get('/', (req: Request, res: Response) => {
   // Count usable keys per platform — enabled AND healthy/unknown status. Unified
   // with /token-usage and the routing scorer (#456) so budget pooling is computed
   // from the same key set everywhere (a disabled or invalid key adds no capacity).
-  const keyCounts = db.prepare(`
+  const keyCounts = (await db.prepare(`
     SELECT platform, COUNT(*) as count
     FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown')
     GROUP BY platform
-  `).all() as { platform: string; count: number }[];
+  `).all()) as { platform: string; count: number }[];
   const keyCountMap = new Map(keyCounts.map(k => [k.platform, k.count]));
 
   // Custom endpoints pool keys per base_url, not across all custom providers.
@@ -450,7 +450,7 @@ fallbackRouter.post('/sort/:preset', (req: Request, res: Response) => {
   const activeProfileId = getActiveProfileId(db);
 
   if (preset === 'budget') {
-    const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
+    const allModels = (await db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all()) as any[];
     allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
     models = allModels.map(m => ({ id: m.id }));
   } else {
@@ -497,15 +497,15 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
   const db = getDb();
 
   // Get platforms that have enabled keys
-  const platforms = db.prepare(`
+  const platforms = (await db.prepare(`
     SELECT DISTINCT ak.platform
     FROM api_keys ak
     WHERE ak.enabled = 1
-  `).all() as { platform: string }[];
+  `).all()) as { platform: string }[];
   const platformSet = new Set(platforms.map(p => p.platform));
 
   // Check if there is an active profile
-  const settingRow = db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get() as { value: string } | undefined;
+  const settingRow = (await db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get()) as { value: string } | undefined;
   const activeProfileId = settingRow ? (parseInt(settingRow.value) || null) : null;
 
   // Verify active profile still exists
@@ -544,11 +544,11 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
   }
 
   // Build per-model breakdown (only platforms with keys), preserving enabled state
-  const usageRows = db.prepare(`
+  const usageRows = (await db.prepare(`
     SELECT platform, model_id, tokens AS used
     FROM model_monthly_usage
     WHERE month = strftime('%Y-%m', 'now')
-  `).all() as { platform: string; model_id: string; used: number }[];
+  `).all()) as { platform: string; model_id: string; used: number }[];
   const usageByModel = new Map(usageRows.map(r => [`${r.platform}:${r.model_id}`, r.used]));
 
   const keyCountMap = new Map(
@@ -691,11 +691,11 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   const db = getDb();
   const now = Date.now();
 
-  const models = db.prepare(`
+  const models = (await db.prepare(`
     SELECT id AS model_db_id, platform, model_id, key_id, rpm_limit, rpd_limit, tpm_limit
       FROM models
      WHERE enabled = 1
-  `).all() as Array<{
+  `).all()) as Array<{
     model_db_id: number;
     platform: string;
     model_id: string;
@@ -708,9 +708,9 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   // Every key row once: the routable pool needs enabled+healthy rows, while the
   // custom-endpoint pool is keyed on base_url and has to resolve a model's own
   // key_id even when that row is disabled.
-  const allKeys = db.prepare(`
+  const allKeys = (await db.prepare(`
     SELECT id, platform, base_url, model_scope_json, enabled, status FROM api_keys
-  `).all() as Array<{
+  `).all()) as Array<{
     id: number;
     platform: string;
     base_url: string | null;
@@ -732,7 +732,7 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
   // ratelimit service enforces: a sliding minute for RPM/TPM, a sliding day for
   // RPD. Rows older than a day are pruned on write, but the WHERE keeps this
   // correct even if a prune has not run yet.
-  const usageRows = db.prepare(`
+  const usageRows = (await db.prepare(`
     SELECT platform, model_id, key_id,
            SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
            SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
@@ -740,7 +740,7 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
       FROM rate_limit_usage
      WHERE created_at_ms > ?
      GROUP BY platform, model_id, key_id
-  `).all(now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS) as Array<{
+  `).all(now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_MINUTE_MS, now - RATE_LIMIT_DAY_MS)) as Array<{
     platform: string; model_id: string; key_id: number;
     rpm_used: number; rpd_used: number; tpm_used: number;
   }>;

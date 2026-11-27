@@ -3,7 +3,7 @@ import type { Db } from '../types.js';
 const columns = 'id, platform, model_id, display_name, modality, priority, enabled, quota_label, key_id, meta_json';
 
 function rebuild(db: Db, scoped: boolean): void {
-  const seq = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'media_models'").get() as { seq: number } | undefined;
+  const seq = (await db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'media_models'").get()) as { seq: number } | undefined;
   db.exec(`
     CREATE TABLE media_models_rebuilt (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -17,7 +17,7 @@ const targets: Record<string,Record<string,string>>={
 export const specialistTask=(id:string,platform='ovh')=>Object.hasOwn(targets,platform)&&Object.hasOwn(targets[platform],id)?targets[platform][id]:undefined;
 export interface SpecialistRow { platform: string; modelId: string; task: string; displayName: string; enabled: boolean; quotaLabel?: string }
 export async function listSpecialists() {
-  return getDb().prepare("SELECT model_id AS id, platform, modality AS task FROM media_models WHERE platform IN ('ovh','cloudflare','xkiro','tanod') AND modality IN ('translation','summarization') AND enabled=1 ORDER BY model_id").all() as {id:string;platform:string;task:string}[];
+  return (await getDb().prepare("SELECT model_id AS id, platform, modality AS task FROM media_models WHERE platform IN ('ovh','cloudflare','xkiro','tanod') AND modality IN ('translation','summarization') AND enabled=1 ORDER BY model_id").all()) as {id:string;platform:string;task:string}[];
 }
 const language = z.string().regex(/^[a-zA-Z]{2,3}([-_][a-zA-Z0-9]{2,8})*$/).max(35);
 const base = z.object({model:z.string().min(1), input:z.string().trim().min(1).max(32000), stream:z.boolean().optional()}).strict();

@@ -276,7 +276,7 @@ function countPersistedRequests(
   now: number,
 ): number | undefined {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT COUNT(*) AS used
         FROM rate_limit_usage
        WHERE platform = ?
@@ -284,7 +284,7 @@ function countPersistedRequests(
          AND key_id = ?
          AND kind = 'request'
          AND created_at_ms > ?
-    `).get(platform, modelId, keyId, now - windowMs) as { used: number };
+    `).get(platform, modelId, keyId, now - windowMs)) as { used: number };
     return row.used;
   });
 }
@@ -296,7 +296,7 @@ function sumPersistedTokens(
   now: number,
 ): number | undefined {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT COALESCE(SUM(tokens), 0) AS used
         FROM rate_limit_usage
        WHERE platform = ?
@@ -304,7 +304,7 @@ function sumPersistedTokens(
          AND key_id = ?
          AND kind = 'tokens'
          AND created_at_ms > ?
-    `).get(platform, modelId, keyId, now - windowMs) as { used: number };
+    `).get(platform, modelId, keyId, now - windowMs)) as { used: number };
     return row.used;
   });
 }
@@ -440,7 +440,7 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
     // gates above enforce: a sliding minute for rpm/tpm, a sliding day for
     // rpd/tpd. Rows older than a day are pruned on write, but the WHERE keeps
     // this correct even when a prune has not run yet.
-    const rows = db.prepare(`
+    const rows = (await db.prepare(`
       SELECT platform, model_id, key_id,
              SUM(CASE WHEN kind = 'request' AND created_at_ms > ? THEN 1 ELSE 0 END) AS rpm_used,
              SUM(CASE WHEN kind = 'request' THEN 1 ELSE 0 END) AS rpd_used,
@@ -449,7 +449,7 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
         FROM rate_limit_usage
        WHERE created_at_ms > ?
        GROUP BY platform, model_id, key_id
-    `).all(now - MINUTE, now - MINUTE, now - DAY) as Array<{
+    `).all(now - MINUTE, now - MINUTE, now - DAY)) as Array<{
       platform: string; model_id: string; key_id: number;
       rpm_used: number; rpd_used: number; tpm_used: number; tpd_used: number;
     }>;
@@ -465,9 +465,9 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
     // healthy/unknown, and the model scope must admit the model. The custom
     // endpoint check needs base_url for every row, disabled ones included, so
     // that map is built from the unfiltered read.
-    const keyRows = db.prepare(
+    const keyRows = (await db.prepare(
       'SELECT id, platform, base_url, model_scope_json, enabled, status FROM api_keys'
-    ).all() as Array<{
+    ).all()) as Array<{
       id: number; platform: string; base_url: string | null;
       model_scope_json: string | null; enabled: number; status: string;
     }>;
@@ -655,14 +655,14 @@ function countPersistedProviderRequests(
   now: number,
 ): number | undefined {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT COUNT(*) AS used
         FROM rate_limit_usage
        WHERE platform = ?
          AND key_id = ?
          AND kind = 'request'
          AND created_at_ms > ?
-    `).get(platform, keyId, now - windowMs) as { used: number };
+    `).get(platform, keyId, now - windowMs)) as { used: number };
     return row.used;
   });
 }
@@ -736,12 +736,12 @@ const tpd = row.tpd_limit;
 function getProviderTokenMultiplier(platform: string, modelId: string, dailyCap: number): number {
   if (platform !== 'navy') return 1;
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT tpd_limit, monthly_token_budget
         FROM models
        WHERE platform = ? AND model_id = ?
        LIMIT 1
-    `).get(platform, modelId) as ModelQuotaRow | undefined;
+    `).get(platform, modelId)) as ModelQuotaRow | undefined;
     return multiplierFromQuotaRow(row, dailyCap);
   }) ?? 1;
 }
@@ -762,7 +762,7 @@ function sumPersistedProviderTokens(
   if (dailyCap === null) return 0;
 
   return withDb(db => {
-    const rows = db.prepare(`
+    const rows = (await db.prepare(`
       SELECT rlu.model_id, COALESCE(SUM(rlu.tokens), 0) AS used,
              m.tpd_limit, m.monthly_token_budget
         FROM rate_limit_usage rlu
@@ -772,7 +772,7 @@ function sumPersistedProviderTokens(
          AND rlu.kind = 'tokens'
          AND rlu.created_at_ms > ?
        GROUP BY rlu.model_id
-    `).all(platform, keyId, now - windowMs) as (ModelQuotaRow & { model_id: string; used: number })[];
+    `).all(platform, keyId, now - windowMs)) as (ModelQuotaRow & { model_id: string; used: number })[];
 
     return rows.reduce((sum, row) => {
       const multiplier = platform === 'navy' ? multiplierFromQuotaRow(row, dailyCap) : 1;
@@ -1079,8 +1079,8 @@ export function isLocalEndpointKey(keyId: number): boolean {
   const cached = keyLocality.get(keyId);
   if (cached !== undefined) return cached;
   const baseUrl = withDb(db => {
-    const row = db.prepare('SELECT base_url FROM api_keys WHERE id = ?')
-      .get(keyId) as { base_url: string | null } | undefined;
+    const row = (await db.prepare('SELECT base_url FROM api_keys WHERE id = ?')
+      .get(keyId)) as { base_url: string | null } | undefined;
     return row?.base_url ?? '';
   });
   if (baseUrl === undefined) return false; // DB not ready — don't cache
@@ -1186,13 +1186,13 @@ function persistedCooldownExpiry(
   keyId: number,
 ): number | null | undefined {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT expires_at_ms
         FROM rate_limit_cooldowns
        WHERE platform = ?
          AND model_id = ?
          AND key_id = ?
-    `).get(platform, modelId, keyId) as { expires_at_ms: number } | undefined;
+    `).get(platform, modelId, keyId)) as { expires_at_ms: number } | undefined;
     return row?.expires_at_ms ?? null;
   });
 }
@@ -1340,10 +1340,10 @@ const expiry = cooldowns.get(key);
 /** Why an active model/key is benched. Used only after the existing cooldown gate rejects a route. */
 export function getCooldownSource(platform: string, modelId: string, keyId: number): CooldownSource | null {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT source FROM rate_limit_cooldowns
        WHERE platform = ? AND model_id = ? AND key_id = ? AND expires_at_ms > ?
-    `).get(platform, modelId, keyId, Date.now()) as { source: CooldownSource } | undefined;
+    `).get(platform, modelId, keyId, Date.now())) as { source: CooldownSource } | undefined;
     return row?.source ?? null;
   }) ?? null;
 }
@@ -1437,10 +1437,10 @@ export function clearApinexCheckinCooldownsForKey(keyId: number): number {
   if (!Number.isInteger(keyId)) return 0;
 
   const removed = withDb(db => db.transaction(() => {
-    const rows = db.prepare(`
+    const rows = (await db.prepare(`
       SELECT model_id FROM rate_limit_cooldowns
        WHERE platform = 'apinex' AND key_id = ? AND source = 'checkin'
-    `).all(keyId) as { model_id: string }[];
+    `).all(keyId)) as { model_id: string }[];
 
     const result = db.prepare(`
       DELETE FROM rate_limit_cooldowns
@@ -1536,11 +1536,11 @@ export function clearCooldownEarly(platform: string, modelId: string, keyId: num
  */
 export function getSoonestCooldownExpiry(now = Date.now()): number | null {
   return withDb(db => {
-    const row = db.prepare(`
+    const row = (await db.prepare(`
       SELECT MIN(expires_at_ms) AS soonest
         FROM rate_limit_cooldowns
        WHERE expires_at_ms > ?
-    `).get(now) as { soonest: number | null } | undefined;
+    `).get(now)) as { soonest: number | null } | undefined;
     return row?.soonest ?? null;
   }) ?? null;
 }

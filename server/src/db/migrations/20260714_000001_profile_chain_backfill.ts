@@ -13,7 +13,7 @@ const DOWNGRADE_MARKER_KEY = 'profile_chain_backfill_downgraded';
 export function up(db: Db): void {
   db.prepare('DELETE FROM settings WHERE key = ?').run(DOWNGRADE_MARKER_KEY);
 
-  const profiles = db.prepare('SELECT id FROM profiles ORDER BY id ASC').all() as { id: number }[];
+  const profiles = (await db.prepare('SELECT id FROM profiles ORDER BY id ASC').all()) as { id: number }[];
   if (profiles.length === 0) return;
 
   const missing = db.prepare(`

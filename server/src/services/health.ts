@@ -204,11 +204,11 @@ async function recordInvalidFailure(keyId: number, platform?: string): Promise<v
 export const QUOTA_POLL_INTERVAL_MS = 15 * 60 * 1000;
 
 async function quotaPollDue(keyId: number, now = Date.now()): Promise<boolean> {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT created_at AS seenAt FROM provider_quota_observations
      WHERE key_id = ? AND source = 'quota_api'
      ORDER BY created_at DESC LIMIT 1
-  `).get(keyId) as { seenAt: string | null } | undefined;
+  `).get(keyId)) as { seenAt: string | null } | undefined;
   if (!row?.seenAt) return true;
   const seen = Date.parse(row.seenAt.includes('T') ? row.seenAt : row.seenAt.replace(' ', 'T') + 'Z');
   if (!Number.isFinite(seen)) return true;
@@ -249,7 +249,7 @@ export async function supportsQuotaPolling(provider: BaseProvider): Promise<bool
 export async function maybePollKeyQuota(keyId: number): Promise<boolean> {
   try {
     const db = getDb();
-    const row = db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(keyId) as any;
+    const row = (await db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(keyId)) as any;
     if (!row) return false;
     const provider = resolveProvider(row.platform as Platform, row.base_url);
     if (!provider || !supportsQuotaPolling(provider)) return false;
@@ -261,7 +261,7 @@ export async function maybePollKeyQuota(keyId: number): Promise<boolean> {
 }
 export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
   const db = getDb();
-  const row = db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId) as any;
+  const row = (await db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId)) as any;
   if (!row) return 'error';
 
   const provider = resolveProvider(row.platform as Platform, row.base_url);
@@ -400,7 +400,7 @@ export type KeyProbeOutcome = 'valid' | 'invalid' | 'error';
 export async function probeKeyValidity(keyId: number): Promise<KeyProbeOutcome> {
   try {
     const db = getDb();
-    const row = db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(keyId) as any;
+    const row = (await db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(keyId)) as any;
     if (!row) return 'error';
 
     const provider = resolveProvider(row.platform as Platform, row.base_url);
@@ -578,11 +578,11 @@ async function runHealthPass(opts: HealthPassOptions): Promise<HealthPassResult>
 
   // age_ms comes from the DB clock (last_checked_at is written as
   // datetime('now')); the injected `now` above only drives pacing.
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT id, platform, base_url, status,
            CAST((julianday('now') - julianday(last_checked_at)) * 86400000 AS INTEGER) AS age_ms
     FROM api_keys WHERE enabled = 1
-  `).all() as HealthKeyRow[];
+  `).all()) as HealthKeyRow[];
 
   const skippedKeyIds: number[] = [];
   const skipMs = opts.force ? 0 : getValidationRateLimitSkipMs();
@@ -647,7 +647,7 @@ const largestBucket = Math.max(0, ...perBucket.values());
   const nextAllowedAt = new Map<string, number>();
   const checkedKeyIds: number[] = [];
   let cursor = 0;
-  const workers = Array.from({ async length: Math.min(concurrency, queue.length) }, async () => {
+  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
     while (cursor < queue.length) {
       const key = queue[cursor++]!;
       if (spacingMs > 0) {

@@ -1749,7 +1749,7 @@ const resolvedProvider = entry.platform === 'custom'
     if (!budget.allowed) { note('monthly-budget-cap'); continue; }
 const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
     return {
-      async provider: resolvedProvider,
+      provider: resolvedProvider,
       modelId: entry.model_id,
       modelDbId: entry.model_db_id,
       apiKey: decryptedKey,
@@ -2086,9 +2086,9 @@ export async function getOrderedFusionChain(estimatedTokens: number, exactOutput
   // That leaves one panel slot dead on arrival and reports the failure as the
   // misleading "no available key for model". Passing a placeholder token count
   // here made both size gates no-ops.
-  const usableKeys = db.prepare(
+  const usableKeys = (await db.prepare(
     "SELECT id, platform, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown')"
-  ).all() as { id: number; platform: string; model_scope_json: string | null }[];
+  ).all()) as { id: number; platform: string; model_scope_json: string | null }[];
   // Scope parsed once per key row (#657); the servable filter below re-checks
   // membership per model.
   const keysByPlatform = new Map<string, { id: number; scope: Set<string> | null }[]>();
@@ -2153,13 +2153,13 @@ export async function getOrderedFusionChain(estimatedTokens: number, exactOutput
  */
 export async function resolveFusionCandidate(modelId: string): Promise<FusionCandidate | null> {
   const db = getDb();
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT m.id as model_db_id, m.platform, m.model_id, m.display_name,
            m.size_label, m.supports_vision, m.supports_tools
     FROM models m
     WHERE m.model_id = ? AND m.enabled = 1
     ORDER BY m.intelligence_rank ASC, m.id ASC
-  `).all(modelId) as {
+  `).all(modelId)) as {
     model_db_id: number; platform: string; model_id: string; display_name: string;
     size_label: string; supports_vision: number; supports_tools: number;
   }[];
@@ -2312,7 +2312,7 @@ export async function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string
       // The requested model is not in the current routing chain (e.g. it's a
       // custom model or not added to the active profile). We must fulfill the
       // explicit request by injecting it at the front.
-      const pinnedRow = db.prepare(`
+      const pinnedRow = (await db.prepare(`
         SELECT m.id as model_db_id, 0 as priority, 1 as enabled,
                m.platform, m.model_id, m.display_name, m.intelligence_rank,
                m.size_label, m.monthly_token_budget,
@@ -2320,7 +2320,7 @@ export async function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string
                m.supports_tools, m.context_window, m.key_id, m.endpoint_scope
         FROM models m
         WHERE m.id = ? AND m.enabled = 1
-      `).get(preferredModelDbId) as ChainRow | undefined;
+      `).get(preferredModelDbId)) as ChainRow | undefined;
 
       // A model retired upstream (#634: 410 end-of-life) must not be re-added
       // by a client pin — the row stays `models.enabled = 1` by design, but the

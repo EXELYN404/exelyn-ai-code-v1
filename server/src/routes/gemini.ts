@@ -154,7 +154,7 @@ async function streamWire(altSse: boolean): Promise<InboundChatWire> {
       candidates: [{
         content: {
           role: 'model',
-          parts: geminiPartsFromResult({ async text: '', reasoning: '', toolCalls: calls }),
+          parts: geminiPartsFromResult({ text: '', reasoning: '', toolCalls: calls }),
         },
         index: 0,
       }],
@@ -167,7 +167,7 @@ async function streamWire(altSse: boolean): Promise<InboundChatWire> {
           index: 0,
         }],
         usageMetadata: {
-          async promptTokenCount: result.promptTokens,
+          promptTokenCount: result.promptTokens,
           candidatesTokenCount: result.completionTokens,
           totalTokenCount: result.promptTokens + result.completionTokens,
         },

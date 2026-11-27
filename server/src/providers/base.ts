@@ -34,7 +34,7 @@ const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Parse an HTTP `Retry-After` header (delta-seconds or an HTTP-date) into a
  *  millisecond delay, clamped to MAX_RETRY_AFTER_MS. Returns undefined when
  *  absent or unparseable. */
-export async function parseRetryAfterMs(value: string | null | undefined): Promise<number | undefined> {
+export function parseRetryAfterMs(value: string | null | undefined): number | undefined {
   if (!value) return undefined;
   const trimmed = value.trim();
   // Delta-seconds, fractional ones too: Date.parse('1.5') reads as a date in 2001 and would

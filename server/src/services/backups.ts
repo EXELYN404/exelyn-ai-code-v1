@@ -93,7 +93,7 @@ function isBackupableTable(name: string): boolean {
 
 /** Every table a dump may contain, in a stable order. */
 export function listTables(db: Db = getDb()): string[] {
-  const rows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[];
+  const rows = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all()) as { name: string }[];
   return rows.map((row) => row.name).filter(isBackupableTable);
 }
 
@@ -187,7 +187,7 @@ export function writeBackupSchedule(schedule: BackupSchedule): BackupSchedule {
  *  different schema silently drops columns added since, or fails halfway; the
  *  header lets restore refuse instead. */
 export function schemaVersion(db: Db): string {
-  const rows = db.prepare('SELECT filename FROM migrations ORDER BY filename').all() as { filename: string }[];
+  const rows = (await db.prepare('SELECT filename FROM migrations ORDER BY filename').all()) as { filename: string }[];
   const latest = rows.length > 0 ? rows[rows.length - 1].filename : '(none)';
   return `${rows.length} migrations, latest ${latest}`;
 }
@@ -244,13 +244,13 @@ function sqliteEscape(value: unknown): string {
   return `'${s.replace(/'/g, "''")}'`;
 }
 function sqliteCreateTable(db: Db, table: string): string | null {
-  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as { sql: string } | undefined;
+  const row = (await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)) as { sql: string } | undefined;
   if (!row?.sql) return null;
   return `${row.sql.replace(/^CREATE TABLE/i, 'CREATE TABLE IF NOT EXISTS')};`;
 }
 function sqliteDumpTable(db: Db, table: string): string {
   const columns = (db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((c) => c.name);
-  const rows = db.prepare(`SELECT * FROM "${table}"`).all() as Record<string, unknown>[];
+  const rows = (await db.prepare(`SELECT * FROM "${table}"`).all()) as Record<string, unknown>[];
   const lines: string[] = [`DELETE FROM "${table}";`];
   if (rows.length > 0) {
     const columnList = columns.map((c) => `"${c}"`).join(', ');
@@ -335,7 +335,7 @@ const source: BackupSource = opts.source ?? 'manual';
  */
 export function pruneAutoDumps(db: Db, keep = getAutoDumpRetention()): number {
   if (keep <= 0) return 0;
-  const stale = db.prepare(`
+  const stale = (await db.prepare(`
     SELECT id FROM backups
     WHERE source IN (${[...AUTO_DUMP_SOURCES].map(() => '?').join(', ')})
       AND id NOT IN (
@@ -345,7 +345,7 @@ export function pruneAutoDumps(db: Db, keep = getAutoDumpRetention()): number {
         LIMIT ?
       )
     ORDER BY id ASC
-  `).all(...AUTO_DUMP_SOURCES, ...AUTO_DUMP_SOURCES, keep) as { id: number }[];
+  `).all(...AUTO_DUMP_SOURCES, ...AUTO_DUMP_SOURCES, keep)) as { id: number }[];
 
   let deleted = 0;
   for (const row of stale) {
@@ -400,11 +400,11 @@ export function listBackups(db: Db, opts: { page?: number; pageSize?: number } =
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(200, Math.max(1, opts.pageSize ?? 20));
   const total = (db.prepare('SELECT COUNT(*) AS n FROM backups').get() as { n: number }).n;
-  const rows = db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups ORDER BY id DESC LIMIT ? OFFSET ?`).all(pageSize, (page - 1) * pageSize) as BackupRow[];
+  const rows = (await db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups ORDER BY id DESC LIMIT ? OFFSET ?`).all(pageSize, (page - 1) * pageSize)) as BackupRow[];
   return { items: rows.map(toMeta), total };
 }
 function readBackupRecord(db: Db, id: number): BackupRow {
-  const row = db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups WHERE id = ?`).get(id) as BackupRow | undefined;
+  const row = (await db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups WHERE id = ?`).get(id)) as BackupRow | undefined;
   if (!row) throw httpError('Backup not found', 404);
   return row;
 }

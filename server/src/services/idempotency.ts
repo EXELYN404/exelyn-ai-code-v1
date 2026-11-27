@@ -97,11 +97,11 @@ export function lookupIdempotencyReplay(
 ): IdempotencyClaimResult {
   try {
     const db = getDb();
-    const row = db.prepare(
+    const row = (await db.prepare(
       `SELECT request_fingerprint, response_status, response_body
          FROM idempotency_claims
         WHERE key_hash = ? AND expires_at_ms > ?`,
-    ).get(keyHash, now) as
+    ).get(keyHash, now)) as
       | { request_fingerprint: string; response_status: number; response_body: string }
       | undefined;
     if (!row) return { kind: 'miss' };

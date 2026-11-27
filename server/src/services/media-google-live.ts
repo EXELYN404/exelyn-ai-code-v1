@@ -13,7 +13,7 @@ export async function googleLiveTranscription(key:string|null,p:TranscriptionPar
   const socket=await openProviderWebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key),'google')
     .catch(async ()=>{throw new AudioError('Google transcription socket unavailable',502);});
   socket.binaryType='arraybuffer';
-  return new Promise<{async text:string;language:string;duration:number}>(async (resolve,reject)=>{
+  return new Promise<{text:string;language:string;duration:number}>(async (resolve,reject)=>{
     let complete=false,ready=false,ended=false,interimPending=false,offset=0,text='',pump:ReturnType<typeof setTimeout>|undefined,quiet:ReturnType<typeof setTimeout>|undefined;
     const finish=async (ok=false)=>{if(complete)return;complete=true;clearTimeout(timeout);clearTimeout(pump);clearTimeout(quiet);socket.close();
       if(ok&&ended&&!interimPending&&text.trim())resolve({text:text.trim(),language:lang,duration});else reject(new AudioError('Incomplete Google transcription',502));};

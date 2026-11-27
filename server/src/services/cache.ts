@@ -575,11 +575,11 @@ export function loadCacheFromDb(now = Date.now()): void {
     // Hydration only when the operator actually wants the cache (and its
     // on-disk half). Off by default, so this is inert on an untouched install.
     if (!cachePersistenceEnabled()) return;
-    const rows = db.prepare(
+    const rows = (await db.prepare(
       `SELECT cache_key, body_json, platform, model_id, key_id, prompt_tokens, completion_tokens, hit_count, created_at_ms, last_hit_at_ms
          FROM response_cache
         ORDER BY created_at_ms ASC`,
-    ).all() as Array<{
+    ).all()) as Array<{
       cache_key: string;
       body_json: string;
       platform: string;

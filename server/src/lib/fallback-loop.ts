@@ -1746,7 +1746,7 @@ let hedgeTimer: NodeJS.Timeout | undefined;
     // instead of rendering exhaustion. When the budget timer would fire first,
     // it wins (cap skipped) and behaves as before.
     const upstreamWatch: UpstreamStreamWatch | undefined = attemptSilentMs > 0 ? {
-      async opened: async (patienceMs: number) => {
+      opened: async (patienceMs: number) => {
         if (silentSettled || silentTimer) return;
         // A platform that declared a longer first-byte patience (or none at
         // all: 0 = unbounded) keeps its own watchdog.

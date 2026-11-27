@@ -46,7 +46,7 @@ export function up(db: Db): void {
   // before this migration ran are gone for good from the aggregate, but the
   // lifetime counters below will still be seeded with current totals.
   if (tableExists(db, 'requests')) {
-    const bucket = db.prepare(`
+    const bucket = (await db.prepare(`
       SELECT
         substr(created_at, 1, 13) || ':00:00' AS hour,
         COUNT(*) AS total_requests,
@@ -56,7 +56,7 @@ export function up(db: Db): void {
         COALESCE(SUM(output_tokens), 0) AS output_tokens
       FROM requests
       GROUP BY substr(created_at, 1, 13)
-    `).all() as Array<{
+    `).all()) as Array<{
       hour: string;
       total_requests: number;
       success_count: number;
@@ -84,14 +84,14 @@ export function up(db: Db): void {
     // Seed lifetime counters from current raw totals. These are best-effort
     // since pruned history is unrecoverable, but they at least match the
     // pre-migration visible total so the UI doesn't reset to 0.
-    const totals = db.prepare(`
+    const totals = (await db.prepare(`
       SELECT
         COUNT(*) AS total_requests,
         COALESCE(SUM(input_tokens), 0) AS total_input_tokens,
         COALESCE(SUM(output_tokens), 0) AS total_output_tokens,
         MIN(created_at) AS first_request_at
       FROM requests
-    `).get() as { total_requests: number; total_input_tokens: number; total_output_tokens: number; first_request_at: string | null };
+    `).get()) as { total_requests: number; total_input_tokens: number; total_output_tokens: number; first_request_at: string | null };
 
     const setSetting = db.prepare(`
       INSERT INTO settings (key, value) VALUES (?, ?)

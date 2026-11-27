@@ -106,7 +106,7 @@ const keyFile = keyFilePathFor(db);
   // In-memory / anonymous DBs have no directory to hold a key file, so keep the
   // legacy settings-table behavior for them (ephemeral runs, most tests).
   if (!keyFile) {
-    const row = db.prepare("SELECT value FROM settings WHERE key = 'encryption_key'").get() as { value: string } | undefined;
+    const row = (await db.prepare("SELECT value FROM settings WHERE key = 'encryption_key'").get()) as { value: string } | undefined;
     if (row) {
       cachedKey = parseHexKey(row.value, 'db');
       console.warn('[crypto] No ENCRYPTION_KEY set — using an auto-generated in-memory key (dev only).');
@@ -129,7 +129,7 @@ const keyFile = keyFilePathFor(db);
   // 3. A legacy key still sitting in the settings table (older dev installs).
   //    Migrate it to the key file so the DB stops storing the key that protects
   //    it, confirm a decrypt round-trip with the migrated key, then drop the row.
-  const legacy = db.prepare("SELECT value FROM settings WHERE key = 'encryption_key'").get() as { value: string } | undefined;
+  const legacy = (await db.prepare("SELECT value FROM settings WHERE key = 'encryption_key'").get()) as { value: string } | undefined;
   if (legacy) {
     const migrated = parseHexKey(legacy.value, 'db');
     writeKeyFileAtomic(keyFile, migrated.toString('hex'));

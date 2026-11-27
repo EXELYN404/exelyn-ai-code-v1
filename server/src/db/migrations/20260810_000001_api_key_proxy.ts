@@ -16,7 +16,7 @@ import type { Db } from '../types.js';
 const COLUMNS = ['proxy_encrypted', 'proxy_iv', 'proxy_auth_tag'] as const;
 
 function hasColumn(db: Db, table: string, column: string): boolean {
-  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
 export function up(db: Db): void {

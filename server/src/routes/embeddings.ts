@@ -133,12 +133,12 @@ const db = getDb();
   const label = parsed.data.label?.trim() || undefined;
   const quotaLabel = parsed.data.quotaLabel?.trim() || 'custom endpoint';
 
-  const existingKey = db.prepare(`
+  const existingKey = (await db.prepare(`
     SELECT id, encrypted_key, iv, auth_tag
       FROM api_keys
      WHERE platform = 'custom' AND base_url = ?
      LIMIT 1
-  `).get(baseUrl) as { id: number; encrypted_key: string; iv: string; auth_tag: string } | undefined;
+  `).get(baseUrl)) as { id: number; encrypted_key: string; iv: string; auth_tag: string } | undefined;
   const probeKey = providedKey ?? decryptExistingKey(existingKey) ?? 'no-key';
 
   // A model that is already on record keeps the input_type it has, for the
@@ -215,11 +215,11 @@ const upsert = db.transaction(async () => {
     }
     throw err;
   }
-const stored = db.prepare(`
+const stored = (await db.prepare(`
     SELECT display_name, input_type, rpm_limit, rpd_limit, tpm_limit, tpd_limit
       FROM embedding_models
      WHERE id = ?
-  `).get(result.modelDbId) as {
+  `).get(result.modelDbId)) as {
     display_name: string;
     input_type: string | null;
     rpm_limit: number | null;
@@ -252,7 +252,7 @@ const stored = db.prepare(`
 const updateSchema = z.object({
   defaultFamily: z.string().optional(),
   providers: z.array(z.object({
-    async id: z.number(),
+    id: z.number(),
     priority: z.number(),
     enabled: z.boolean(),
   })).optional(),
@@ -277,13 +277,13 @@ const db = getDb();
 
   if (parsed.data.providers) {
     const update = db.prepare('UPDATE embedding_models SET priority = ?, enabled = ? WHERE id = ?');
-    const apply = db.transaction(async (rows: { async id: number; priority: number; enabled: boolean }[]) => {
+    const apply = db.transaction(async (rows: { id: number; priority: number; enabled: boolean }[]) => {
       for (const r of rows) update.run(r.priority, r.enabled ? 1 : 0, r.id);
     });
     apply(parsed.data.providers);
   }
 
-  res.json({ async success: true });
+  res.json({ success: true });
 });
 
 embeddingsRouter.delete('/custom/:id', async (req: Request, res: Response) => {
@@ -293,7 +293,7 @@ embeddingsRouter.delete('/custom/:id', async (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const row = db.prepare("SELECT family, key_id FROM embedding_models WHERE id = ? AND platform = 'custom'").get(id) as { family: string; key_id: number | null } | undefined;
+  const row = (await db.prepare("SELECT family, key_id FROM embedding_models WHERE id = ? AND platform = 'custom'").get(id)) as { family: string; key_id: number | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom embedding model ${id}` } });
     return;
@@ -304,10 +304,10 @@ const remove = db.transaction(async () => {
   });
   remove();
   if (getDefaultFamily() === row.family) {
-    const replacement = db.prepare('SELECT family FROM embedding_models ORDER BY family, priority LIMIT 1').get() as { family: string } | undefined;
+    const replacement = (await db.prepare('SELECT family FROM embedding_models ORDER BY family, priority LIMIT 1').get()) as { family: string } | undefined;
     if (replacement) setSetting('embeddings_default_family', replacement.family);
   }
-  res.json({ async success: true });
+  res.json({ success: true });
 });
 
 // Per-family usage: requests today (most embedding quotas are daily/RPM) and
@@ -321,7 +321,7 @@ const remove = db.transaction(async () => {
 // label verbatim, rather than inventing a ceiling to draw a percentage against.
 embeddingsRouter.get('/usage', async (_req: Request, res: Response) => {
   const db = getDb();
-  const usage = db.prepare(`
+  const usage = (await db.prepare(`
     SELECT em.family,
            COALESCE(SUM(CASE WHEN r.created_at >= datetime('now', 'start of day') THEN 1 ELSE 0 END), 0) AS requests_today,
            COALESCE(SUM(CASE WHEN r.created_at >= datetime('now', 'start of month') THEN r.input_tokens ELSE 0 END), 0) AS tokens_month
@@ -333,16 +333,16 @@ embeddingsRouter.get('/usage', async (_req: Request, res: Response) => {
      AND r.model_id = em.model_id
      AND r.created_at >= datetime('now', 'start of month')
     GROUP BY em.family
-  `).all() as { family: string; requests_today: number; tokens_month: number }[];
+  `).all()) as { family: string; requests_today: number; tokens_month: number }[];
 
   // One representative provider per family for the legend: the highest-priority
   // enabled row, so the label matches whoever actually serves the family first.
-  const meta = db.prepare(`
+  const meta = (await db.prepare(`
     SELECT family, platform, quota_label
     FROM embedding_models
     WHERE enabled = 1
     ORDER BY priority ASC
-  `).all() as { family: string; platform: string; quota_label: string | null }[];
+  `).all()) as { family: string; platform: string; quota_label: string | null }[];
   const metaByFamily = new Map<string, { platform: string; quota_label: string | null }>();
   for (const m of meta) if (!metaByFamily.has(m.family)) metaByFamily.set(m.family, m);
 

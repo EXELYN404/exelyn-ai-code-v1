@@ -99,9 +99,9 @@ export function registerCustomChatModels(
     // model — it filters them out in custom-model-sync.ts — so the tombstone
     // can only be lifted here by a human choosing to re-add the model.
     clearCustomModelTombstone(db, endpointScope, modelId);
-    const bound = db.prepare(
+    const bound = (await db.prepare(
       "SELECT key_id FROM models WHERE platform = 'custom' AND model_id = ? AND endpoint_scope = ?",
-    ).get(modelId, endpointScope) as { key_id: number | null } | undefined;
+    ).get(modelId, endpointScope)) as { key_id: number | null } | undefined;
     const created = bound === undefined;
     const bindKeyId = bound?.key_id != null && endpointKeyIds.has(bound.key_id) ? bound.key_id : keyId;
     const toolsParam = supportsTools === undefined ? null : (supportsTools ? 1 : 0);
@@ -138,14 +138,14 @@ export function registerCustomChatModels(
     // Read back rather than echo the submitted values: an omitted display name
     // or capability flag resolves in SQL, so the row is the only place that
     // knows what this model is actually called now.
-    const modelRow = db.prepare(
+    const modelRow = (await db.prepare(
       "SELECT id, display_name, supports_tools, supports_vision FROM models WHERE platform = 'custom' AND model_id = ? AND endpoint_scope = ?",
-    ).get(modelId, endpointScope) as { id: number; display_name: string; supports_tools: number; supports_vision: number };
+    ).get(modelId, endpointScope)) as { id: number; display_name: string; supports_tools: number; supports_vision: number };
 
     // Append to the fallback chain if not already present.
     const inChain = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelRow.id);
     if (!inChain) {
-      const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get() as { m: number };
+      const max = (await db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get()) as { m: number };
       db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(modelRow.id, max.m + 1);
     }
     ensureModelInProfiles(db, modelRow.id);

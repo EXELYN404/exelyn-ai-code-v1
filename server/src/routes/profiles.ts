@@ -79,7 +79,7 @@ profilesRouter.get('/', (_req: Request, res: Response) => {
 // GET /api/profiles/active — get the currently active profile id
 profilesRouter.get('/active', (_req: Request, res: Response) => {
   const db = getDb();
-  const row = db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get() as { value: string } | undefined;
+  const row = (await db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get()) as { value: string } | undefined;
   const activeProfileId = row ? (parseInt(row.value) || null) : null;
   res.json({ activeProfileId });
 });
@@ -94,7 +94,7 @@ profilesRouter.post('/active', (req: Request, res: Response) => {
     res.json({ activeProfileId: null });
     return;
   }
-const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(Number(profileId)) as any;
+const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(Number(profileId))) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -111,7 +111,7 @@ const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(Number(pr
 profilesRouter.get('/:id/models', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -147,7 +147,7 @@ const db = getDb();
   const { name, emoji, color, sourceProfileId, empty } = parsed.data;
 
   // Check for case-insensitive duplicate profile names
-  const duplicate = db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?)').get(name) as any;
+  const duplicate = (await db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?)').get(name)) as any;
   if (duplicate) {
     res.status(409).json({ error: { message: `Profile with name '${name}' already exists` } });
     return;
@@ -157,7 +157,7 @@ const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS mx FROM pro
   let layoutConfig: string | null = null;
   let autoSort: string | null = null;
   if (sourceProfileId) {
-    const source = db.prepare('SELECT layout_config, auto_sort FROM profiles WHERE id = ?').get(sourceProfileId) as any;
+    const source = (await db.prepare('SELECT layout_config, auto_sort FROM profiles WHERE id = ?').get(sourceProfileId)) as any;
     if (source) {
       layoutConfig = source.layout_config;
       autoSort = source.auto_sort;
@@ -204,7 +204,7 @@ function copyFromDefault(db: any, profileId: number) {
 profilesRouter.put('/:id', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id, name, type FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id, name, type FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -227,7 +227,7 @@ const isProtected = profile.type === 'default' || profile.type === 'builtin';
 
   // Check for case-insensitive duplicate profile names when editing name
   if (parsed.data.name !== undefined) {
-    const duplicate = db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?) AND id != ?').get(parsed.data.name, profileId) as any;
+    const duplicate = (await db.prepare('SELECT id FROM profiles WHERE LOWER(name) = LOWER(?) AND id != ?').get(parsed.data.name, profileId)) as any;
     if (duplicate) {
       res.status(409).json({ error: { message: `Profile with name '${parsed.data.name}' already exists` } });
       return;
@@ -274,7 +274,7 @@ const reorderSchema = z.array(z.object({
 profilesRouter.put('/:id/reorder', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -300,7 +300,7 @@ const transaction = db.transaction(() => {
 profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -338,7 +338,7 @@ const baselineLayout = JSON.stringify({
 profilesRouter.delete('/:id', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id, type FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id, type FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -347,20 +347,20 @@ profilesRouter.delete('/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Cannot delete the default profile' } });
     return;
   }
-const count = db.prepare('SELECT COUNT(*) as cnt FROM profiles').get() as { cnt: number };
+const count = (await db.prepare('SELECT COUNT(*) as cnt FROM profiles').get()) as { cnt: number };
   if (count.cnt <= 1) {
     res.status(400).json({ error: { message: 'Cannot delete the last profile' } });
     return;
   }
 
   // If the deleted profile is the currently active one, switch to Default
-  const activeRow = db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get() as { value: string } | undefined;
+  const activeRow = (await db.prepare(`SELECT value FROM settings WHERE key = 'active_profile_id'`).get()) as { value: string } | undefined;
   const activeId = activeRow ? parseInt(activeRow.value) : null;
 
   db.prepare('DELETE FROM profiles WHERE id = ?').run(profileId);
 
   if (activeId === profileId) {
-    const defaultProf = db.prepare("SELECT id FROM profiles WHERE type = 'default' OR type = 'builtin' ORDER BY id ASC LIMIT 1").get() as { id: number } | undefined;
+    const defaultProf = (await db.prepare("SELECT id FROM profiles WHERE type = 'default' OR type = 'builtin' ORDER BY id ASC LIMIT 1").get()) as { id: number } | undefined;
     const fallbackId = defaultProf?.id ?? (db.prepare('SELECT id FROM profiles ORDER BY sort_order ASC LIMIT 1').get() as { id: number })?.id;
     if (fallbackId) {
       db.prepare(`INSERT INTO settings (key, value) VALUES ('active_profile_id', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).run(String(fallbackId));
@@ -380,7 +380,7 @@ function sortProfileModels(db: any, profileId: number, preset: string) {
   let models: { id: number }[] = [];
 
   if (preset === 'budget') {
-    const allModels = db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all() as any[];
+    const allModels = (await db.prepare(`SELECT id, monthly_token_budget, tpd_limit FROM models`).all()) as any[];
     allModels.sort((a, b) => monthlyBudgetScore(b) - monthlyBudgetScore(a));
     models = allModels.map(m => ({ id: m.id }));
   } else {
@@ -395,9 +395,9 @@ function sortProfileModels(db: any, profileId: number, preset: string) {
   }
 
   // Preserve existing enabled flags so sorting doesn't reset disabled models
-  const existing = db.prepare(`
+  const existing = (await db.prepare(`
     SELECT model_db_id, enabled FROM profile_models WHERE profile_id = ?
-  `).all(profileId) as { model_db_id: number; enabled: number }[];
+  `).all(profileId)) as { model_db_id: number; enabled: number }[];
   const enabledMap = new Map(existing.map(e => [e.model_db_id, e.enabled]));
 
   const transaction = db.transaction(() => {
@@ -415,7 +415,7 @@ function sortProfileModels(db: any, profileId: number, preset: string) {
 profilesRouter.post('/:id/sort/:preset', (req: Request, res: Response) => {
   const db = getDb();
   const profileId = getId(req);
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId) as any;
+  const profile = (await db.prepare('SELECT id FROM profiles WHERE id = ?').get(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -432,7 +432,7 @@ const preset = String(req.params.preset);
 
 // Initialize built-in profiles if they don't exist
 export function seedProfiles(db: any): void {
-  const count = db.prepare("SELECT COUNT(*) as cnt FROM profiles WHERE type = 'default' OR type = 'builtin'").get() as { cnt: number };
+  const count = (await db.prepare("SELECT COUNT(*) as cnt FROM profiles WHERE type = 'default' OR type = 'builtin'").get()) as { cnt: number };
   if (count.cnt > 0) return;
 
   const builtins: Array<{
@@ -463,7 +463,7 @@ export function seedProfiles(db: any): void {
       const result = insertProfile.run(builtin.name, builtin.emoji, builtin.color, builtin.profileType, -1);
       const profileId = result.lastInsertRowid as number;
 
-      const models = db.prepare('SELECT id, LOWER(display_name) as name FROM models ORDER BY id ASC').all() as { id: number; name: string }[];
+      const models = (await db.prepare('SELECT id, LOWER(display_name) as name FROM models ORDER BY id ASC').all()) as { id: number; name: string }[];
 
       const scored = models.map(m => {
         let score = 0;

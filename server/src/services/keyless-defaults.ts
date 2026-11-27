@@ -63,7 +63,7 @@ export function keylessPlatformsInCatalog(catalog: CatalogRows): string[] {
   return [...found].sort();
 }
 function platformsWithKeys(db: Db): Set<string> {
-  const rows = db.prepare('SELECT DISTINCT platform FROM api_keys').all() as { platform: string }[];
+  const rows = (await db.prepare('SELECT DISTINCT platform FROM api_keys').all()) as { platform: string }[];
   return new Set(rows.map(r => r.platform));
 }
 function addSentinelKey(db: Db, platform: string): void {
@@ -93,7 +93,7 @@ export function applyKeylessDefaults(catalog: CatalogRows, db: Db = getDb()): st
   return toAdd;
 }
 function appliedCatalog(db: Db): CatalogRows | null {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON) as { value: string } | undefined;
+  const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON)) as { value: string } | undefined;
   if (!row?.value) return null;
   try { return JSON.parse(row.value) as CatalogRows; } catch { return null; }
 }

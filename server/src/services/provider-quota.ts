@@ -507,7 +507,7 @@ const now = Date.now();
   const cached = headroomCache.get(platform);
   if (cached && cached.db === db && now - cached.at < HEADROOM_TTL_MS) return cached.map;
 
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT key_id AS keyId,
            limit_value AS limitValue,
            remaining_value AS remainingValue,
@@ -519,7 +519,7 @@ const now = Date.now();
        AND limit_value IS NOT NULL
        AND limit_value > 0
        AND remaining_value IS NOT NULL
-  `).all(platform, HEADROOM_MIN_CONFIDENCE) as {
+  `).all(platform, HEADROOM_MIN_CONFIDENCE)) as {
     keyId: number; limitValue: number; remainingValue: number; expired: number;
   }[];
 
@@ -557,7 +557,7 @@ export function getQuotaStateForKeys(options: { normalizeExpired?: boolean } = {
   // (platform, key_id, quota_pool_key, metric, observed_at DESC, created_at
   // DESC) and stops at the first entry. The window-function form it replaces
   // ranked the entire table, raw_json included, on every dashboard poll.
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT
       pqs.platform,
       pqs.key_id AS keyId,
@@ -596,7 +596,7 @@ export function getQuotaStateForKeys(options: { normalizeExpired?: boolean } = {
          LIMIT 1
       )
     ORDER BY pqs.platform ASC, pqs.key_id ASC, pqs.quota_pool_key ASC, pqs.metric ASC
-  `).all() as QuotaObservationView[];
+  `).all()) as QuotaObservationView[];
   if (options.normalizeExpired === false) return rows;
   // Legacy callers can still display replenished headroom, but never overwrite
   // the actual observation: the outlook must retain its age and reported value.

@@ -144,9 +144,9 @@ async function upstreamEmbeddingsError(r: Response): Promise<EmbeddingsError> {
   );
 }
 export async function listEmbeddingModels(): Promise<EmbeddingModelRow[]> {
-  return getDb().prepare(
+  return (await getDb().prepare(
     'SELECT * FROM embedding_models ORDER BY family, priority',
-  ).all() as EmbeddingModelRow[];
+  ).all()) as EmbeddingModelRow[];
 }
 export async function getDefaultFamily(): Promise<string> {
   return getSetting('embeddings_default_family') ?? 'gemini-embedding-001';
@@ -382,13 +382,13 @@ export interface CustomEmbeddingRegistration {
  * the caller has to pick a new family name instead.
  */
 export async function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingRegistration): { modelDbId: number; created: boolean } {
-  const sibling = db.prepare(`
+  const sibling = (await db.prepare(`
     SELECT dimensions
       FROM embedding_models
      WHERE family = ?
        AND NOT (platform = 'custom' AND model_id = ?)
      LIMIT 1
-  `).get(reg.family, reg.modelId) as { dimensions: number } | undefined;
+  `).get(reg.family, reg.modelId)) as { dimensions: number } | undefined;
   if (sibling && sibling.dimensions !== reg.dimensions) {
     throw new EmbeddingsError(
       `Embedding family '${reg.family}' is ${sibling.dimensions} dimensions, but '${reg.modelId}' returned ${reg.dimensions}. Use a new family name.`,
@@ -396,12 +396,12 @@ export async function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingR
     );
   }
 const endpointKeyIds = customEndpointKeyIds(db, reg.keyId);
-  const existingModel = db.prepare(`
+  const existingModel = (await db.prepare(`
     SELECT id, priority, key_id, rpm_limit, rpd_limit, tpm_limit, tpd_limit
       FROM embedding_models
      WHERE platform = 'custom' AND model_id = ?
      LIMIT 1
-  `).get(reg.modelId) as {
+  `).get(reg.modelId)) as {
     id: number; priority: number; key_id: number | null;
     rpm_limit: number | null; rpd_limit: number | null; tpm_limit: number | null; tpd_limit: number | null;
   } | undefined;

@@ -104,7 +104,7 @@ interface ProbeCandidateRow extends ProbeCandidate {
   lastProbedAt: string | null;
 }
 export async function selectProbeCandidates(db: Db, limit: number, now = Date.now()): Promise<ProbeCandidateRow[]> {
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT m.id AS modelDbId, m.platform, m.model_id AS modelId, m.endpoint_scope AS endpointScope,
            k.id AS keyId, COALESCE(p.last_probed_at, '') AS lastProbedAt
       FROM models m
@@ -115,7 +115,7 @@ export async function selectProbeCandidates(db: Db, limit: number, now = Date.no
      WHERE m.enabled = 1
      ORDER BY (p.last_probed_at IS NULL) DESC, p.last_probed_at ASC, m.id ASC, k.id ASC
      LIMIT ?
-  `).all(limit * 8) as Array<{
+  `).all(limit * 8)) as Array<{
     modelDbId: number; platform: string; modelId: string; endpointScope: string;
     keyId: number; lastProbedAt: string;
   }>;
@@ -141,7 +141,7 @@ export interface ModelProbeRequestDeps {
 }
 async function probeChat(candidate: ProbeCandidate): Promise<void> {
   const db = getDb();
-  const row = db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(candidate.keyId) as any;
+  const row = (await db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(candidate.keyId)) as any;
   if (!row) throw new Error('key not found or disabled');
   const provider = resolveProvider(candidate.platform as any, row.base_url);
   if (!provider) throw new Error(`no provider adapter for ${candidate.platform}`);

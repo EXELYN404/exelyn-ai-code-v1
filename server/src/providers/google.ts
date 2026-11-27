@@ -430,7 +430,7 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
   }
 const contents = (await Promise.all(messages
     .filter(m => m.role !== 'system')
-    .map(async (m): Promise<{ async role: 'user' | 'model'; parts: GeminiPart[] } | null> => {
+    .map(async (m): Promise<{ role: 'user' | 'model'; parts: GeminiPart[] } | null> => {
       if (m.role === 'assistant') {
         const parts: GeminiPart[] = [];
 

@@ -214,7 +214,7 @@ async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): Promise<n
 
   if (isCustom) {
     if (!baseUrl) throw new Error('baseUrl is required for custom keys');
-    const existing = db.prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ?").get(baseUrl) as { id: number } | undefined;
+    const existing = (await db.prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ?").get(baseUrl)) as { id: number } | undefined;
     if (existing) {
       db.prepare(`
         UPDATE api_keys
@@ -229,8 +229,8 @@ const inserted = db.prepare(`
     `).run(label, key.encrypted, key.iv, key.authTag, enabled, baseUrl);
     return Number(inserted.lastInsertRowid);
   }
-const existing = db.prepare('SELECT id FROM api_keys WHERE platform = ? AND label = ? AND base_url IS NULL LIMIT 1')
-    .get(platform, label) as { id: number } | undefined;
+const existing = (await db.prepare('SELECT id FROM api_keys WHERE platform = ? AND label = ? AND base_url IS NULL LIMIT 1')
+    .get(platform, label)) as { id: number } | undefined;
   if (existing) {
     db.prepare(`
       UPDATE api_keys
@@ -258,7 +258,7 @@ async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, upda
     }
     return;
   }
-const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get() as { m: number };
+const max = (await db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get()) as { m: number };
   db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, ?)')
     .run(modelDbId, max.m + 1, enabled ? 1 : 0);
   // A chain row alone is not enough to be routable: when a profile is active the
@@ -317,9 +317,9 @@ async function registerCustomProvider(db: Db, input: z.infer<typeof customProvid
       keyId,
       endpointScope,
     );
-    const row = db.prepare(
+    const row = (await db.prepare(
       "SELECT id FROM models WHERE platform = 'custom' AND model_id = ? AND endpoint_scope = ?",
-    ).get(model.modelId, endpointScope) as { id: number };
+    ).get(model.modelId, endpointScope)) as { id: number };
     ensureFallbackRow(db, row.id, model.fallbackEnabled !== false);
     registered++;
   }
@@ -361,9 +361,9 @@ async function resolveDeclaredModel(
   modelId: string,
   endpoint: string | undefined,
 ): Promise<DeclaredModelRow | undefined> {
-  const rows = db.prepare(
+  const rows = (await db.prepare(
     'SELECT id, platform, model_id, key_id, source, endpoint_scope FROM models WHERE platform = ? AND model_id = ? ORDER BY id',
-  ).all(platform, modelId) as DeclaredModelRow[];
+  ).all(platform, modelId)) as DeclaredModelRow[];
 
   if (endpoint) {
     const named = rows.filter(r => r.endpoint_scope && endpointRefMatches(endpoint, r.endpoint_scope));
@@ -420,7 +420,7 @@ async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): Promise<
       input.supportsVision ? 1 : 0,
       input.supportsTools ? 1 : 0,
     );
-    const created = db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId) as { id: number };
+    const created = (await db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId)) as { id: number };
     ensureFallbackRow(db, created.id, input.fallbackEnabled ?? input.enabled !== false);
     return;
   }

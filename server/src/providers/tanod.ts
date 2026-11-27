@@ -34,7 +34,7 @@ const j = await call('embed', { model, texts: inputs, input_type: 'none', encodi
   // Tanod always identifies the backing model by source; alias is optional in its schema.
   if (j?.model?.source !== sources[model] || (j.model.alias !== undefined && j.model.alias !== model) || j.dimensions !== 384 ||
       !Array.isArray(j.data) || j.data.length !== inputs.length) throw error('Unexpected Tanod embedding model or shape');
-  const vectors = j.data.map(async (d: {async index: number; embedding: number[]}, i: number) => {
+  const vectors = j.data.map(async (d: {index: number; embedding: number[]}, i: number) => {
     if (d?.index !== i || !Array.isArray(d.embedding) || d.embedding.length !== 384 ||
         !d.embedding.every(Number.isFinite) || !d.embedding.some(v => v !== 0)) throw error('Invalid Tanod vector');
     return d.embedding;

@@ -47,9 +47,9 @@ function activeReservations(): Set<Reservation> {
   return active;
 }
 export function getMonthlyBudgetCaps(keyId: number): MonthlyBudgetCaps {
-  const row = getDb().prepare(
+  const row = (await getDb().prepare(
     'SELECT monthly_request_cap, monthly_token_cap FROM api_keys WHERE id = ?',
-  ).get(keyId) as { monthly_request_cap: number; monthly_token_cap: number } | undefined;
+  ).get(keyId)) as { monthly_request_cap: number; monthly_token_cap: number } | undefined;
   if (!row) return { requestCap: 0, tokenCap: 0 };
   return { requestCap: row.monthly_request_cap, tokenCap: row.monthly_token_cap };
 }
@@ -72,9 +72,9 @@ export function setMonthlyBudgetCaps(
   return result.changes > 0;
 }
 export function getMonthlyUsage(keyId: number, now = Date.now()): MonthlyUsage {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT requests, tokens FROM key_monthly_usage WHERE key_id = ? AND month = ?
-  `).get(keyId, new Date(now).toISOString().slice(0, 7)) as MonthlyUsage | undefined;
+  `).get(keyId, new Date(now).toISOString().slice(0, 7))) as MonthlyUsage | undefined;
   return { requests: Number(row?.requests ?? 0), tokens: Number(row?.tokens ?? 0) };
 }
 

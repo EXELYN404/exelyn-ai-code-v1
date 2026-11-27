@@ -48,9 +48,9 @@ const FETCH_TIMEOUT_MS = 30_000;
 const MAX_DOCUMENTS = 100;
 
 async function candidates(): Promise<RerankCandidate[]> {
-  const rows = getDb().prepare(
+  const rows = (await getDb().prepare(
     "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND platform IN ('cohere', 'custom') ORDER BY platform, created_at",
-  ).all() as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
+  ).all()) as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
   const out: RerankCandidate[] = [];
   for (const row of rows) {
     if (row.platform === 'custom' && !row.base_url) continue;

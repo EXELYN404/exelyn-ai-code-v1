@@ -41,18 +41,18 @@ function resolveModelDbId(
   keyId: number | null,
 ): number | null {
   if (platform !== 'custom') {
-    const row = db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ? LIMIT 1')
-      .get(platform, modelId) as { id: number } | undefined;
+    const row = (await db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ? LIMIT 1')
+      .get(platform, modelId)) as { id: number } | undefined;
     return row?.id ?? null;
   }
   if (keyId == null) return null;
-  const key = db.prepare("SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom'")
-    .get(keyId) as { base_url: string | null } | undefined;
+  const key = (await db.prepare("SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom'")
+    .get(keyId)) as { base_url: string | null } | undefined;
   if (!key?.base_url) return null;
   const scope = key.base_url.trim().replace(/\/+$/, '');
-  const row = db.prepare(
+  const row = (await db.prepare(
     'SELECT id FROM models WHERE platform = ? AND model_id = ? AND endpoint_scope = ? LIMIT 1',
-  ).get('custom', modelId, scope) as { id: number } | undefined;
+  ).get('custom', modelId, scope)) as { id: number } | undefined;
   return row?.id ?? null;
 }
 
@@ -130,7 +130,7 @@ export function logRequest(
       // per-attempt batch is keyed to. No-op outside a fallback-loop run.
       if (insert.lastInsertRowid != null) noteRequestRowId(insert.lastInsertRowid);
 
-      const createdAt = db.prepare(`SELECT created_at FROM requests WHERE id = ?`).get(insert.lastInsertRowid) as { created_at: string } | undefined;
+      const createdAt = (await db.prepare(`SELECT created_at FROM requests WHERE id = ?`).get(insert.lastInsertRowid)) as { created_at: string } | undefined;
       const hour = hourKey(createdAt?.created_at ?? new Date().toISOString().slice(0, 19).replace('T', ' '));
       const isSuccess = status === 'success' ? 1 : 0;
       const isError = status === 'error' ? 1 : 0;

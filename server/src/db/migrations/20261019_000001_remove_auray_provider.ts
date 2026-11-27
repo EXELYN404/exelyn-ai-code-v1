@@ -26,11 +26,11 @@ function tableExists(db: Db, table: string): boolean {
 function selectRows(db: Db, table: Table): Row[] {
   if (!tableExists(db, table)) return [];
   if (table === 'fallback_config' || table === 'profile_models') {
-    return db.prepare(`
+    return (await db.prepare(`
       SELECT * FROM ${table} WHERE model_db_id IN (SELECT id FROM models WHERE platform = ?)
-    `).all(PLATFORM) as Row[];
+    `).all(PLATFORM)) as Row[];
   }
-  return db.prepare(`SELECT * FROM ${table} WHERE platform = ?`).all(PLATFORM) as Row[];
+  return (await db.prepare(`SELECT * FROM ${table} WHERE platform = ?`).all(PLATFORM)) as Row[];
 }
 
 // Encrypted key columns may be BLOBs; JSON keeps them as tagged base64.
@@ -73,7 +73,7 @@ export function up(db: Db): void {
   `).run(SETTING_KEY, JSON.stringify(removed));
 }
 export function down(db: Db): void {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
+  const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY)) as { value: string } | undefined;
   const removed: Partial<Record<Table, Row[]>> = row ? JSON.parse(row.value) : {};
   for (const table of TABLES) {
     for (const raw of removed[table] ?? []) {

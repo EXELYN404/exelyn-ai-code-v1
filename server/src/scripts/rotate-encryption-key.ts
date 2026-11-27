@@ -171,7 +171,7 @@ export function rotateSecrets(
   const rowsToRotate: RowToRotate[] = [];
 
   for (const group of ENCRYPTION_GROUPS) {
-    const cols = db.prepare(`PRAGMA table_info(${group.table})`).all() as Array<{ name: string }>;
+    const cols = (await db.prepare(`PRAGMA table_info(${group.table})`).all()) as Array<{ name: string }>;
     const names = new Set(cols.map((c) => c.name));
 
     // Ciphertext held as (encrypted, iv, auth_tag) columns.
@@ -179,10 +179,10 @@ export function rotateSecrets(
       if (!names.has(group.encrypted) || !names.has(group.iv) || !names.has(group.authTag)) {
         continue;
       }
-const rows = db.prepare(
+const rows = (await db.prepare(
         `SELECT ${group.idColumn} AS id, ${group.encrypted} AS enc, ${group.iv} AS iv, ${group.authTag} AS tag ` +
         `FROM ${group.table} WHERE ${group.encrypted} IS NOT NULL`,
-      ).all() as Array<{ id: number; enc: string; iv: string; tag: string }>;
+      ).all()) as Array<{ id: number; enc: string; iv: string; tag: string }>;
 
       for (const row of rows) {
         let plaintext: string;
@@ -202,7 +202,7 @@ const rows = db.prepare(
     // Ciphertext held as a JSON blob in settings.value.
     if (!names.has('key') || !names.has('value')) continue;
 
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(group.settingKey) as { value: string } | undefined;
+    const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(group.settingKey)) as { value: string } | undefined;
     // An unset or cleared setting stores '' rather than a blob — nothing to do.
     if (!row || !row.value) continue;
 

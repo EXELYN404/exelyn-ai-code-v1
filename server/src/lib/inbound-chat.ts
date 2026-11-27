@@ -129,9 +129,9 @@ const sticky = getStickyModel(messages, sessionId, requested);
       pinnedLabel: requested,
     };
   }
-const enabled = db.prepare(
+const enabled = (await db.prepare(
     'SELECT id FROM models WHERE model_id = ? AND enabled = 1',
-  ).get(requested) as { id: number } | undefined;
+  ).get(requested)) as { id: number } | undefined;
   if (!enabled) {
     const err = new Error(`Model '${requested}' is disabled or is not in the catalog`) as Error & { status?: number; code?: string };
     err.status = 404;

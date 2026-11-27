@@ -14,11 +14,11 @@ export interface UrlTokenRow {
   revokedAt: string | null;
 }
 export function listUrlTokens(): UrlTokenRow[] {
-  const rows = getDb().prepare(`
+  const rows = (await getDb().prepare(`
     SELECT id, label, token_prefix, created_at, last_used_at, revoked_at
     FROM url_tokens
     ORDER BY id DESC
-  `).all() as Array<{
+  `).all()) as Array<{
     id: number;
     label: string;
     token_prefix: string;
@@ -59,10 +59,10 @@ export function validateUrlToken(token: string): boolean {
     return false;
   }
 const hash = hashToken(token);
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT id FROM url_tokens
     WHERE token_hash = ? AND revoked_at IS NULL
-  `).get(hash) as { id: number } | undefined;
+  `).get(hash)) as { id: number } | undefined;
   if (!row) return false;
   getDb().prepare(
     "UPDATE url_tokens SET last_used_at = datetime('now') WHERE id = ?",

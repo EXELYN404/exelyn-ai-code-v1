@@ -375,12 +375,12 @@ async function resolveUserForOidcLogin(
   }
 
   // 2. Existing (issuer, sub) binding always wins.
-  const linked = db.prepare(`
+  const linked = (await db.prepare(`
     SELECT i.user_id, u.email
       FROM user_oidc_identities i
       JOIN users u ON u.id = i.user_id
      WHERE i.issuer = ? AND i.subject = ?
-  `).get(issuer, subject) as { user_id: number; email: string } | undefined;
+  `).get(issuer, subject)) as { user_id: number; email: string } | undefined;
   if (linked) {
     if (email) {
       db.prepare('UPDATE user_oidc_identities SET email = ? WHERE issuer = ? AND subject = ?')
@@ -391,8 +391,8 @@ async function resolveUserForOidcLogin(
 
   // 3. Link to an existing local account by verified email.
   if (email) {
-    const existingUser = db.prepare('SELECT id, email FROM users WHERE email = ?')
-      .get(email) as { id: number; email: string } | undefined;
+    const existingUser = (await db.prepare('SELECT id, email FROM users WHERE email = ?')
+      .get(email)) as { id: number; email: string } | undefined;
     if (existingUser) {
       if (cfg.requireVerifiedEmail && !emailVerified) {
         throw new OidcFlowError('unverified_email', 'Email must be verified by the identity provider to link an existing account.');
@@ -491,9 +491,9 @@ const issuer = typeof idClaims.iss === 'string' && idClaims.iss
   }
 
   if (tx.purpose === 'reauth') {
-    const linked = getDb().prepare(`
+    const linked = (await getDb().prepare(`
       SELECT user_id FROM user_oidc_identities WHERE issuer = ? AND subject = ?
-    `).get(issuer, subject) as { user_id: number } | undefined;
+    `).get(issuer, subject)) as { user_id: number } | undefined;
     if (!linked || linked.user_id !== tx.expectedUserId || !tx.sessionTokenHash) {
       throw new OidcFlowError('identity_mismatch', 'OIDC re-authentication did not match the signed-in account.');
     }

@@ -21,7 +21,7 @@
 import type { Db } from '../types.js';
 
 function hasColumn(db: Db, table: string, column: string): boolean {
-  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
 export function up(db: Db): void {
@@ -48,9 +48,9 @@ export function up(db: Db): void {
   // remaining row came from the bundled baseline, so the 'catalog' default
   // stands.
   try {
-    const setting = db
+    const setting = (await db
       .prepare("SELECT value FROM settings WHERE key = 'catalog_applied_json'")
-      .get() as { value: string } | undefined;
+      .get()) as { value: string } | undefined;
     if (!setting) return;
     const parsed = JSON.parse(setting.value) as { models?: unknown };
     if (!parsed || !Array.isArray(parsed.models)) return;
@@ -60,9 +60,9 @@ export function up(db: Db): void {
         inCatalog.add(`${m.platform}:${m.modelId}`);
       }
     }
-const rows = db
+const rows = (await db
       .prepare("SELECT id, platform, model_id FROM models WHERE source = 'catalog'")
-      .all() as { id: number; platform: string; model_id: string }[];
+      .all()) as { id: number; platform: string; model_id: string }[];
     const markUser = db.prepare("UPDATE models SET source = 'user' WHERE id = ?");
     for (const row of rows) {
       if (!inCatalog.has(`${row.platform}:${row.model_id}`)) markUser.run(row.id);

@@ -62,13 +62,13 @@ export function reserveProviderCredential(
   }
 const bound = row.key_id != null;
   const customEndpoint = row.platform === 'custom' && bound;
-  const keys = getDb().prepare(`
+  const keys = (await getDb().prepare(`
     SELECT id, encrypted_key, iv, auth_tag, base_url, model_scope_json FROM api_keys
     WHERE ${customEndpoint
       ? "(id = ? OR (platform = 'custom' AND base_url IS NOT NULL AND base_url <> '' AND base_url = (SELECT base_url FROM api_keys WHERE id = ? AND platform = 'custom')))"
       : bound ? 'id = ?' : 'platform = ?'} AND enabled = 1
       AND status IN ('healthy', 'unknown') ORDER BY RANDOM()
-  `).all(...(customEndpoint ? [row.key_id, row.key_id] : [bound ? row.key_id : row.platform])) as KeyRow[];
+  `).all(...(customEndpoint ? [row.key_id, row.key_id] : [bound ? row.key_id : row.platform]))) as KeyRow[];
   let budgetBlocked = false;
   let cooldownBlocked = false;
   let providerMinuteBlocked = false;

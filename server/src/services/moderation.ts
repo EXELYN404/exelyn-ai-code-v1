@@ -71,14 +71,14 @@ export async function listModerationModels(): Promise<ModerationModelRow[]> {
   const rows: ModerationModelRow[] = [];
   for (const platform of PLATFORM_ORDER) {
     const ep = MODERATION_MODELS[platform];
-    const keys = db.prepare(`
+    const keys = (await db.prepare(`
       SELECT id, encrypted_key, iv, auth_tag, model_scope_json
         FROM api_keys
        WHERE platform = ?
          AND enabled = 1
          AND status IN ('healthy', 'unknown')
        ORDER BY id
-    `).all(platform) as { id: number; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
+    `).all(platform)) as { id: number; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
     // Per-key model scope (#657): a relay key scoped to a chat model group must
     // never be picked to serve the moderation model — the same wall the chat
     // router and search pools honour. Walk the platform's keys in the old

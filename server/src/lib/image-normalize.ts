@@ -153,10 +153,10 @@ async function imageSlots(message: ChatMessage): Promise<ImageSlot[]> {
     const b = block as { type?: string; image_url?: unknown };
     if (b.type !== 'image_url' && b.type !== 'image') continue;
     if (typeof b.image_url === 'string') {
-      slots.push({ async url: b.image_url, set: async (url) => { (block as { image_url?: unknown }).image_url = url; } });
+      slots.push({ url: b.image_url, set: async (url) => { (block as { image_url?: unknown }).image_url = url; } });
     } else if (b.image_url && typeof (b.image_url as { url?: unknown }).url === 'string') {
       const obj = b.image_url as { url: string };
-      slots.push({ async url: obj.url, set: async (url) => { obj.url = url; } });
+      slots.push({ url: obj.url, set: async (url) => { obj.url = url; } });
     }
   }
   return slots;

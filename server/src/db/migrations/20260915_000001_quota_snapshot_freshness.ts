@@ -16,7 +16,7 @@ export function up(db: Db): void {
   const uncertain = db.prepare(`UPDATE provider_quota_state SET confidence=0
     WHERE platform=? AND key_id=? AND quota_pool_key=? AND metric=?`);
   const confidenceCap: Record<string, number> = { header:1,quota_api:1,error_body:0.55,probe:0.1,local_usage:0.45,documentation:0.35 };
-  const rows = db.prepare('SELECT platform,key_id,quota_pool_key,metric FROM provider_quota_state').all() as {
+  const rows = (await db.prepare('SELECT platform,key_id,quota_pool_key,metric FROM provider_quota_state').all()) as {
     platform:string;key_id:number;quota_pool_key:string;metric:string;
   }[];
   for (const row of rows) {

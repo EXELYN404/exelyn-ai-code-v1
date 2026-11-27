@@ -10,7 +10,7 @@ import type { Db } from '../types.js';
  * over a live schema, so ALTERs must be idempotent.
  */
 function hasColumn(db: Db, table: string, column: string): boolean {
-  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some(col => col.name === column);
 }
 export function up(db: Db): void {

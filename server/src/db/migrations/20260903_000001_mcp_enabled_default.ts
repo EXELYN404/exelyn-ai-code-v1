@@ -30,7 +30,7 @@ export function up(db: Db): void {
   const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY);
   if (existing) return;
 
-  const row = db.prepare('SELECT COUNT(*) AS count FROM api_keys').get() as { count: number };
+  const row = (await db.prepare('SELECT COUNT(*) AS count FROM api_keys').get()) as { count: number };
   const isExistingInstall = row.count > 0;
 
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)')

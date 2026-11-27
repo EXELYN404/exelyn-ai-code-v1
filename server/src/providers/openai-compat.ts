@@ -726,7 +726,7 @@ const retry = this.pinnedToolChoiceRetryFor(res.status, options);
       },
       // 'request' bounds: a catalog body that hangs mid-transfer must not
       // stall the health cycle past the deadline.
-    }, 30000, { async timeoutBounds: 'request' }).then(res => {
+    }, 30000, { timeoutBounds: 'request' }).then(res => {
       recordQuotaObservationsFromResponse(res, {
         platform: this.platform,
         keyId: quotaContext?.keyId,

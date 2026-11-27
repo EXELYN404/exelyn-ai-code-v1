@@ -60,7 +60,7 @@ function toJson(row: ProfileRow) {
   };
 }
 function getProfile(id: number): ProfileRow | undefined {
-  return getDb().prepare('SELECT * FROM client_profiles WHERE id = ?').get(id) as ProfileRow | undefined;
+  return (await getDb().prepare('SELECT * FROM client_profiles WHERE id = ?').get(id)) as ProfileRow | undefined;
 }
 function parseId(req: Request, res: Response): number | null {
   const id = Number(req.params.id);
@@ -75,7 +75,7 @@ function notFound(res: Response): void {
 }
 
 clientProfilesRouter.get('/', (_req: Request, res: Response) => {
-  const rows = getDb().prepare('SELECT * FROM client_profiles ORDER BY id').all() as ProfileRow[];
+  const rows = (await getDb().prepare('SELECT * FROM client_profiles ORDER BY id').all()) as ProfileRow[];
   res.json(rows.map(toJson));
 });
 

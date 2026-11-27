@@ -425,7 +425,7 @@ async function buildCatalogEntries(filters: { onlyAvailable?: boolean; execution
   // as an `auto:<name>` model so a client can pick a specific fallback chain
   // per request (auto:my-group) instead of only the active one. Available iff
   // at least one model in that profile's chain can serve a request right now.
-  const profileRows = getDb().prepare(`
+  const profileRows = (await getDb().prepare(`
     SELECT p.id, p.name,
            EXISTS (
              SELECT 1
@@ -445,7 +445,7 @@ async function buildCatalogEntries(filters: { onlyAvailable?: boolean; execution
     FROM profiles p
     WHERE p.type = 'custom'
     ORDER BY p.sort_order, p.id
-  `).all() as { id: number; name: string; usable: number; ctxs: string | null }[];
+  `).all()) as { id: number; name: string; usable: number; ctxs: string | null }[];
 
   // Claude-family discovery entries (#880). The Anthropic-shaped GET /v1/models
   // in routes/anthropic.ts already lists one id per Claude family so clients
@@ -552,7 +552,7 @@ async function buildCatalogEntries(filters: { onlyAvailable?: boolean; execution
       // a unify group this is the intersection over member platforms — a
       // param is only advertised when every platform the router might pick
       // honors it.
-      supported_parameters: supportedParametersForPlatforms(m.platforms, { async tools: m.supportsTools }),
+      supported_parameters: supportedParametersForPlatforms(m.platforms, { tools: m.supportsTools }),
     })),
   ];
 }
@@ -595,11 +595,11 @@ const auth = await requireInferenceAuth(req, res);
   }
 const month = new Date().toISOString().slice(0, 7);
   const db = getDb();
-  const totals = db.prepare(`
+  const totals = (await db.prepare(`
     SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(tokens), 0) AS tokens
     FROM key_monthly_usage WHERE month = ?
-  `).get(month) as { requests: number; tokens: number };
-  const byPlatform = db.prepare(`
+  `).get(month)) as { requests: number; tokens: number };
+  const byPlatform = (await db.prepare(`
     SELECT COALESCE(k.platform, 'removed') AS platform,
            SUM(u.requests) AS requests, SUM(u.tokens) AS tokens
     FROM key_monthly_usage u
@@ -607,7 +607,7 @@ const month = new Date().toISOString().slice(0, 7);
     WHERE u.month = ?
     GROUP BY COALESCE(k.platform, 'removed')
     ORDER BY tokens DESC, requests DESC
-  `).all(month) as { platform: string; requests: number; tokens: number }[];
+  `).all(month)) as { platform: string; requests: number; tokens: number }[];
 
   // Per-provider-key rows (#1568 follow-up): "groq ate 90M" still doesn't say
   // WHICH account did it, or whether that account is about to hit the monthly
@@ -616,7 +616,7 @@ const month = new Date().toISOString().slice(0, 7);
   // the answer matches checkMonthlyBudget's verdict exactly. Deleted keys keep
   // their ledger rows orphaned; they surface under the platform 'removed' with
   // no caps, same as the platform roll-up above.
-  const byKey = db.prepare(`
+  const byKey = (await db.prepare(`
     SELECT u.key_id AS keyId,
            COALESCE(k.platform, 'removed') AS platform,
            COALESCE(k.label, '') AS label,
@@ -628,7 +628,7 @@ const month = new Date().toISOString().slice(0, 7);
     LEFT JOIN api_keys k ON k.id = u.key_id
     WHERE u.month = ? AND (u.requests > 0 OR u.tokens > 0)
     ORDER BY u.tokens DESC, u.requests DESC
-  `).all(month) as {
+  `).all(month)) as {
     keyId: number; platform: string; label: string; enabled: number;
     requests: number; tokens: number; requestCap: number; tokenCap: number;
   }[];
@@ -851,7 +851,7 @@ export async function streamReasoningText(chunk: any): Promise<string> {
 // only happens WITHIN a family (same model on another provider) — never across
 // models, since vectors from different models are incompatible.
 const EmbeddingsBody = z.object({
-  async model: z.string().optional(),
+  model: z.string().optional(),
   input: z.union([z.string(), z.array(z.string())]),
   // Optional output-dimension override forwarded to providers that support MRL
   // truncation (NVIDIA NeMo NIM, Google Gemini Embedding, OpenAI v3). Validation
@@ -889,7 +889,7 @@ const inputs = Array.isArray(parsed.data.input) ? parsed.data.input : [parsed.da
 // or a custom OpenAI-compatible endpoint exposing POST {base_url}/rerank is a
 // provider; the first success wins, custom endpoints tried first.
 const RerankBody = z.object({
-  async model: z.string().optional(),
+  model: z.string().optional(),
   query: z.string().min(1),
   documents: z.array(z.string()).min(1),
   top_n: z.number().int().positive().optional(),
@@ -928,7 +928,7 @@ const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_l
 // Exa, Firecrawl, Linkup, plus custom relays speaking Tavily's wire shape);
 // the first engine that returns hits wins. See services/search.ts.
 const SearchBody = z.object({
-  async query: z.string().min(1),
+  query: z.string().min(1),
   max_results: z.number().int().positive().optional(),
   topic: z.enum(['general', 'news']).optional(),
   include_answer: z.boolean().optional(),
@@ -1072,7 +1072,7 @@ for (const [path, task] of [['translate','translation'], ['summarize','summariza
   proxyRouter.post('/text/'+path, async (req, res) => {
     const auth = await requireInferenceAuth(req, res);
     if (!auth) return;
-    if (auth.systemPrompt) { res.status(403).json({error:{async message:'A profile requiring a system prompt cannot use a fixed-task specialist.'}}); return; }
+    if (auth.systemPrompt) { res.status(403).json({error:{message:'A profile requiring a system prompt cannot use a fixed-task specialist.'}}); return; }
     await serveSpecialist(task, req, res);
   });
 }
@@ -1154,7 +1154,7 @@ proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
 // (Pollinations) or an asynchronous queue internally (Hugging Face/fal.ai), but
 // this gateway presents one bounded request and returns the completed MP4.
 const VideoBody = z.object({
-  async model: z.string().optional(),
+  model: z.string().optional(),
   prompt: z.string().min(1),
   duration: z.number().int().min(1).max(120).optional(),
   aspect_ratio: z.enum(['16:9', '9:16']).optional(),
@@ -1213,7 +1213,7 @@ proxyRouter.post('/videos/generations', async (req: Request, res: Response) => {
 // OpenAI-compatible text-to-speech. Returns raw audio bytes (OpenAI's /audio/speech
 // shape). Same media-catalog routing as images.
 const SpeechBody = z.object({
-  async model: z.string().optional(),
+  model: z.string().optional(),
   input: z.string().min(1),
   voice: z.string().optional(),
   response_format: z.string().optional(),
@@ -1518,11 +1518,11 @@ let preferredModel: number | undefined;
         return;
       }
     } else {
-      const enabled = db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(requestedModel) as { id: number } | undefined;
+      const enabled = (await db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(requestedModel)) as { id: number } | undefined;
       if (enabled) {
         preferredModel = enabled.id;
       } else {
-        const disabled = db.prepare('SELECT id FROM models WHERE model_id = ?').get(requestedModel) as { id: number } | undefined;
+        const disabled = (await db.prepare('SELECT id FROM models WHERE model_id = ?').get(requestedModel)) as { id: number } | undefined;
         const reason = disabled ? 'is disabled' : 'is not in the catalog';
         res.status(404).json({
           error: {
@@ -1827,7 +1827,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       });
 
       traceRouteEvent('Proxy', {
-        async event: 'ok',
+        event: 'ok',
         requestId: requestGroupId,
         attempt,
         platform: route.platform,
@@ -1843,7 +1843,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       const latency = Date.now() - start;
       const safeError = sanitizeProviderErrorMessage(err.message);
       traceRouteEvent('Proxy', {
-        async event: 'fail',
+        event: 'fail',
         requestId: requestGroupId,
         attempt,
         platform: route.platform,
@@ -1865,12 +1865,12 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
     onRoutingExhausted: async (lastError, routeErr, exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ async error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
     onExhausted: async (exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ async error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
   });
 });
@@ -1978,7 +1978,7 @@ const isEmptyContent = m.content == null
         // hasToolCalls (not a bare truthiness check) so null AND empty-array
         // tool_calls are dropped rather than forwarded — strict upstreams
         // reject both shapes. (#200)
-        ...(hasToolCalls ? { async tool_calls: m.tool_calls!.map(tc => {
+        ...(hasToolCalls ? { tool_calls: m.tool_calls!.map(tc => {
           // Normalize echo-tolerant inputs back to the strict OpenAI shape
           // before forwarding (see toolCallSchema); synthesize missing ids
           // and queue every id for order-based tool-result pairing. (#200)
@@ -2200,7 +2200,7 @@ const IMAGE_TOKEN_ESTIMATE = 1000;
             onJudge: (j) => writeFrame({
               ...base,
               choices: [{ index: 0, delta: {}, finish_reason: null }],
-              _fusion: { async event: 'judge', ...j },
+              _fusion: { event: 'judge', ...j },
             }),
             // Stream the judge's synthesis live as standard content deltas, so
             // the final answer appears as it's written instead of after the wait.
@@ -2519,11 +2519,11 @@ const fusionMsg = (response as any)?.choices?.[0]?.message;
       preferredModel = (sticky != null && groupChain.some(r => r.model_db_id === sticky)) ? sticky : undefined;
     } else {
       // Unify OFF, or an id that isn't in the catalog: legacy single-row pin.
-      const enabled = db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(requestedModel) as { id: number } | undefined;
+      const enabled = (await db.prepare('SELECT id FROM models WHERE model_id = ? AND enabled = 1').get(requestedModel)) as { id: number } | undefined;
       if (enabled) {
         preferredModel = enabled.id;
       } else {
-        const disabled = db.prepare('SELECT id FROM models WHERE model_id = ?').get(requestedModel) as { id: number } | undefined;
+        const disabled = (await db.prepare('SELECT id FROM models WHERE model_id = ?').get(requestedModel)) as { id: number } | undefined;
         const reason = disabled ? 'is disabled' : 'is not in the catalog';
         res.status(404).json({
           error: {
@@ -3364,7 +3364,7 @@ const schemas = toolSchemaMap(tools);
           outputTokens: completionTokens,
         });
         logRequest(route.platform, route.modelId, route.keyId, 'success', promptTokens, completionTokens, Date.now() - start, null, null, pinnedModelId,
-          observeServedModel({ async platform: route.platform, requestedModel: route.modelId, servedModel: upstreamModel }), 'http');
+          observeServedModel({ platform: route.platform, requestedModel: route.modelId, servedModel: upstreamModel }), 'http');
         return 'done';
       }
     },
@@ -3372,7 +3372,7 @@ const schemas = toolSchemaMap(tools);
       const latency = Date.now() - start;
       const safeError = sanitizeProviderErrorMessage(err.message);
       traceRouteEvent('Proxy', {
-        async event: 'fail',
+        event: 'fail',
         requestId: requestGroupId,
         attempt,
         platform: route.platform,
@@ -3396,7 +3396,7 @@ const schemas = toolSchemaMap(tools);
       // No more models available.
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       setExhaustionHeaders(res, exhaustion);
-      res.status(exhaustion.status).json({ async error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
+      res.status(exhaustion.status).json({ error: exhaustionErrorPayload(exhaustion), execution_id: requestGroupId });
     },
     onExhausted: async (exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);

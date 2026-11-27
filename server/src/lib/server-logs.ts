@@ -397,17 +397,17 @@ function seedNow(): void {
 
   try {
     const pending = ring.splice(0, ring.length);
-    const max = db.prepare('SELECT MAX(id) AS maxId FROM server_logs').get() as
+    const max = (await db.prepare('SELECT MAX(id) AS maxId FROM server_logs').get()) as
       | { maxId: number | null }
       | undefined;
     lastId = Math.max(lastId, max?.maxId ?? 0);
 
-    const rows = db.prepare(`
+    const rows = (await db.prepare(`
       SELECT id, level, source, provider, model, event, request_id, message, created_at_ms
         FROM server_logs
        ORDER BY created_at_ms DESC, id DESC
        LIMIT ?
-    `).all(PRELOAD_LIMIT) as ServerLogRow[];
+    `).all(PRELOAD_LIMIT)) as ServerLogRow[];
     // Read newest-first so LIMIT keeps the recent end; the ring is oldest-first.
     for (const row of rows.reverse()) push(rowToEntry(row));
 

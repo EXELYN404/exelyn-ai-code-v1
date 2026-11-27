@@ -40,7 +40,7 @@ const patchSchema = z.object({
   enabled: z.boolean().optional(),
   priority: z.number().int().min(0).optional(),
 }).refine(p => p.enabled !== undefined || p.priority !== undefined, {
-  async message: 'Provide enabled and/or priority',
+  message: 'Provide enabled and/or priority',
 });
 
 searchRouter.patch('/engines/:id', async (req: Request, res: Response) => {

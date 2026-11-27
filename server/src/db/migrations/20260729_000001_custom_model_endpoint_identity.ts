@@ -63,11 +63,11 @@ const CARRIED_COLUMNS = [
 // Tables whose rows must survive the DROP. Discovered from the schema rather
 // than hard-coded, so a table added later that references models is carried too.
 function childTablesOfModels(db: Db): string[] {
-  const tables = db.prepare(`
+  const tables = (await db.prepare(`
     SELECT name FROM sqlite_master
      WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'models'
      ORDER BY name
-  `).all() as { name: string }[];
+  `).all()) as { name: string }[];
   return tables
     .filter(t => (db.prepare(`PRAGMA foreign_key_list("${t.name}")`).all() as { table: string }[])
       .some(fk => fk.table === 'models'))
@@ -81,8 +81,8 @@ function rebuildModels(db: Db, extraColumns: string, copiedColumns: string, uniq
   // models routinely) would start handing out ids it has already used. Stale
   // fallback_config / profile_models rows pointing at a deleted model would
   // then silently adopt an unrelated new one.
-  const seqRow = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'models'")
-    .get() as { seq: number } | undefined;
+  const seqRow = (await db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'models'")
+    .get()) as { seq: number } | undefined;
   for (const child of children) {
     db.exec(`CREATE TEMP TABLE "_endpoint_identity_${child}" AS SELECT * FROM "${child}"`);
     db.exec(`DELETE FROM "${child}"`);
@@ -125,12 +125,12 @@ export function up(db: Db): void {
   // Backfill: a custom row's scope is the base_url of the key it is bound to.
   // Rows whose key is gone (or that predate per-endpoint binding) keep '' —
   // exactly the identity they have today, so nothing about them changes.
-  const bound = db.prepare(`
+  const bound = (await db.prepare(`
     SELECT m.id AS id, k.base_url AS base_url
       FROM models m
       JOIN api_keys k ON k.id = m.key_id AND k.platform = 'custom'
      WHERE m.platform = 'custom' AND k.base_url IS NOT NULL AND k.base_url <> ''
-  `).all() as { id: number; base_url: string }[];
+  `).all()) as { id: number; base_url: string }[];
   const setScope = db.prepare('UPDATE models SET endpoint_scope = ? WHERE id = ?');
   for (const row of bound) {
     setScope.run(row.base_url.trim().replace(/\/+$/, ''), row.id);
@@ -145,10 +145,10 @@ export function down(db: Db): void {
   // Going back means two relays' copies of one model id would have to share a
   // row again, and there is no honest way to pick which endpoint's settings
   // survive. Refuse rather than silently discard one.
-  const collisions = db.prepare(`
+  const collisions = (await db.prepare(`
     SELECT platform, model_id, COUNT(*) AS n
       FROM models GROUP BY platform, model_id HAVING COUNT(*) > 1
-  `).all() as { platform: string; model_id: string; n: number }[];
+  `).all()) as { platform: string; model_id: string; n: number }[];
   if (collisions.length > 0) {
     const sample = collisions.slice(0, 3).map(c => `${c.platform}/${c.model_id} (${c.n})`).join(', ');
     throw new Error(

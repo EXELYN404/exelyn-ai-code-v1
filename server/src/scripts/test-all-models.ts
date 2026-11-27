@@ -20,13 +20,13 @@ interface Key {
   iv: string;
   auth_tag: string;
 }
-const models = db.prepare(`
+const models = (await db.prepare(`
   SELECT m.id, m.platform, m.model_id, m.display_name
     FROM models m
    WHERE m.enabled = 1
      AND EXISTS (SELECT 1 FROM api_keys k WHERE k.platform = m.platform AND k.enabled = 1)
    ORDER BY m.intelligence_rank, m.platform
-`).all() as Row[];
+`).all()) as Row[];
 
 const keyStmt = db.prepare(`
   SELECT encrypted_key, iv, auth_tag FROM api_keys

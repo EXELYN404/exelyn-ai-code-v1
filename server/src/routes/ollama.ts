@@ -82,7 +82,7 @@ async function ollamaModel(model: ReturnType<typeof buildModelListing>['models']
     size: 0,
     digest: '',
     details: {
-      async parent_model: '',
+      parent_model: '',
       format: 'freellmapi',
       family: model.ownedBy,
       families: [model.ownedBy],
@@ -122,7 +122,7 @@ ollamaRouter.get('/api/version', async (req, res) => {
   res.json({ version: '0.9.9' });
 });
 
-const showSchema = z.object({ async model: z.string().optional(), name: z.string().optional() }).passthrough();
+const showSchema = z.object({ model: z.string().optional(), name: z.string().optional() }).passthrough();
 ollamaRouter.post('/api/show', async (req, res) => {
   if (!authorize(req, res)) return;
   const parsed = showSchema.safeParse(req.body);
@@ -304,7 +304,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
   const createdAt = () => new Date().toISOString();
   const startedMs = performance.now();
   return {
-    sendError: (res, status, message) => res.status(status).json({ async error: message }),
+    sendError: (res, status, message) => res.status(status).json({ error: message }),
     sendNonStream: async (res, result) => {
       res.json({
         model,
@@ -328,7 +328,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
       res.write(`${JSON.stringify({
         model,
         created_at: createdAt(),
-        message: { async role: 'assistant', content: text },
+        message: { role: 'assistant', content: text },
         done: false,
       })}\n`);
     },
@@ -336,7 +336,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
       res.write(`${JSON.stringify({
         model,
         created_at: createdAt(),
-        message: { async role: 'assistant', content: '', thinking },
+        message: { role: 'assistant', content: '', thinking },
         done: false,
       })}\n`);
     },
@@ -347,7 +347,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
         message: {
           role: 'assistant',
           content: '',
-          tool_calls: ollamaToolCalls({ async toolCalls: calls }),
+          tool_calls: ollamaToolCalls({ toolCalls: calls }),
         },
         done: false,
       })}\n`);
@@ -356,7 +356,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
       res.write(`${JSON.stringify({
         model,
         created_at: createdAt(),
-        message: { async role: 'assistant', content: '' },
+        message: { role: 'assistant', content: '' },
         done: true,
         done_reason: ollamaDoneReason(result.finishReason),
         ...ollamaDurations(startedMs, result.promptTokens, result.completionTokens),
@@ -366,7 +366,7 @@ async function ollamaWire(model: string): Promise<InboundChatWire> {
       res.end();
     },
     sendStreamError: async (res, message) => {
-      res.write(`${JSON.stringify({ async error: message, done: true })}\n`);
+      res.write(`${JSON.stringify({ error: message, done: true })}\n`);
     },
   };
 }
@@ -580,7 +580,7 @@ const rawInput = parsed.data.input ?? parsed.data.prompt ?? '';
       const retrySec = embeddingsRetryAfterSec(error);
       if (retrySec !== undefined) res.setHeader('Retry-After', retrySec);
     }
-    res.status(status).json({ async error: error.message ?? 'embedding request failed' });
+    res.status(status).json({ error: error.message ?? 'embedding request failed' });
   }
 }
 

@@ -102,9 +102,9 @@ export function noteBudgetAlerts(keyId: number, now = Date.now()): void {
     const fresh = crossings.filter(c => !fired.includes(`${c.kind}:${c.threshold}`));
     if (fresh.length === 0) return;
 
-    const row = getDb()
+    const row = (await getDb()
       .prepare('SELECT label, platform FROM api_keys WHERE id = ?')
-      .get(keyId) as { label: string | null; platform: string } | undefined;
+      .get(keyId)) as { label: string | null; platform: string } | undefined;
     const label = row?.label ?? `key ${keyId}`;
 
     for (const c of fresh) {

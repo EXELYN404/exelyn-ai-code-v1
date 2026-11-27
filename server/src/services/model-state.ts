@@ -87,7 +87,7 @@ function modelRowValue(row: Record<string, unknown> | undefined, key: keyof Mode
   return value ?? null;
 }
 function cachedCatalogDefaults(db: Db, platform: string, modelId: string): StoredOverrides {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'catalog_applied_json'").get() as { value: string } | undefined;
+  const row = (await db.prepare("SELECT value FROM settings WHERE key = 'catalog_applied_json'").get()) as { value: string } | undefined;
   if (!row) return {};
   try {
     const catalog = JSON.parse(row.value) as { models?: Parameters<typeof applyCatalog>[1]['models'] };
@@ -108,11 +108,11 @@ function cachedCatalogDefaults(db: Db, platform: string, modelId: string): Store
 
 /** Called after catalog metadata is written, before local overrides are applied. */
 export function refreshModelOverrideBaselines(db: Db, platform: string, modelId: string): void {
-  const existing = db.prepare('SELECT overrides_json FROM model_overrides WHERE platform = ? AND model_id = ?')
-    .get(platform, modelId) as { overrides_json: string } | undefined;
+  const existing = (await db.prepare('SELECT overrides_json FROM model_overrides WHERE platform = ? AND model_id = ?')
+    .get(platform, modelId)) as { overrides_json: string } | undefined;
   if (!existing) return;
   const { overrides } = parseOverridesBlob(existing.overrides_json);
-  const row = db.prepare('SELECT * FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId) as Record<string, unknown> | undefined;
+  const row = (await db.prepare('SELECT * FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId)) as Record<string, unknown> | undefined;
   const baselines: StoredOverrides = {};
   for (const key of Object.keys(cleanPatch(overrides)) as Array<keyof ModelOverridePatch>) {
     const value = modelRowValue(row, key);
@@ -164,9 +164,9 @@ export function getCatalogModelTombstone(
   platform: string,
   modelId: string,
 ): CatalogModelTombstone | undefined {
-  const row = db
+  const row = (await db
     .prepare('SELECT source, reason, created_at FROM catalog_model_tombstones WHERE kind = ? AND platform = ? AND model_id = ?')
-    .get(kind, platform, modelId) as { source: string; reason: string | null; created_at: string } | undefined;
+    .get(kind, platform, modelId)) as { source: string; reason: string | null; created_at: string } | undefined;
   if (!row) return undefined;
   return {
     source: row.source === 'upstream_eol' ? 'upstream_eol' : 'user',
@@ -249,9 +249,9 @@ export function reinstateUpstreamRetiredCatalogModel(
 ): boolean {
   if (getCatalogModelTombstone(db, 'chat', platform, modelId)?.source !== 'upstream_eol') return false;
   clearCatalogModelTombstone(db, 'chat', platform, modelId);
-  const row = db
+  const row = (await db
     .prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?')
-    .get(platform, modelId) as { id: number } | undefined;
+    .get(platform, modelId)) as { id: number } | undefined;
   if (row) {
     db.prepare('UPDATE fallback_config SET enabled = 1 WHERE model_db_id = ?').run(row.id);
     db.prepare('UPDATE profile_models SET enabled = 1 WHERE model_db_id = ?').run(row.id);
@@ -276,9 +276,9 @@ export function upsertModelOverrides(
 ): StoredOverrides {
   const cleaned = cleanPatch(patch);
   if (Object.keys(cleaned).length === 0) return {};
-  const existing = db
+  const existing = (await db
     .prepare('SELECT overrides_json FROM model_overrides WHERE platform = ? AND model_id = ?')
-    .get(platform, modelId) as { overrides_json: string } | undefined;
+    .get(platform, modelId)) as { overrides_json: string } | undefined;
   const { overrides: stored, baselines } = parseOverridesBlob(existing?.overrides_json);
 
   const catalogDefaults = options.baselineRow ? cachedCatalogDefaults(db, platform, modelId) : {};
@@ -324,9 +324,9 @@ export function getModelOverrides(
   platform: string,
   modelId: string,
 ): StoredOverrides {
-  const row = db
+  const row = (await db
     .prepare('SELECT overrides_json FROM model_overrides WHERE platform = ? AND model_id = ?')
-    .get(platform, modelId) as { overrides_json: string } | undefined;
+    .get(platform, modelId)) as { overrides_json: string } | undefined;
   return parseOverrides(row?.overrides_json);
 }
 
@@ -344,8 +344,8 @@ export function modelsWithOverriddenField(
   db: Db,
   field: keyof ModelOverridePatch,
 ): Set<string> {
-  const rows = db.prepare('SELECT platform, model_id, overrides_json FROM model_overrides')
-    .all() as { platform: string; model_id: string; overrides_json: string }[];
+  const rows = (await db.prepare('SELECT platform, model_id, overrides_json FROM model_overrides')
+    .all()) as { platform: string; model_id: string; overrides_json: string }[];
   const pinned = new Set<string>();
   for (const row of rows) {
     const overrides = parseOverrides(row.overrides_json);
@@ -373,7 +373,7 @@ export function applyModelOverrides(
   return true;
 }
 export function applyAllModelOverrides(db: Db): number {
-  const rows = db.prepare('SELECT platform, model_id FROM model_overrides').all() as { platform: string; model_id: string }[];
+  const rows = (await db.prepare('SELECT platform, model_id FROM model_overrides').all()) as { platform: string; model_id: string }[];
   let applied = 0;
   for (const row of rows) {
     if (applyModelOverrides(db, row.platform, row.model_id)) applied++;
@@ -385,20 +385,20 @@ export function applyAllModelOverrides(db: Db): number {
 // its model and keeps it (see retireCatalogModelUpstream), so deleting here
 // would throw away both the row and the reason the dashboard shows for it.
 export function deleteTombstonedCatalogModels(db: Db): number {
-  const chatRows = db.prepare(`
+  const chatRows = (await db.prepare(`
     SELECT m.id, m.platform, m.model_id
       FROM models m
       JOIN catalog_model_tombstones t
         ON t.kind = 'chat' AND t.platform = m.platform AND t.model_id = m.model_id
      WHERE t.source = 'user' AND m.platform != 'custom' AND m.key_id IS NULL AND m.source != 'user'
-  `).all() as { id: number; platform: string; model_id: string }[];
-  const mediaRows = db.prepare(`
+  `).all()) as { id: number; platform: string; model_id: string }[];
+  const mediaRows = (await db.prepare(`
     SELECT mm.id
       FROM media_models mm
       JOIN catalog_model_tombstones t
         ON t.kind = 'media' AND t.platform = mm.platform AND t.model_id = mm.model_id
      WHERE t.source = 'user'
-  `).all() as { id: number }[];
+  `).all()) as { id: number }[];
 
   const deleteChatFallback = db.prepare('DELETE FROM fallback_config WHERE model_db_id = ?');
   const deleteChat = db.prepare('DELETE FROM models WHERE id = ?');

@@ -54,10 +54,10 @@ settingsRouter.get('/version', async (_req: Request, res: Response) => {
 // operator turns it on: a self-hosted install must not contact GitHub on page
 // load on behalf of someone who never asked it to. The manual checker in
 // Settings is a separate surface and is unaffected by this flag.
-const updateCheckSchema = z.object({ async enabled: z.boolean() }).strict();
+const updateCheckSchema = z.object({ enabled: z.boolean() }).strict();
 
 settingsRouter.get('/update-check', async (_req: Request, res: Response) => {
-  res.json({ async enabled: isAutoUpdateCheckEnabled() });
+  res.json({ enabled: isAutoUpdateCheckEnabled() });
 });
 
 settingsRouter.put('/update-check', async (req: Request, res: Response) => {
@@ -80,10 +80,10 @@ settingsRouter.put('/update-check', async (req: Request, res: Response) => {
 // Current date: YYYY-MM-DD (UTC) only when web search tools/context are
 // present; 'always' injects on every chat request (unless the caller's system
 // prompt already states a date).
-const systemDateSchema = z.object({ async mode: z.enum(SYSTEM_DATE_MODES) }).strict();
+const systemDateSchema = z.object({ mode: z.enum(SYSTEM_DATE_MODES) }).strict();
 
 settingsRouter.get('/system-date', async (_req: Request, res: Response) => {
-  res.json({ async mode: getSystemDateMode() });
+  res.json({ mode: getSystemDateMode() });
 });
 
 settingsRouter.put('/system-date', async (req: Request, res: Response) => {
@@ -97,7 +97,7 @@ settingsRouter.put('/system-date', async (req: Request, res: Response) => {
     });
     return;
   }
-  res.json({ async mode: setSystemDateMode(parsed.data.mode) });
+  res.json({ mode: setSystemDateMode(parsed.data.mode) });
 });
 
 settingsRouter.get('/compression', async (_req: Request, res: Response) => {
@@ -127,7 +127,7 @@ settingsRouter.get('/unify', async (_req: Request, res: Response) => {
 });
 
 const unifyPutSchema = z.object({
-  async enabled: z.boolean().optional(),
+  enabled: z.boolean().optional(),
   overrides: unifyOverridesSchema.optional(),
 });
 
@@ -142,12 +142,12 @@ settingsRouter.put('/unify', async (req: Request, res: Response) => {
   }
   if (parsed.data.enabled !== undefined) setUnifyEnabled(parsed.data.enabled);
   if (parsed.data.overrides) setUnifyOverrides(parsed.data.overrides);
-  res.json({ async enabled: isUnifyEnabled(), overrides: getUnifyOverrides() });
+  res.json({ enabled: isUnifyEnabled(), overrides: getUnifyOverrides() });
 });
 
 // Get the saved fusion default config (panel mode, models, judge, k, strategy).
 settingsRouter.get('/fusion', async (_req: Request, res: Response) => {
-  res.json({ async config: getSavedFusionConfig(), maxK: getFusionMaxK() });
+  res.json({ config: getSavedFusionConfig(), maxK: getFusionMaxK() });
 });
 
 // Save the fusion default config. A request's inline `fusion` field still
@@ -160,7 +160,7 @@ settingsRouter.put('/fusion', async (req: Request, res: Response) => {
     return;
   }
 const saved = setSavedFusionConfig(parsed.data);
-  res.json({ async config: saved, maxK: getFusionMaxK() });
+  res.json({ config: saved, maxK: getFusionMaxK() });
 });
 
 // ── MCP server lifecycle (#925, MVP-1) ──────────────────────────────────────
@@ -172,7 +172,7 @@ settingsRouter.get('/enable-mcp', async (_req: Request, res: Response) => {
   res.json({ enabled: isMcpServerEnabled() });
 });
 
-const enableMcpSchema = z.object({ async enabled: z.boolean() });
+const enableMcpSchema = z.object({ enabled: z.boolean() });
 
 settingsRouter.put('/enable-mcp', async (req: Request, res: Response) => {
   const parsed = enableMcpSchema.safeParse(req.body);
@@ -181,14 +181,14 @@ settingsRouter.put('/enable-mcp', async (req: Request, res: Response) => {
     return;
   }
   setSetting(MCP_ENABLED_SETTING, parsed.data.enabled ? '1' : '0');
-  res.json({ async enabled: parsed.data.enabled });
+  res.json({ enabled: parsed.data.enabled });
 });
 
 // Get the Claude Code model map (opus/sonnet/haiku/default → 'auto' | model_id).
 // Drives how the Anthropic /v1/messages route resolves Claude Code's built-in
 // model names against the free pool.
 settingsRouter.get('/anthropic-map', async (_req: Request, res: Response) => {
-  res.json({ async map: getClaudeModelMap() });
+  res.json({ map: getClaudeModelMap() });
 });
 
 // Update the Claude Code model map. Partial: send just the families you want to
@@ -207,7 +207,7 @@ settingsRouter.put('/anthropic-map', async (req: Request, res: Response) => {
 });
 
 settingsRouter.get('/gemini-map', async (_req: Request, res: Response) => {
-  res.json({ async map: getGeminiModelMap() });
+  res.json({ map: getGeminiModelMap() });
 });
 
 settingsRouter.put('/gemini-map', async (req: Request, res: Response) => {
@@ -222,7 +222,7 @@ settingsRouter.put('/gemini-map', async (req: Request, res: Response) => {
 });
 
 const compatibilitySchema = z.object({
-  async ollamaEmulation: z.enum(['off', 'open-loopback', 'key-required']).optional(),
+  ollamaEmulation: z.enum(['off', 'open-loopback', 'key-required']).optional(),
   exposeClaudeDiscoveryAliases: z.boolean().optional(),
 }).strict();
 
@@ -255,13 +255,13 @@ settingsRouter.put('/agent-compatibility', async (req: Request, res: Response) =
 });
 
 settingsRouter.get('/url-tokens', async (_req: Request, res: Response) => {
-  res.json({ async tokens: listUrlTokens() });
+  res.json({ tokens: listUrlTokens() });
 });
 
 settingsRouter.post('/url-tokens', async (req: Request, res: Response) => {
   const parsed = z.object({ label: z.string().max(120).optional() }).safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { async message: 'Invalid URL token label', type: 'invalid_request_error' } });
+    res.status(400).json({ error: { message: 'Invalid URL token label', type: 'invalid_request_error' } });
     return;
   }
   res.status(201).json(mintUrlToken(parsed.data.label ?? ''));
@@ -299,7 +299,7 @@ settingsRouter.get('/output-limit', async (_req: Request, res: Response) => {
 });
 
 const outputLimitPutSchema = z.object({
-  async mode: z.union([
+  mode: z.union([
     z.literal('off'),
     z.literal('auto'),
     z.number().int().min(1),
@@ -336,7 +336,7 @@ settingsRouter.get('/min-context-window', async (_req: Request, res: Response) =
 });
 
 const minContextWindowPutSchema = z.object({
-  async value: z.union([
+  value: z.union([
     z.literal('off'),
     z.string().regex(/^(32k|128k|512k|1m)$/i),
   ]),
@@ -378,7 +378,7 @@ settingsRouter.get('/headroom', async (_req: Request, res: Response) => {
 });
 
 const headroomPutSchema = z.object({
-  async rampStart: z.number().min(0).max(1).nullable().optional(),
+  rampStart: z.number().min(0).max(1).nullable().optional(),
   floor: z.number().min(0).max(1).nullable().optional(),
 });
 
@@ -411,7 +411,7 @@ settingsRouter.get('/task-weight-share', async (_req: Request, res: Response) =>
 });
 
 const taskWeightSharePutSchema = z.object({
-  async share: z.number().min(0).max(1).nullable().optional(),
+  share: z.number().min(0).max(1).nullable().optional(),
 });
 
 // Update the task-type weight share. null clears back to the default. Takes
@@ -439,7 +439,7 @@ settingsRouter.get('/min-reliability-floor', async (_req: Request, res: Response
 });
 
 const minReliabilityFloorPutSchema = z.object({
-  async floor: z.number().min(0).max(1).nullable().optional(),
+  floor: z.number().min(0).max(1).nullable().optional(),
 });
 
 // Update the minimum reliability floor. null clears back to disabled. Takes
@@ -467,7 +467,7 @@ settingsRouter.get('/provider-moment-attribution', (_req: Request, res: Response
 });
 
 const providerMomentAttributionPutSchema = z.object({
-  async enabled: z.boolean(),
+  enabled: z.boolean(),
 });
 
 // Update the failure-attribution toggle. Takes effect immediately — the
@@ -479,7 +479,7 @@ settingsRouter.put('/provider-moment-attribution', async (req: Request, res: Res
     return;
   }
   setProviderMomentAttribution(parsed.data.enabled);
-  res.json({ async enabled: isProviderMomentAttributionEnabled() });
+  res.json({ enabled: isProviderMomentAttributionEnabled() });
 });
 
 // Update the guardrails. Partial: send just the knob you want to change.
@@ -498,20 +498,20 @@ settingsRouter.put('/guardrails', async (req: Request, res: Response) => {
     setSetting(MAX_CONSECUTIVE_UPSTREAM_FAILS_SETTING, String(parsed.data.maxConsecutiveUpstreamFails));
   }
   res.json({
-    async requestMaxTokensBudget: getRequestMaxTokensBudget(),
+    requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
   });
 });
 
 // Get the unified API key
 settingsRouter.get('/api-key', async (_req: Request, res: Response) => {
-  res.json({ async apiKey: getUnifiedApiKey() });
+  res.json({ apiKey: getUnifiedApiKey() });
 });
 
 // Regenerate the unified API key
 settingsRouter.post('/api-key/regenerate', async (_req: Request, res: Response) => {
   const newKey = regenerateUnifiedKey();
-  res.json({ async apiKey: newKey });
+  res.json({ apiKey: newKey });
 });
 
 // Get the proxy settings

@@ -44,12 +44,12 @@ export function registerCustomMediaModel(
   const modelId = entry.modelId;
   const quotaLabel = entry.quotaLabel?.trim() || 'custom endpoint';
 
-  const existingModel = db.prepare(`
+  const existingModel = (await db.prepare(`
     SELECT id, modality, priority, key_id
       FROM media_models
      WHERE platform = 'custom' AND model_id = ? AND endpoint_scope = ?
      LIMIT 1
-  `).get(modelId, endpointScope) as { id: number; modality: string; priority: number; key_id: number | null } | undefined;
+  `).get(modelId, endpointScope)) as { id: number; modality: string; priority: number; key_id: number | null } | undefined;
   const bindKeyId = existingModel?.key_id != null && endpointKeyIds.has(existingModel.key_id)
     ? existingModel.key_id
     : keyId;

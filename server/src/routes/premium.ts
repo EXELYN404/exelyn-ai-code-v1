@@ -23,7 +23,7 @@ async function maskKey(key: string): Promise<string> {
 async function statusPayload() {
   const key = getSetting(SETTING_LICENSE_KEY);
   return {
-    async hasKey: Boolean(key),
+    hasKey: Boolean(key),
     maskedKey: key ? maskKeyasync (key) : null,
     license: getCachedLicenseStatus(),
     catalog: getSyncState(),

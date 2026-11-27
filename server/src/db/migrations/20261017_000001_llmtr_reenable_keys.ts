@@ -35,7 +35,7 @@ export function up(db: Db): void {
   `).run(SETTING_KEY, JSON.stringify(ids));
 }
 export function down(db: Db): void {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
+  const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY)) as { value: string } | undefined;
   const ids: number[] = row ? JSON.parse(row.value) : [];
   const disable = db.prepare("UPDATE api_keys SET enabled = 0, status = 'invalid' WHERE id = ? AND platform = 'llmtr'");
   for (const id of ids) disable.run(id);

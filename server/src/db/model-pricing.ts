@@ -197,7 +197,7 @@ export const FALLBACK_OUTPUT_PER_M = 0.80;
  * and keeps prices current when this map is updated in a release.
  */
 export function applyModelPricing(db: Db): void {
-  const columns = db.prepare('PRAGMA table_info(models)').all() as { name: string }[];
+  const columns = (await db.prepare('PRAGMA table_info(models)').all()) as { name: string }[];
   if (!columns.some(c => c.name === 'paid_input_per_m')) {
     db.prepare('ALTER TABLE models ADD COLUMN paid_input_per_m REAL').run();
   }

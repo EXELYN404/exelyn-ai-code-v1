@@ -62,7 +62,7 @@ mediaRouter.get('/usage', (req: Request, res: Response) => {
 const modality = parsed.data;
   const db = getDb();
 
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT mm.id, mm.platform, mm.model_id, mm.display_name, mm.quota_label,
            COALESCE(SUM(CASE WHEN r.created_at >= datetime('now', 'start of day') THEN 1 ELSE 0 END), 0) AS requests_today,
            COALESCE(SUM(CASE WHEN r.created_at >= datetime('now', 'start of month') THEN 1 ELSE 0 END), 0) AS requests_month
@@ -82,7 +82,7 @@ const modality = parsed.data;
     WHERE mm.modality = ? AND mm.enabled = 1
     GROUP BY mm.id
     ORDER BY mm.priority ASC
-  `).all(modality, modality) as {
+  `).all(modality, modality)) as {
     id: number; platform: string; model_id: string; display_name: string;
     quota_label: string | null; requests_today: number; requests_month: number;
   }[];
@@ -203,7 +203,7 @@ mediaRouter.delete('/custom/:id', (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const row = db.prepare("SELECT key_id FROM media_models WHERE id = ? AND platform = 'custom'").get(id) as { key_id: number | null } | undefined;
+  const row = (await db.prepare("SELECT key_id FROM media_models WHERE id = ? AND platform = 'custom'").get(id)) as { key_id: number | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom media model ${id}` } });
     return;

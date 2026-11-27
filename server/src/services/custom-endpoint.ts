@@ -30,12 +30,12 @@ export interface ResolvedEndpointKey {
   created: boolean;
 }
 function endpointKeyRows(db: Db, baseUrl: string): StoredKeyRow[] {
-  return db.prepare(`
+  return (await db.prepare(`
     SELECT id, encrypted_key, iv, auth_tag
       FROM api_keys
      WHERE platform = 'custom' AND base_url = ?
      ORDER BY id
-  `).all(baseUrl) as StoredKeyRow[];
+  `).all(baseUrl)) as StoredKeyRow[];
 }
 function plaintextOf(row: StoredKeyRow): string | null {
   try {
@@ -92,11 +92,11 @@ export function normalizeGroupLabel(raw: string | null | undefined): string | nu
 
 /** The group an endpoint's keys carry, or null when it has none. */
 export function customEndpointGroup(db: Db, baseUrl: string): string | null {
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT group_label FROM api_keys
      WHERE platform = 'custom' AND base_url = ? AND group_label IS NOT NULL
      ORDER BY id LIMIT 1
-  `).get(baseUrl) as { group_label: string } | undefined;
+  `).get(baseUrl)) as { group_label: string } | undefined;
   return row?.group_label ?? null;
 }
 
@@ -180,11 +180,11 @@ export function endpointHasCredential(db: Db, baseUrl: string, secret: string): 
  * key itself when the row is gone or carries no base_url.
  */
 export function customEndpointKeyIds(db: Db, keyId: number): Set<number> {
-  const row = db.prepare("SELECT base_url FROM api_keys WHERE id = ?").get(keyId) as
+  const row = (await db.prepare("SELECT base_url FROM api_keys WHERE id = ?").get(keyId)) as
     { base_url: string | null } | undefined;
   if (!row?.base_url) return new Set([keyId]);
-  const siblings = db.prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ?")
-    .all(row.base_url) as { id: number }[];
+  const siblings = (await db.prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ?")
+    .all(row.base_url)) as { id: number }[];
   return new Set(siblings.map(s => s.id));
 }
 
@@ -195,11 +195,11 @@ export function customEndpointKeyIds(db: Db, keyId: number): Set<number> {
  */
 export function siblingEndpointKeyId(db: Db, keyId: number, baseUrl: string | null): number | null {
   if (!baseUrl) return null;
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT id FROM api_keys
      WHERE platform = 'custom' AND base_url = ? AND id != ?
      ORDER BY id LIMIT 1
-  `).get(baseUrl, keyId) as { id: number } | undefined;
+  `).get(baseUrl, keyId)) as { id: number } | undefined;
   return row?.id ?? null;
 }
 export interface CustomEndpointCredential {
@@ -221,12 +221,12 @@ export interface CustomEndpointCredential {
  * model rows behind the operator's back.
  */
 export function listCustomEndpoints(db: Db): CustomEndpointCredential[] {
-  const rows = db.prepare(`
+  const rows = (await db.prepare(`
     SELECT base_url, id, encrypted_key, iv, auth_tag
       FROM api_keys
      WHERE platform = 'custom' AND base_url IS NOT NULL AND enabled = 1
      ORDER BY base_url, id
-  `).all() as Array<{
+  `).all()) as Array<{
     base_url: string;
     id: number;
     encrypted_key: string;

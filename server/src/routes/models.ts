@@ -86,12 +86,12 @@ async function dbValue(key: keyof typeof MODEL_FIELD_COLUMNS, value: unknown): P
   return value;
 }
 async function fetchModelRow(id: number): Promise<ModelRow | undefined> {
-  return getDb()
+  return (await getDb()
     .prepare('SELECT id, platform, model_id, key_id, source FROM models WHERE id = ?')
-    .get(id) as ModelRow | undefined;
+    .get(id)) as ModelRow | undefined;
 }
 const createModelSchema = z.object({
-  async platform: z.string().min(1).max(50),
+  platform: z.string().min(1).max(50),
   modelId: z.string().min(1).max(200),
   displayName: z.string().min(1).max(200).optional(),
   contextWindow: z.number().int().positive().nullable().optional(),
@@ -152,9 +152,9 @@ const db = getDb();
     res.status(400).json({ error: { message: 'Endpoint keys can only be bound to custom models' } });
     return;
   }
-const existing = db.prepare(
+const existing = (await db.prepare(
     'SELECT id FROM models WHERE platform = ? AND model_id = ? AND endpoint_scope = ?'
-  ).get(data.platform, data.modelId, endpointScope) as { id: number } | undefined;
+  ).get(data.platform, data.modelId, endpointScope)) as { id: number } | undefined;
 
   if (existing) {
     res.status(409).json({ error: { message: `Model "${data.modelId}" already exists for platform "${data.platform}"` } });
@@ -202,7 +202,7 @@ const info = db.prepare(`
 
     const inChain = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
     if (!inChain) {
-      const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get() as { m: number };
+      const max = (await db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get()) as { m: number };
       db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(modelDbId, max.m + 1);
     }
     ensureModelInProfiles(db, modelDbId);
@@ -216,7 +216,7 @@ const info = db.prepare(`
     success: true,
     id: createdId,
     model: {
-      async id: createdId,
+      id: createdId,
       platform: data.platform,
       modelId: data.modelId,
       displayName: data.displayName || data.modelId,
@@ -243,7 +243,7 @@ modelsRouter.delete('/custom/:id', async (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const row = db.prepare("SELECT id, key_id, model_id FROM models WHERE id = ? AND platform = 'custom'").get(id) as { id: number; key_id: number | null; model_id: string } | undefined;
+  const row = (await db.prepare("SELECT id, key_id, model_id FROM models WHERE id = ? AND platform = 'custom'").get(id)) as { id: number; key_id: number | null; model_id: string } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom model ${id}` } });
     return;
@@ -259,7 +259,7 @@ const remove = db.transaction(async () => {
     pruneUnavailableSavedFusionConfig();
   });
   remove();
-  res.json({ async success: true });
+  res.json({ success: true });
 });
 
 modelsRouter.patch('/:id', async (req: Request, res: Response) => {
@@ -340,7 +340,7 @@ const applyUpdate = db.transaction(async () => {
   });
   applyUpdate();
 
-  res.json({ async success: true, id });
+  res.json({ success: true, id });
 });
 
 modelsRouter.delete('/:id', async (req: Request, res: Response) => {
@@ -371,7 +371,7 @@ const remove = db.transaction(async () => {
   });
   remove();
 
-  res.json({ async success: true, tombstoned: isCatalogManagedModel(row) });
+  res.json({ success: true, tombstoned: isCatalogManagedModel(row) });
 });
 
 modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
@@ -490,12 +490,12 @@ modelsRouter.get('/', async (_req: Request, res: Response) => {
   `).all(activeProfileId) as any[];
 
   // Count keys per platform
-  const keyCounts = db.prepare(`
+  const keyCounts = (await db.prepare(`
     SELECT platform, COUNT(*) as count
     FROM api_keys
     WHERE enabled = 1
     GROUP BY platform
-  `).all() as { platform: string; count: number }[];
+  `).all()) as { platform: string; count: number }[];
 
   const keyCountMap = new Map(keyCounts.map(k => [k.platform, k.count]));
 

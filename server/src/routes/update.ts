@@ -214,7 +214,7 @@ const change: Change = {
 }
 async function decodeXmlText(value: string): Promise<string> {
   const named: Record<string, string> = {
-    async amp: '&',
+    amp: '&',
     apos: "'",
     gt: '>',
     lt: '<',
@@ -561,7 +561,7 @@ async function latestRelease(): Promise<LatestRelease> {
     } catch {
       return res.status(502).json({
         error: {
-          async message: 'Unable to check for the latest release',
+          message: 'Unable to check for the latest release',
           type: 'upstream_error',
         },
       });
@@ -594,7 +594,7 @@ const currentIdentity = await resolveIdentity();
     } catch {
       return res.status(502).json({
         error: {
-          async message: 'Unable to check for updates',
+          message: 'Unable to check for updates',
           type: 'upstream_error',
         },
       });

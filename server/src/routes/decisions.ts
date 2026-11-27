@@ -12,7 +12,7 @@ decisionsRouter.get('/models', async (_req: Request, res: Response) => {
   res.json(listDecisionModels());
 });
 
-const patchSchema = z.object({ async enabled: z.boolean() });
+const patchSchema = z.object({ enabled: z.boolean() });
 
 decisionsRouter.patch('/models/:id', async (req: Request, res: Response) => {
   const id = Number(req.params.id);
@@ -43,7 +43,7 @@ const TEST_DECISION = {
     answer: {
       type: 'choice' as const,
       instructions: 'Is this review positive or negative?',
-      criteria: { async positive: null, negative: null },
+      criteria: { positive: null, negative: null },
     },
   },
 };
@@ -76,7 +76,7 @@ const started = Date.now();
 
 // "Try it" on the page: one choice question over the text the user typed.
 const trySchema = z.object({
-  async model: z.string().min(1).optional(),
+  model: z.string().min(1).optional(),
   state: z.string().min(1).max(20_000),
   question: z.string().min(1).max(2_000),
   options: z.array(z.string().min(1).max(200)).min(2).max(20),

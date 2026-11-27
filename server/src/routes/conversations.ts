@@ -125,9 +125,9 @@ function parseMessages(json: string): unknown[] {
   }
 }
 function getConversation(id: number): ConversationRow | undefined {
-  return getDb()
+  return (await getDb()
     .prepare('SELECT * FROM playground_conversations WHERE id = ?')
-    .get(id) as ConversationRow | undefined;
+    .get(id)) as ConversationRow | undefined;
 }
 function parseId(req: Request, res: Response): number | null {
   const id = Number(req.params.id);
@@ -167,7 +167,7 @@ function serialiseMessages(messages: unknown[], res: Response): string | null {
 // count straight out of the stored blob (SQLite's JSON1, present in both the
 // better-sqlite3 and node:sqlite drivers) instead of parsing every transcript.
 conversationsRouter.get('/', (_req: Request, res: Response) => {
-  const rows = getDb().prepare(`
+  const rows = (await getDb().prepare(`
     SELECT id,
            title,
            model,
@@ -176,7 +176,7 @@ conversationsRouter.get('/', (_req: Request, res: Response) => {
            updated_at_ms
       FROM playground_conversations
      ORDER BY updated_at_ms DESC, id DESC
-  `).all() as SummaryRow[];
+  `).all()) as SummaryRow[];
   res.json(rows.map(row => ({
     id: row.id,
     title: row.title,

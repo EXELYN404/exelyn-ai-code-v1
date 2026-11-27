@@ -200,16 +200,16 @@ async function charge(day: string, account: string, modelId: string, delta: {
 
 /** Neurons this install has charged the account today (estimates included). */
 export async function localNeuronsToday(account: string, now = Date.now()): Promise<number> {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT COALESCE(SUM(neurons), 0) AS used FROM cloudflare_neuron_usage
      WHERE day = ? AND account_id = ? AND model_id <> ?
-  `).get(utcDay(now), account, REMOTE_ROW) as { used: number };
+  `).get(utcDay(now), account, REMOTE_ROW)) as { used: number };
   return row.used;
 }
 async function remoteNeuronsToday(account: string, now: number): Promise<number | null> {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT remote_neurons FROM cloudflare_neuron_usage WHERE day = ? AND account_id = ? AND model_id = ?
-  `).get(utcDay(now), account, REMOTE_ROW) as { remote_neurons: number | null } | undefined;
+  `).get(utcDay(now), account, REMOTE_ROW)) as { remote_neurons: number | null } | undefined;
   return row?.remote_neurons ?? null;
 }
 
@@ -218,10 +218,10 @@ export async function cloudflareNeuronsUsedToday(account: string, now = Date.now
   return Math.max(localNeuronsToday(account, now), remoteNeuronsToday(account, now) ?? 0);
 }
 async function averageOutputTokens(day: string, account: string, modelId: string): Promise<number | null> {
-  const row = getDb().prepare(`
+  const row = (await getDb().prepare(`
     SELECT settled_calls, output_tokens FROM cloudflare_neuron_usage
      WHERE day = ? AND account_id = ? AND model_id = ?
-  `).get(day, account, modelId) as { settled_calls: number; output_tokens: number } | undefined;
+  `).get(day, account, modelId)) as { settled_calls: number; output_tokens: number } | undefined;
   if (!row || row.settled_calls < 3) return null;
   return row.output_tokens / row.settled_calls;
 }
@@ -444,6 +444,6 @@ let result: T;
 }
 
 /** ~4 characters a token, the same rough count the router uses. */
-export async function roughTokens(text: string): Promise<number> {
+export function roughTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }

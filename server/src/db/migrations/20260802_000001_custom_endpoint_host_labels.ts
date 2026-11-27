@@ -34,9 +34,9 @@ function hostOf(baseUrl: string | null): string | null {
   }
 }
 export function up(db: Db): void {
-  const rows = db.prepare(
+  const rows = (await db.prepare(
     "SELECT id, base_url FROM api_keys WHERE platform = 'custom' AND label = 'Custom'",
-  ).all() as KeyRow[];
+  ).all()) as KeyRow[];
   const update = db.prepare('UPDATE api_keys SET label = ? WHERE id = ?');
   for (const row of rows) {
     const host = hostOf(row.base_url);
@@ -47,9 +47,9 @@ export function up(db: Db): void {
 /** Put back the generic label on every custom endpoint that currently carries
  *  exactly its own host, which is the set `up` could have produced. */
 export function down(db: Db): void {
-  const rows = db.prepare(
+  const rows = (await db.prepare(
     "SELECT id, label, base_url FROM api_keys WHERE platform = 'custom'",
-  ).all() as (KeyRow & { label: string | null })[];
+  ).all()) as (KeyRow & { label: string | null })[];
   const update = db.prepare("UPDATE api_keys SET label = 'Custom' WHERE id = ?");
   for (const row of rows) {
     if (row.label && row.label === hostOf(row.base_url)) update.run(row.id);
