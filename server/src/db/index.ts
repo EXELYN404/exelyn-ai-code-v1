@@ -123,7 +123,7 @@ async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
       }
     },
     transaction<F extends (...args: any[]) => any>(fn: F) {
-      return (async (...async args: Parameters<F>) => {
+      return (async (...args: Parameters<F>) => {
         const client = ('connect' in executor) ? await (executor as Pool).connect() : null;
         const cx = client ?? (executor as PoolClient);
         const txDb = wrapExecutor(cx);

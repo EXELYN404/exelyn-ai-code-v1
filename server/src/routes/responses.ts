@@ -924,7 +924,7 @@ const IMAGE_TOKEN_ESTIMATE = 1000;
   // endpoint) must stay on models that emit structured tool_calls. Make the
   // routing decision from the original Responses payload, not the subset of
   //
-function tools we can forward to chat providers, because Codex may include
+// function tools we can forward to chat providers, because Codex may include
   // built-in tool descriptors alongside or instead of function descriptors.
   const wantsTools = requestDeclaresToolUse(reqData);
   if (wantsTools && !hasEnabledToolsModel()) {

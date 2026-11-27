@@ -516,7 +516,7 @@ async function buildCatalogEntries(filters: { onlyAvailable?: boolean; execution
       context_length: autoContextWindow,
       // Available whenever auto is — fusion needs at least one routable model.
       available: autoContextWindow != null,
-      unavailable_reason: autoContextWindow != null ? async null : 'no_models',
+      unavailable_reason: autoContextWindow != null ? null : 'no_models',
     },
     ...claudeFamilyEntries,
     ...profileRows.map(p => {
@@ -1917,8 +1917,8 @@ const { model: clientModel, temperature, top_p, stream } = parsed.data;
   // Agent-tolerant knob normalization (#200): max_tokens <= 0 means "no
   // limit" in several clients → unset; tool_choice 'any' is OpenAI's
   // 'required'; tool definitions get their 'function'
-type re-defaulted.
-  // `max_completion_tokens` is OpenAI's newer alias — honored when max_tokens
+// type re-defaulted.
+// `max_completion_tokens` is OpenAI's newer alias — honored when max_tokens
   // itself is absent. `let`: the token-budget guardrail below may cap an
   // absent max_tokens to the budget remainder before the options objects are
   // built from it.

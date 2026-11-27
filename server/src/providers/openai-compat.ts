@@ -376,7 +376,7 @@ export class OpenAICompatProvider extends BaseProvider {
     // the ones that serve Kimi models, like Groq, Cloudflare or OpenRouter —
     // gets it stripped, since strict upstreams 400/422 on unknown message keys
     // and the rest would ignore it anyway. (#1038)
-const sanitized = this.forwardsPartial ? async messages : messages.map(async (m) => {
+const sanitized = this.forwardsPartial ? messages : messages.map(async (m) => {
       if (m.role === 'assistant' && m.partial !== undefined) {
         const { partial: _partial, ...rest } = m;
         return rest;

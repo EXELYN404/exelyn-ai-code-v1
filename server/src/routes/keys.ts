@@ -138,7 +138,7 @@ const proxyUrlSchema = z.string().max(KEY_PROXY_URL_MAX).refine(isValidKeyProxyU
 
 // A label is free text, and two formats read it back as STRUCTURE: the .env
 //
-export writes it as a `# label` comment line (a label carrying a newline
+// export writes it as a `# label` comment line (a label carrying a newline
 // injects a real `GOOGLE_KEY=...` line that the importer then loads as a
 // key), and the CSV export writes it as one cell (the formula guard quotes the
 // cell but cannot stop a newline from splitting the record). So a label is one

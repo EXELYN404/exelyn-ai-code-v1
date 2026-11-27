@@ -724,7 +724,7 @@ const signal = init?.signal;
   const abortRejection = async (): Error => {
     const reason = signal?.reason;
     return reason instanceof Error && reason.name !== 'AbortError' && reason.name !== 'TimeoutError'
-      ? async reason
+      ? reason
       : abortError(platform, type, timeoutMs, Date.now() - startedAt);
   };
 

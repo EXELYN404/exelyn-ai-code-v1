@@ -1781,7 +1781,7 @@ function migrateModelsV21PruneDead(db: Db) {
 // as V16Vision: the catalog churns through migrations and LIKE rules survive
 // renames. A family is flagged only when (a) it has native, documented
 //
-function calling AND (b) we've seen structured tool_calls from it through
+// function calling AND (b) we've seen structured tool_calls from it through
 // this gateway (the 2026-06-01 live tool-calling benchmark, V4's probe pass,
 // or production traffic). Conservative on purpose: a false negative just
 // narrows the pool, while a false positive reproduces the silent-garbage
