@@ -1679,7 +1679,7 @@ const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       // — a sibling key would misbehave identically) when the model ignored the
       // requested format; finish_reason 'length' gets an honest "truncated"
       //
-class instead, since the JSON was cut off by max_tokens, not ignored.
+      // class instead, since the JSON was cut off by max_tokens, not ignored.
       if (completionOpts.response_format && text && toolCalls.length === 0) {
         const enforced = enforceJsonContent(text);
         if (!enforced.ok) {
