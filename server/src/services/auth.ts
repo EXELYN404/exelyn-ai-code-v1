@@ -50,13 +50,13 @@ export function userCount(): number {
 export function createUser(email: string, password: string): SessionUser {
   const db = getDb();
   const normalized = normalizeEmail(email);
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(normalized);
+  const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(normalized);
   if (existing) {
     const err = new Error('An account with that email already exists') as any;
     err.code = 'email_taken';
     throw err;
   }
-const result = db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 1)')
+const result = await db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 1)')
     .run(normalized, hashPassword(password));
   return {
     userId: Number(result.lastInsertRowid),
@@ -73,14 +73,14 @@ const result = db.prepare('INSERT INTO users (email, password_hash, has_local_pa
 export function createPasswordlessUser(email: string): SessionUser {
   const db = getDb();
   const normalized = normalizeEmail(email);
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(normalized);
+  const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(normalized);
   if (existing) {
     const err = new Error('An account with that email already exists') as any;
     err.code = 'email_taken';
     throw err;
   }
 const randomSecret = crypto.randomBytes(32).toString('hex');
-  const result = db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 0)')
+  const result = await db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 0)')
     .run(normalized, hashPassword(randomSecret));
   return {
     userId: Number(result.lastInsertRowid),
@@ -129,7 +129,7 @@ export function createSession(userId: number, authSource: AuthSource = 'password
 
 /** Mark an active session as freshly re-authenticated via OIDC step-up (#2008). */
 export function stampSessionReauthenticated(tokenHash: string, now = Date.now()): boolean {
-  const result = getDb().prepare(`
+  const result = await getDb().prepare(`
     UPDATE sessions
        SET reauthenticated_at_ms = ?
      WHERE token_hash = ?
@@ -215,7 +215,7 @@ export function updateEmail(userId: number, currentPassword: string, newEmail: s
   if (!verifyPassword(currentPassword, row.password_hash)) return false;
 
   const normalized = normalizeEmail(newEmail);
-  const existing = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(normalized, userId);
+  const existing = await db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(normalized, userId);
   if (existing) {
     const err = new Error('An account with that email already exists') as any;
     err.code = 'email_taken';

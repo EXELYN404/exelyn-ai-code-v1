@@ -24,7 +24,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'models', 'source')) {
     db.prepare("ALTER TABLE models ADD COLUMN source TEXT NOT NULL DEFAULT 'catalog'").run();
   }
@@ -73,7 +73,7 @@ const rows = (await db
     // already enforced.
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'models', 'source')) {
     db.prepare('ALTER TABLE models DROP COLUMN source').run();
   }

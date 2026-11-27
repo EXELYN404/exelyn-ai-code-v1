@@ -16,7 +16,7 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS search_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -34,7 +34,7 @@ export function up(db: Db): void {
     CREATE INDEX IF NOT EXISTS idx_search_requests_engine_created ON search_requests(engine_id, created_at);
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec(`
     DROP INDEX IF EXISTS idx_search_requests_engine_created;
     DROP INDEX IF EXISTS idx_search_requests_created_at;

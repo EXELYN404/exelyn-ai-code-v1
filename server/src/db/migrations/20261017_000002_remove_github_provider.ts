@@ -22,7 +22,7 @@ const TABLES = ['api_keys', 'models', 'embedding_models', 'media_models', 'model
 type Table = (typeof TABLES)[number];
 
 function tableExists(db: Db, table: string): boolean {
-  return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
+  return await db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
 }
 function selectRows(db: Db, table: Table): Row[] {
   if (!tableExists(db, table)) return [];
@@ -52,7 +52,7 @@ function decode(row: Row): Row {
   }
   return out;
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   const removed: Partial<Record<Table, Row[]>> = {};
   for (const table of TABLES) removed[table] = selectRows(db, table).map(encode);
 
@@ -73,7 +73,7 @@ export function up(db: Db): void {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).run(SETTING_KEY, JSON.stringify(removed));
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY)) as { value: string } | undefined;
   const removed: Partial<Record<Table, Row[]>> = row ? JSON.parse(row.value) : {};
   for (const table of TABLES) {

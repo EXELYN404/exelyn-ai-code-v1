@@ -88,7 +88,7 @@ clientProfilesRouter.post('/', (req: Request, res: Response) => {
 const key = mintClientProfileKey();
   const { encrypted, iv, authTag } = encrypt(key);
   const prompt = parsed.data.systemPrompt?.trim() || null;
-  const info = getDb().prepare(`
+  const info = await getDb().prepare(`
     INSERT INTO client_profiles (name, token_hash, encrypted_key, iv, auth_tag, system_prompt)
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(parsed.data.name, hashClientProfileKey(key), encrypted, iv, authTag, prompt);
@@ -144,7 +144,7 @@ clientProfilesRouter.post('/:id/rotate', (req: Request, res: Response) => {
 clientProfilesRouter.delete('/:id', (req: Request, res: Response) => {
   const id = parseId(req, res);
   if (id === null) return;
-  const info = getDb().prepare('DELETE FROM client_profiles WHERE id = ?').run(id);
+  const info = await getDb().prepare('DELETE FROM client_profiles WHERE id = ?').run(id);
   if (info.changes === 0) return notFound(res);
   res.json({ success: true });
 });

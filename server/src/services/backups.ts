@@ -302,7 +302,7 @@ const source: BackupSource = opts.source ?? 'manual';
   restrictToOwner(filepath);
 
   const filesize = fs.statSync(filepath).size;
-  const result = db.prepare(
+  const result = await db.prepare(
     'INSERT INTO backups (filename, filepath, filesize, is_full, source, created_at, tables_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
   ).run(filename, filepath, filesize, isFull ? 1 : 0, source, createdAt, JSON.stringify(tables));
 

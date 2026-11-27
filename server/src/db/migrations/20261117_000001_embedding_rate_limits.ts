@@ -31,14 +31,14 @@ function hasColumn(db: Db, table: string, column: string): boolean {
 }
 const LIMIT_COLUMNS = ['rpm_limit', 'rpd_limit', 'tpm_limit', 'tpd_limit'] as const;
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   for (const column of LIMIT_COLUMNS) {
     if (!hasColumn(db, 'embedding_models', column)) {
       db.prepare(`ALTER TABLE embedding_models ADD COLUMN ${column} INTEGER`).run();
     }
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   // Reverse order, so a down() after an up() leaves the table exactly as the
   // baseline created it (SQLite appends columns at the end).
   for (const column of [...LIMIT_COLUMNS].reverse()) {

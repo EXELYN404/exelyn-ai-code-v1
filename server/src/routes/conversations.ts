@@ -205,7 +205,7 @@ const messagesJson = serialiseMessages(parsed.data.messages ?? [], res);
   if (messagesJson === null) return;
 
   const now = Date.now();
-  const info = getDb().prepare(`
+  const info = await getDb().prepare(`
     INSERT INTO playground_conversations
       (title, messages_json, model, system_prompt, created_at_ms, updated_at_ms)
     VALUES (?, ?, ?, ?, ?, ?)
@@ -258,7 +258,7 @@ const row = getConversation(id);
 conversationsRouter.delete('/:id', (req: Request, res: Response) => {
   const id = parseId(req, res);
   if (id === null) return;
-  const info = getDb().prepare('DELETE FROM playground_conversations WHERE id = ?').run(id);
+  const info = await getDb().prepare('DELETE FROM playground_conversations WHERE id = ?').run(id);
   if (info.changes === 0) return notFound(res);
   res.json({ success: true });
 });

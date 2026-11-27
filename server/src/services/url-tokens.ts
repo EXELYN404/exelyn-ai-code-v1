@@ -13,7 +13,7 @@ export interface UrlTokenRow {
   lastUsedAt: string | null;
   revokedAt: string | null;
 }
-export function listUrlTokens(): UrlTokenRow[] {
+export async function listUrlTokens(): Promise<UrlTokenRow[]> {
   const rows = (await getDb().prepare(`
     SELECT id, label, token_prefix, created_at, last_used_at, revoked_at
     FROM url_tokens
@@ -38,21 +38,21 @@ export function listUrlTokens(): UrlTokenRow[] {
 export function mintUrlToken(label: string): UrlTokenRow & { token: string } {
   const token = `flmurl_${crypto.randomBytes(24).toString('base64url')}`;
   const prefix = `${token.slice(0, 12)}…`;
-  const result = getDb().prepare(`
+  const result = await getDb().prepare(`
     INSERT INTO url_tokens (token_hash, label, token_prefix)
     VALUES (?, ?, ?)
   `).run(hashToken(token), label.trim(), prefix);
-  const row = listUrlTokens().find(entry => entry.id === Number(result.lastInsertRowid))!;
+  const row = (await listUrlTokens()).find(entry => entry.id === Number((result as any).lastInsertRowid))!;
   return { ...row, token };
 }
-export function revokeUrlToken(id: number): boolean {
-  return getDb().prepare(`
+export async function revokeUrlToken(id: number): Promise<boolean> {
+  return ((await getDb().prepare(`
     UPDATE url_tokens SET revoked_at = datetime('now')
     WHERE id = ? AND revoked_at IS NULL
-  `).run(id).changes > 0;
+  `).run(id)) as any).changes > 0;
 }
-export function validateUrlToken(token: string): boolean {
-  if (!token || timingSafeStringEqual(token, getUnifiedApiKey())) {
+export async function validateUrlToken(token: string): Promise<boolean> {
+  if (!token || timingSafeStringEqual(token, await getUnifiedApiKey())) {
     if (token) {
       console.warn('[URL tokens] Rejected a raw unified API key in a tokenized URL');
     }

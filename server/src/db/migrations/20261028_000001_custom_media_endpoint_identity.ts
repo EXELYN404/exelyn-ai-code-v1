@@ -22,13 +22,13 @@ function rebuild(db: Db, scoped: boolean): void {
     CREATE INDEX idx_media_models_key_id ON media_models(key_id);
   `);
   if (seq) {
-    const updated = db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'media_models' AND seq < ?").run(seq.seq, seq.seq);
+    const updated = await db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'media_models' AND seq < ?").run(seq.seq, seq.seq);
     if (!updated.changes && !db.prepare("SELECT 1 FROM sqlite_sequence WHERE name = 'media_models'").get()) {
       db.prepare("INSERT INTO sqlite_sequence (name, seq) VALUES ('media_models', ?)").run(seq.seq);
     }
   }
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   rebuild(db, true);
   // Keep media identity separate from requests.model_db_id, which names chat models.
   // Idempotent: the baseline re-run test replays every migration.
@@ -47,8 +47,8 @@ export function up(db: Db): void {
     ) WHERE request_type IN ('image', 'video', 'audio', 'transcription');
   `);
 }
-export function down(db: Db): void {
-  const duplicate = db.prepare('SELECT 1 FROM media_models GROUP BY platform, model_id HAVING COUNT(*) > 1 LIMIT 1').get();
+export async function down(db: Db): Promise<void> {
+  const duplicate = await db.prepare('SELECT 1 FROM media_models GROUP BY platform, model_id HAVING COUNT(*) > 1 LIMIT 1').get();
   if (duplicate) throw new Error('Cannot revert media endpoint identity while duplicate model IDs exist');
   rebuild(db, false);
   db.exec('DROP INDEX idx_requests_media_model_db_id; ALTER TABLE requests DROP COLUMN media_model_db_id;');

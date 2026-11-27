@@ -5,7 +5,7 @@ import type { Db } from '../types.js';
  * per-call input cap even though the upstream model can support a larger
  * context elsewhere. Keep the local catalog aligned with the routable limit.
  */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.prepare(`
     UPDATE models
        SET context_window = 8000
@@ -13,7 +13,7 @@ export function up(db: Db): void {
        AND model_id = 'openai/gpt-4.1'
   `).run();
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.prepare(`
     UPDATE models
        SET context_window = 128000

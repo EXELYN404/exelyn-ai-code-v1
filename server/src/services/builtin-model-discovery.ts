@@ -330,7 +330,7 @@ export async function triggerBuiltinModelDiscovery(
   const pending = inFlight.get(platform);
   if (pending) return pending;
   if (reason === 'healthy') {
-    const hasModels = db.prepare('SELECT 1 FROM models WHERE platform = ? LIMIT 1').get(platform);
+    const hasModels = await db.prepare('SELECT 1 FROM models WHERE platform = ? LIMIT 1').get(platform);
     if (hasModels) return null;
     const last = lastEventRunMs.get(platform) ?? 0;
     if (Date.now() - last < EVENT_MIN_GAP_MS) return null;

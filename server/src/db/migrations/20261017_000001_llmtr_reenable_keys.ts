@@ -19,7 +19,7 @@ import type { Db } from '../types.js';
 
 const SETTING_KEY = 'migration_llmtr_reenabled_key_ids';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   const ids = (db.prepare(`
     SELECT id FROM api_keys WHERE platform = 'llmtr' AND enabled = 0 AND status = 'invalid'
   `).all() as { id: number }[]).map(r => r.id);
@@ -34,7 +34,7 @@ export function up(db: Db): void {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).run(SETTING_KEY, JSON.stringify(ids));
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   const row = (await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY)) as { value: string } | undefined;
   const ids: number[] = row ? JSON.parse(row.value) : [];
   const disable = db.prepare("UPDATE api_keys SET enabled = 0, status = 'invalid' WHERE id = ? AND platform = 'llmtr'");

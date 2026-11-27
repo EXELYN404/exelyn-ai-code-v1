@@ -4,7 +4,7 @@ import type { Db } from '../types.js';
  *  next to the database; this table is the paginated index. `filepath` records
  *  the absolute location so download and restore survive a later change to the
  *  configured backup directory. */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS backups (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,6 +18,6 @@ export function up(db: Db): void {
     )
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TABLE IF EXISTS backups');
 }

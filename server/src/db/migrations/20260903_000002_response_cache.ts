@@ -26,7 +26,7 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS response_cache (
       cache_key TEXT PRIMARY KEY,
@@ -47,7 +47,7 @@ export function up(db: Db): void {
       ON response_cache(expires_at_ms);
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec(`
     DROP INDEX IF EXISTS idx_response_cache_expires;
     DROP TABLE IF EXISTS response_cache;

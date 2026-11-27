@@ -1210,7 +1210,7 @@ function persistCooldown(
   // provenance (#1877). A missing row is not a hold: callers that delete the
   // row (and the check-in path, which has its own statement) still insert.
   return withDb(db => {
-    const result = db.prepare(`
+    const result = await db.prepare(`
       INSERT INTO rate_limit_cooldowns (platform, model_id, key_id, expires_at_ms, source, set_at_ms)
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(platform, model_id, key_id) DO UPDATE SET
@@ -1251,7 +1251,7 @@ function clearPersistedCooldown(platform: string, modelId: string, keyId: number
  */
 export function cleanupExpiredCooldowns(now = Date.now()): number {
   const cleared = withDb(db => {
-    const result = db.prepare('DELETE FROM rate_limit_cooldowns WHERE expires_at_ms <= ?').run(now);
+    const result = await db.prepare('DELETE FROM rate_limit_cooldowns WHERE expires_at_ms <= ?').run(now);
     return Number(result.changes ?? 0);
   }) ?? 0;
 
@@ -1279,12 +1279,12 @@ export function setCooldown(
     // Write and check atomically; if persistence fails, do not relabel an
     // in-memory hold whose source we cannot establish.
     const written = withDb(db => db.transaction(() => {
-      const stored = db.prepare(`
+      const stored = await db.prepare(`
         SELECT 1 FROM rate_limit_cooldowns
          WHERE platform = ? AND model_id = ? AND key_id = ?
       `).get(platform, modelId, keyId);
       if (!stored && (cooldowns.get(key) ?? 0) > now) return false;
-      const result = db.prepare(`
+      const result = await db.prepare(`
         INSERT INTO rate_limit_cooldowns (platform, model_id, key_id, expires_at_ms, source, set_at_ms)
         VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(platform, model_id, key_id) DO UPDATE SET
@@ -1406,7 +1406,7 @@ export function clearCooldownsForKey(keyId: number): number {
   if (!Number.isInteger(keyId)) return 0;
 
   const cleared = withDb(db => {
-    const result = db.prepare('DELETE FROM rate_limit_cooldowns WHERE key_id = ?').run(keyId);
+    const result = await db.prepare('DELETE FROM rate_limit_cooldowns WHERE key_id = ?').run(keyId);
     return Number(result.changes ?? 0);
   }) ?? 0;
 
@@ -1442,7 +1442,7 @@ export function clearApinexCheckinCooldownsForKey(keyId: number): number {
        WHERE platform = 'apinex' AND key_id = ? AND source = 'checkin'
     `).all(keyId)) as { model_id: string }[];
 
-    const result = db.prepare(`
+    const result = await db.prepare(`
       DELETE FROM rate_limit_cooldowns
        WHERE platform = 'apinex' AND key_id = ? AND source = 'checkin'
     `).run(keyId);
@@ -1467,7 +1467,7 @@ export function clearApinexCheckinCooldownsForKey(keyId: number): number {
  */
 export function clearAllCooldowns(now = Date.now()): number {
   const cleared = withDb(db => {
-    const result = db.prepare('DELETE FROM rate_limit_cooldowns WHERE expires_at_ms > ?').run(now);
+    const result = await db.prepare('DELETE FROM rate_limit_cooldowns WHERE expires_at_ms > ?').run(now);
     // Expired rows are dead weight either way; sweep them in the same pass.
     db.prepare('DELETE FROM rate_limit_cooldowns WHERE expires_at_ms <= ?').run(now);
     return Number(result.changes ?? 0);

@@ -188,7 +188,7 @@ const parsed = updateSchema.safeParse(req.body);
     res.status(400).json({ error: { message: 'Invalid request body' } });
     return;
   }
-const info = getDb().prepare('UPDATE media_models SET enabled = ? WHERE id = ?').run(parsed.data.enabled ? 1 : 0, id);
+const info = await getDb().prepare('UPDATE media_models SET enabled = ? WHERE id = ?').run(parsed.data.enabled ? 1 : 0, id);
   if (info.changes === 0) {
     res.status(404).json({ error: { message: `Unknown media model ${id}` } });
     return;

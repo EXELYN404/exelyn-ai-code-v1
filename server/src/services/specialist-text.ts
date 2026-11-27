@@ -26,7 +26,7 @@ export async function serveSpecialist(task:'translation'|'summarization',req:Req
   const parsed=(task==='translation'?translate:base).safeParse(req.body);
   if(!parsed.success){res.status(400).json({error:{message:'Provide model, input and, for translation, source_language and target_language.'}});return;}
 const {model,input,stream=false}=parsed.data;
-  const row=listSpecialists().find(r=>r.id===model&&r.task===task&&specialistTask(model,r.platform)===task);
+  const row=(await listSpecialists()).find((r:any)=>r.id===model&&r.task===task&&specialistTask(model,r.platform)===task);
   if(!row){res.status(404).json({error:{message:'No enabled specialist matching this model and task.'}});return;}
 const controller=new AbortController(),abort=async ()=>{if(!res.writableFinished)controller.abort();};res.on('close',abort);
   try {

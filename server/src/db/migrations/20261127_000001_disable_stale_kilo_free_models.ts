@@ -16,7 +16,7 @@ const STALE_KILO_MODELS = [
   'nvidia/nemotron-3-super-120b-a12b:free',
 ];
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   const select = db.prepare(
     "SELECT id FROM models WHERE platform = 'kilo' AND model_id = ?"
   );
@@ -37,7 +37,7 @@ export function up(db: Db): void {
     disableProfile.run(row.id);
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   const del = db.prepare(
     "DELETE FROM catalog_model_tombstones WHERE kind = 'chat' AND platform = 'kilo' AND model_id = ? AND source = 'upstream_eol'"
   );

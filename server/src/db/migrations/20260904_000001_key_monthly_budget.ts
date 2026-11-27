@@ -15,7 +15,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
  * the per-key vocabulary already used for daily limits in ratelimit.ts; the
  * month is derived from requests.created_at (UTC), never wall-clock local.
  */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'api_keys', 'monthly_request_cap')) {
     db.prepare('ALTER TABLE api_keys ADD COLUMN monthly_request_cap INTEGER NOT NULL DEFAULT 0').run();
   }
@@ -23,7 +23,7 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE api_keys ADD COLUMN monthly_token_cap INTEGER NOT NULL DEFAULT 0').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   for (const column of ['monthly_request_cap', 'monthly_token_cap']) {
     if (hasColumn(db, 'api_keys', column)) {
       try {

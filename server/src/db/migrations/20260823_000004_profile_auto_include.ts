@@ -15,12 +15,12 @@ function hasColumn(db: Db, table: string, column: string): boolean {
  *  1 (the default, and what every existing chain gets) keeps the old behaviour.
  *  A chain created with `empty: true` starts at 0, so it only ever holds what
  *  the user put in it. */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'profiles', 'auto_include_new_models')) {
     db.prepare('ALTER TABLE profiles ADD COLUMN auto_include_new_models INTEGER NOT NULL DEFAULT 1').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'profiles', 'auto_include_new_models')) {
     db.prepare('ALTER TABLE profiles DROP COLUMN auto_include_new_models').run();
   }

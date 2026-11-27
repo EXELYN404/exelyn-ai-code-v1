@@ -17,12 +17,12 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const row = (await db.prepare(`PRAGMA table_info(${table})`).all()) as Array<{ name: string }>;
   return row.some(c => c.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'requests', 'caller')) {
     db.prepare('ALTER TABLE requests ADD COLUMN caller TEXT').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'requests', 'caller')) {
     db.prepare('ALTER TABLE requests DROP COLUMN caller').run();
   }

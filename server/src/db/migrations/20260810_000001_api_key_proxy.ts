@@ -19,14 +19,14 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   for (const column of COLUMNS) {
     if (!hasColumn(db, 'api_keys', column)) {
       db.prepare(`ALTER TABLE api_keys ADD COLUMN ${column} TEXT`).run();
     }
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   for (const column of COLUMNS) {
     if (hasColumn(db, 'api_keys', column)) {
       db.prepare(`ALTER TABLE api_keys DROP COLUMN ${column}`).run();

@@ -13,7 +13,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some(col => col.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'requests', 'client_ip')) {
     db.prepare('ALTER TABLE requests ADD COLUMN client_ip TEXT').run();
   }
@@ -21,7 +21,7 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE requests ADD COLUMN client_user_agent TEXT').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'requests', 'client_user_agent')) {
     db.prepare('ALTER TABLE requests DROP COLUMN client_user_agent').run();
   }

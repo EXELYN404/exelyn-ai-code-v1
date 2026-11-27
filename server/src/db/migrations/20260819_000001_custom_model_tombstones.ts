@@ -6,7 +6,7 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS custom_model_tombstones (
       endpoint_scope TEXT NOT NULL,
@@ -16,6 +16,6 @@ export function up(db: Db): void {
     );
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TABLE IF EXISTS custom_model_tombstones;');
 }

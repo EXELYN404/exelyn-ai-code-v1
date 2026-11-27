@@ -165,7 +165,7 @@ export function pruneQuotaObservations(
       )
     `);
     for (;;) {
-      const changes = byAge.run(cutoff, QUOTA_OBSERVATIONS_PRUNE_CHUNK).changes;
+      const changes = (await byAge.run(cutoff, QUOTA_OBSERVATIONS_PRUNE_CHUNK)).changes;
       deleted += changes;
       if (changes < QUOTA_OBSERVATIONS_PRUNE_CHUNK) break;
       if (!inBudget()) return { deleted, done: false };
@@ -183,7 +183,7 @@ export function pruneQuotaObservations(
       )
     `);
     for (;;) {
-      const changes = byCount.run(QUOTA_OBSERVATIONS_PRUNE_CHUNK, maxRows).changes;
+      const changes = (await byCount.run(QUOTA_OBSERVATIONS_PRUNE_CHUNK, maxRows)).changes;
       deleted += changes;
       if (changes < QUOTA_OBSERVATIONS_PRUNE_CHUNK) break;
       if (!inBudget()) return { deleted, done: false };
@@ -264,11 +264,11 @@ export function pruneServerLogs(db: RetentionDb, nowMs: number): number {
 export function pruneExpiredClaims(db: RetentionDb, nowMs: number): number {
   let deleted = 0;
   for (const table of ['idempotency_claims', 'response_cache', 'sessions'] as const) {
-    const present = db
+    const present = await db
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?")
       .get(table);
     if (!present) continue;
-    deleted += db.prepare(`DELETE FROM ${table} WHERE expires_at_ms <= ?`).run(nowMs).changes;
+    deleted += (await (await db.prepare(`DELETE FROM ${table} WHERE expires_at_ms <= ?`).run(nowMs))).changes;
   }
   return deleted;
 }
@@ -292,7 +292,7 @@ export function pruneSearchLogs(db: RetentionDb, nowMs: number): number {
 
   if (retentionDays > 0) {
     const cutoff = toSqliteTimestamp(new Date(nowMs - retentionDays * DAY_MS));
-    deleted += db.prepare('DELETE FROM search_requests WHERE created_at < ?').run(cutoff).changes;
+    deleted += (await (await db.prepare('DELETE FROM search_requests WHERE created_at < ?').run(cutoff))).changes;
   }
 
   if (maxRows > 0) {
@@ -330,7 +330,7 @@ export function pruneDecisionLogs(db: RetentionDb, nowMs: number): number {
 
   if (retentionDays > 0) {
     const cutoff = toSqliteTimestamp(new Date(nowMs - retentionDays * DAY_MS));
-    deleted += db.prepare('DELETE FROM decision_requests WHERE created_at < ?').run(cutoff).changes;
+    deleted += (await (await db.prepare('DELETE FROM decision_requests WHERE created_at < ?').run(cutoff))).changes;
   }
 
   if (maxRows > 0) {
@@ -366,7 +366,7 @@ export function pruneRequestAnalytics(options: {
 
   if (retentionDays > 0) {
     const cutoff = toSqliteTimestamp(new Date(nowMs - retentionDays * DAY_MS));
-    deleted += db.prepare('DELETE FROM requests WHERE created_at < ?').run(cutoff).changes;
+    deleted += (await (await db.prepare('DELETE FROM requests WHERE created_at < ?').run(cutoff))).changes;
   }
 
   if (maxRows > 0) {
@@ -421,7 +421,7 @@ export function pruneRequestAnalytics(options: {
       // compare on the space form so the prune boundary matches the read window.
       const sqliteCutoff = toSqliteTimestamp(new Date(nowMs - retentionDays * DAY_MS));
       const hourlyCutoff = sqliteCutoff.slice(0, 13) + ':00:00';
-      const hourlyDeleted = db.prepare('DELETE FROM request_hourly WHERE hour < ?').run(hourlyCutoff).changes;
+      const hourlyDeleted = (await (await db.prepare('DELETE FROM request_hourly WHERE hour < ?').run(hourlyCutoff))).changes;
       if (hourlyDeleted > 0) {
         deleted += hourlyDeleted;
       }

@@ -22,7 +22,7 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_provider_quota_observations_latest
       ON provider_quota_observations(platform, key_id, quota_pool_key, metric, observed_at DESC, created_at DESC);
@@ -31,7 +31,7 @@ export function up(db: Db): void {
       ON provider_quota_observations(created_at);
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec(`
     DROP INDEX IF EXISTS idx_provider_quota_observations_created_at;
     DROP INDEX IF EXISTS idx_provider_quota_observations_latest;

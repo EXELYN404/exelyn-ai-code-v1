@@ -223,7 +223,7 @@ async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): Promise<n
       `).run(label, key.encrypted, key.iv, key.authTag, enabled, existing.id);
       return existing.id;
     }
-const inserted = db.prepare(`
+const inserted = await db.prepare(`
       INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url)
       VALUES ('custom', ?, ?, ?, ?, 'unknown', ?, ?)
     `).run(label, key.encrypted, key.iv, key.authTag, enabled, baseUrl);
@@ -239,7 +239,7 @@ const existing = (await db.prepare('SELECT id FROM api_keys WHERE platform = ? A
     `).run(key.encrypted, key.iv, key.authTag, enabled, existing.id);
     return existing.id;
   }
-const inserted = db.prepare(`
+const inserted = await db.prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
     VALUES (?, ?, ?, ?, ?, 'unknown', ?)
   `).run(platform, label, key.encrypted, key.iv, key.authTag, enabled);
@@ -251,7 +251,7 @@ async function normalizeModelEntry(entry: z.infer<typeof modelEntrySchema>): Pro
   return { ...entry, modelId, displayName: entry.displayName?.trim() || modelId };
 }
 async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, updateExisting = true): Promise<void> {
-  const existing = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
+  const existing = await db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
   if (existing) {
     if (updateExisting) {
       db.prepare('UPDATE fallback_config SET enabled = ? WHERE model_db_id = ?').run(enabled ? 1 : 0, modelDbId);

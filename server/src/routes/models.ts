@@ -169,7 +169,7 @@ const seed = customModelSeed(db);
     } else {
       clearCatalogModelTombstone(db, 'chat', data.platform, data.modelId);
     }
-const info = db.prepare(`
+const info = await db.prepare(`
       INSERT INTO models (
         platform, model_id, display_name, intelligence_rank, speed_rank, size_label,
         rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window,
@@ -200,7 +200,7 @@ const info = db.prepare(`
 
     const modelDbId = Number(info.lastInsertRowid);
 
-    const inChain = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
+    const inChain = await db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
     if (!inChain) {
       const max = (await db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get()) as { m: number };
       db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(modelDbId, max.m + 1);

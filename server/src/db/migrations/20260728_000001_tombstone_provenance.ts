@@ -19,7 +19,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
  * the dashboard can say why. `source` keeps the two apart ('user' is the
  * backfill for every pre-existing row); `reason` is the redacted provider text.
  */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'catalog_model_tombstones', 'source')) {
     db.prepare("ALTER TABLE catalog_model_tombstones ADD COLUMN source TEXT NOT NULL DEFAULT 'user'").run();
   }
@@ -27,7 +27,7 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE catalog_model_tombstones ADD COLUMN reason TEXT').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   // Upstream-retirement tombstones have no meaning without their source column,
   // and leaving them behind would silently delete live models on the next sync.
   db.prepare("DELETE FROM catalog_model_tombstones WHERE source = 'upstream_eol'").run();

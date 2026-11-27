@@ -67,7 +67,7 @@ function insertKey(db: Db, baseUrl: string, secret: string, label: string | unde
   const { encrypted, iv, authTag } = encrypt(secret);
   // A second credential joins the endpoint's group (#1176): the group names the
   // endpoint, not the row, so a new key must not land back in the "Custom" pile.
-  const r = db.prepare(`
+  const r = await db.prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url, group_label)
     VALUES ('custom', ?, ?, ?, ?, 'unknown', 1, ?, ?)
   `).run(label ?? defaultCustomEndpointLabel(baseUrl), encrypted, iv, authTag, baseUrl, customEndpointGroup(db, baseUrl));
@@ -107,8 +107,8 @@ export function customEndpointGroup(db: Db, baseUrl: string): string | null {
 export function setCustomEndpointGroup(db: Db, keyId: number, label: string | null): number {
   const ids = [...customEndpointKeyIds(db, keyId)];
   const placeholders = ids.map(() => '?').join(', ');
-  return db.prepare(`UPDATE api_keys SET group_label = ? WHERE platform = 'custom' AND id IN (${placeholders})`)
-    .run(label, ...ids).changes;
+  return (await db.prepare(`UPDATE api_keys SET group_label = ? WHERE platform = 'custom' AND id IN (${placeholders})`)
+    .run(label, ...ids)).changes;
 }
 
 /**

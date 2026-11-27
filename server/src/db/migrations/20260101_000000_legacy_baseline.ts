@@ -44,7 +44,7 @@ function renameModel(
   }
   apply(db);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   createTables(db);
   initEncryptionKey(db);
   seedModels(db);
@@ -90,7 +90,7 @@ export function up(db: Db): void {
   ensureUnifiedKey(db);
   migrateProfilesInit(db);
 }
-export function down(_db: Db): void {
+export async function down(_db: Db): Promise<void> {
   throw new Error('Legacy baseline is irreversible - restore from backup');
 }
 function createTables(db: Db) {
@@ -2055,7 +2055,7 @@ const seed = db.prepare(`
   const apply = db.transaction(() => { for (const r of rows) seed.run(...r); });
   apply();
 
-  const def = db.prepare("SELECT value FROM settings WHERE key = 'embeddings_default_family'").get();
+  const def = await db.prepare("SELECT value FROM settings WHERE key = 'embeddings_default_family'").get();
   if (!def) {
     db.prepare("INSERT INTO settings (key, value) VALUES ('embeddings_default_family', 'gemini-embedding-001')").run();
   }
@@ -2324,7 +2324,7 @@ function migrateProfilesInit(db: Db) {
     const minOrder = (db.prepare('SELECT COALESCE(MIN(sort_order), 0) AS mn FROM profiles').get() as { mn: number }).mn;
     const targetOrder = Math.min(-1, minOrder - 1);
 
-    const result = db.prepare(
+    const result = await db.prepare(
       "INSERT INTO profiles (name, emoji, color, type, sort_order) VALUES ('Default', '⚙️', '#6366f1', 'default', ?)"
     ).run(targetOrder);
 

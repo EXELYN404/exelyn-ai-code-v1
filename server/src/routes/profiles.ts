@@ -68,7 +68,7 @@ function getId(req: Request): number {
  */
 profilesRouter.get('/', (_req: Request, res: Response) => {
   const db = getDb();
-  const profiles = db.prepare(`
+  const profiles = await db.prepare(`
     SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at
     FROM profiles
     ORDER BY (CASE WHEN type = 'default' THEN 1 ELSE 0 END) DESC, is_favorite DESC, sort_order ASC, id ASC
@@ -116,7 +116,7 @@ profilesRouter.get('/:id/models', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-const rows = db.prepare(`
+const rows = await db.prepare(`
     SELECT pm.model_db_id, pm.priority, pm.enabled,
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.speed_rank, m.size_label, m.rpm_limit, m.rpd_limit,
@@ -163,7 +163,7 @@ const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS mx FROM pro
       autoSort = source.auto_sort;
     }
   }
-const result = db.prepare(
+const result = await db.prepare(
     'INSERT INTO profiles (name, emoji, color, type, sort_order, layout_config, auto_sort, auto_include_new_models) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run(name, emoji, color, 'custom', maxOrder + 1, layoutConfig, autoSort, empty ? 0 : 1);
 
@@ -187,7 +187,7 @@ const result = db.prepare(
       copyFromDefault(db, profileId);
     }
   }
-const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+const created = await db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
   res.status(201).json(created);
 });
 
@@ -260,7 +260,7 @@ const updates: string[] = [];
   if (parsed.data.auto_sort) {
     sortProfileModels(db, profileId, parsed.data.auto_sort);
   }
-const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+const updated = await db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 
@@ -330,7 +330,7 @@ const baselineLayout = JSON.stringify({
   });
   transaction();
 
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+  const updated = await db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 

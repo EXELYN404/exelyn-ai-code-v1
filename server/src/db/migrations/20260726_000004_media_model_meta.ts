@@ -24,12 +24,12 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'media_models', 'meta_json')) {
     db.prepare('ALTER TABLE media_models ADD COLUMN meta_json TEXT').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'media_models', 'meta_json')) {
     db.prepare('ALTER TABLE media_models DROP COLUMN meta_json').run();
   }

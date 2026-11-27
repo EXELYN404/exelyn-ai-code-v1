@@ -26,8 +26,8 @@ import type { Db } from '../types.js';
 
 const SETTING_KEY = 'enable_mcp';
 
-export function up(db: Db): void {
-  const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY);
+export async function up(db: Db): Promise<void> {
+  const existing = await db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY);
   if (existing) return;
 
   const row = (await db.prepare('SELECT COUNT(*) AS count FROM api_keys').get()) as { count: number };
@@ -36,6 +36,6 @@ export function up(db: Db): void {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
     .run(SETTING_KEY, isExistingInstall ? '1' : '0');
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.prepare('DELETE FROM settings WHERE key = ?').run(SETTING_KEY);
 }

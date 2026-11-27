@@ -24,7 +24,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some(c => c.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (hasColumn(db, 'requests', 'model_db_id')) return;
 
   // Add the column (nullable — unattributed requests keep NULL).
@@ -66,7 +66,7 @@ export function up(db: Db): void {
   // deleted or its base_url changed, the JOIN drops out and model_db_id stays
   // NULL (which is exactly the "unattributable" semantics we want).
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (!hasColumn(db, 'requests', 'model_db_id')) return;
   db.prepare('DROP INDEX IF EXISTS idx_requests_model_db_id').run();
   db.prepare('ALTER TABLE requests DROP COLUMN model_db_id').run();

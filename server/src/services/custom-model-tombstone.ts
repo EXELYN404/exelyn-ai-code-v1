@@ -32,7 +32,7 @@ export function isCustomModelTombstoned(
   endpointScope: string,
   modelId: string,
 ): boolean {
-  return db.prepare(
+  return await db.prepare(
     'SELECT 1 FROM custom_model_tombstones WHERE endpoint_scope = ? AND model_id = ?',
   ).get(endpointScope, modelId) !== undefined;
 }

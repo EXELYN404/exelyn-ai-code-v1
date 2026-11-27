@@ -1,7 +1,7 @@
 import type { Db } from '../types.js';
 
 /** A durable ledger: pruning analytics must never reopen a spent monthly cap. */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS key_monthly_usage (
       key_id INTEGER NOT NULL,
@@ -33,6 +33,6 @@ export function up(db: Db): void {
     END;
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TRIGGER IF EXISTS requests_key_monthly_usage; DROP TABLE IF EXISTS key_monthly_usage;');
 }

@@ -17,7 +17,7 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = (await db.prepare(`PRAGMA table_info(${table})`).all()) as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   if (!hasColumn(db, 'rate_limit_cooldowns', 'source')) {
     // Pre-existing rows default to 'heuristic' (probe-eligible): before this
     // migration every cooldown kind was mixed together, and a spurious probe on
@@ -30,7 +30,7 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE rate_limit_cooldowns ADD COLUMN set_at_ms INTEGER').run();
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   if (hasColumn(db, 'rate_limit_cooldowns', 'source')) {
     db.prepare('ALTER TABLE rate_limit_cooldowns DROP COLUMN source').run();
   }

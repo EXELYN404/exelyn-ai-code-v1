@@ -7,7 +7,7 @@
 // cache of reality, not a record, so dropping it loses nothing.
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`CREATE TABLE IF NOT EXISTS model_probe_status (
     platform TEXT NOT NULL,
     model_id TEXT NOT NULL,
@@ -22,6 +22,6 @@ export function up(db: Db): void {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_model_probe_status_probed_at
     ON model_probe_status(last_probed_at)`);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TABLE IF EXISTS model_probe_status');
 }

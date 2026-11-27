@@ -24,13 +24,13 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_requests_created_latency
       ON requests(created_at, latency_ms);
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec(`
     DROP INDEX IF EXISTS idx_requests_created_latency;
   `);

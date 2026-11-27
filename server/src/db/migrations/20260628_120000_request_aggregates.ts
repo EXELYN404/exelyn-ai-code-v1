@@ -24,7 +24,7 @@ function hourKey(createdAt: string): string {
   // SQLite stores created_at as 'YYYY-MM-DD HH:MM:SS' (UTC). Truncate to hour.
   return createdAt.slice(0, 13) + ':00:00';
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   // Hourly aggregate table. `hour` is the primary key so the same-hour upsert
   // is a single-row write. We never update tokens on a partial failure, so
   // success/error counts and token sums stay consistent.
@@ -105,7 +105,7 @@ export function up(db: Db): void {
     }
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.prepare(`DROP INDEX IF EXISTS idx_request_hourly_hour`).run();
   db.prepare(`DROP TABLE IF EXISTS request_hourly`).run();
   db.prepare(`DELETE FROM settings WHERE key IN (

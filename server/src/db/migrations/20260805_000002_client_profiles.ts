@@ -14,7 +14,7 @@
 
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS client_profiles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -30,6 +30,6 @@ export function up(db: Db): void {
     );
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TABLE IF EXISTS client_profiles;');
 }

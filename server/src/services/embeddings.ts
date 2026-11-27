@@ -470,7 +470,7 @@ const endpointKeyIds = customEndpointKeyIds(db, reg.keyId);
     );
     return { modelDbId: existingModel.id, created: false };
   }
-const model = db.prepare(`
+const model = await db.prepare(`
     INSERT INTO embedding_models
       (family, platform, model_id, display_name, dimensions, max_input_tokens, priority, enabled, quota_label, key_id,
        input_type, rpm_limit, rpd_limit, tpm_limit, tpd_limit, source)

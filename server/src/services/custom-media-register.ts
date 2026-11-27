@@ -71,7 +71,7 @@ export function registerCustomMediaModel(
     `).run(entry.displayName, entry.modality, priority, quotaLabel, bindKeyId, existingModel.id);
     return { modelDbId: existingModel.id, model: modelId, modality: entry.modality, created: false };
   }
-const model = db.prepare(`
+const model = await db.prepare(`
     INSERT INTO media_models
       (platform, model_id, display_name, modality, priority, enabled, quota_label, key_id, endpoint_scope)
     VALUES ('custom', ?, ?, ?, ?, 1, ?, ?, ?)

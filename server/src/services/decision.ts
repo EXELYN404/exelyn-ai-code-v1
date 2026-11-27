@@ -853,7 +853,7 @@ export async function listDecisionModels(): Promise<DecisionModelView[]> {
 
 /** Turn a decision model on or off. False when the id is not a decision model. */
 export async function setDecisionModelEnabled(id: number, enabled: boolean): Promise<boolean> {
-  const info = getDb()
+  const info = await getDb()
     .prepare('UPDATE media_models SET enabled = ? WHERE id = ? AND modality = ?')
     .run(enabled ? 1 : 0, id, DECISION_MODALITY);
   return info.changes > 0;

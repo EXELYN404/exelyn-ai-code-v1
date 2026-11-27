@@ -68,7 +68,7 @@ export function setMonthlyBudgetCaps(
     values.push(patch.tokenCap);
   }
   if (sets.length === 0) return false;
-  const result = getDb().prepare(`UPDATE api_keys SET ${sets.join(', ')} WHERE id = ?`).run(...values, keyId);
+  const result = await getDb().prepare(`UPDATE api_keys SET ${sets.join(', ')} WHERE id = ?`).run(...values, keyId);
   return result.changes > 0;
 }
 export function getMonthlyUsage(keyId: number, now = Date.now()): MonthlyUsage {

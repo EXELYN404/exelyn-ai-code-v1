@@ -143,7 +143,7 @@ export function registerCustomChatModels(
     ).get(modelId, endpointScope)) as { id: number; display_name: string; supports_tools: number; supports_vision: number };
 
     // Append to the fallback chain if not already present.
-    const inChain = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelRow.id);
+    const inChain = await db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelRow.id);
     if (!inChain) {
       const max = (await db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get()) as { m: number };
       db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(modelRow.id, max.m + 1);

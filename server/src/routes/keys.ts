@@ -573,7 +573,7 @@ keysRouter.delete('/:id/cooldowns', async (req: Request, res: Response) => {
     return;
   }
 const db = getDb();
-  const exists = db.prepare('SELECT 1 FROM api_keys WHERE id = ?').get(id);
+  const exists = await db.prepare('SELECT 1 FROM api_keys WHERE id = ?').get(id);
   if (!exists) {
     res.status(404).json({ error: 'Key not found' });
     return;
@@ -896,7 +896,7 @@ const { encrypted, iv, authTag } = encrypt(keyToStore);
   // #590: the proxy URL is encrypted like the key itself — it usually embeds
   // `user:pass@` credentials. Absent/'' stores NULLs = no override.
   const proxy = encryptProxyUrl(proxyUrl);
-  const result = db.prepare(`
+  const result = await db.prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, proxy_encrypted, proxy_iv, proxy_auth_tag)
     VALUES (?, ?, ?, ?, ?, 'unknown', 1, ?, ?, ?)
   `).run(platform, label ?? '', encrypted, iv, authTag, proxy.encrypted, proxy.iv, proxy.authTag);
@@ -1889,7 +1889,7 @@ const db = getDb();
         db.prepare("DELETE FROM media_models WHERE platform = 'custom'").run();
       }
       if (defaultEmbedding) {
-        const stillExists = db.prepare('SELECT 1 FROM embedding_models WHERE family = ? LIMIT 1').get(defaultEmbedding.value);
+        const stillExists = await db.prepare('SELECT 1 FROM embedding_models WHERE family = ? LIMIT 1').get(defaultEmbedding.value);
         if (!stillExists) {
           const replacement = (await db.prepare('SELECT family FROM embedding_models ORDER BY family, priority LIMIT 1').get()) as { family: string } | undefined;
           if (replacement) {

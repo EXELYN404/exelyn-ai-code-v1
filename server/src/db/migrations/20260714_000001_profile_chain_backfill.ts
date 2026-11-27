@@ -10,7 +10,7 @@ const DOWNGRADE_MARKER_KEY = 'profile_chain_backfill_downgraded';
  * rows it lacks, preserving the current fallback_config enabled flag for the
  * initial auto-routing state.
  */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.prepare('DELETE FROM settings WHERE key = ?').run(DOWNGRADE_MARKER_KEY);
 
   const profiles = (await db.prepare('SELECT id FROM profiles ORDER BY id ASC').all()) as { id: number }[];
@@ -36,7 +36,7 @@ export function up(db: Db): void {
     });
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   // Removing rows on downgrade would discard user-managed profile order and
   // enabled state. Older app versions ignore this marker, and the next upgrade
   // removes it before re-running the backfill.

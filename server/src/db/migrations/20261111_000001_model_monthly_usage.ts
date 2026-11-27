@@ -1,7 +1,7 @@
 import type { Db } from '../types.js';
 
 /** Keep the monthly chat budget display accurate after raw analytics are pruned. */
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`
     CREATE TABLE IF NOT EXISTS model_monthly_usage (
       platform TEXT NOT NULL,
@@ -32,6 +32,6 @@ export function up(db: Db): void {
     END;
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP TRIGGER IF EXISTS requests_model_monthly_usage; DROP TABLE IF EXISTS model_monthly_usage;');
 }

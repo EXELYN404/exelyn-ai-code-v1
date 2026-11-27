@@ -130,7 +130,7 @@ async function recordTransportFailure(keyId: number, platform: string | undefine
   // a confirmed-bad credential verdict outranks network evidence in both
   // directions, and only a successful validateKey clears it.
   const db = getDb();
-  const res = db
+  const res = await db
     .prepare("UPDATE api_keys SET status = 'error' WHERE id = ? AND enabled = 1 AND status IN ('healthy', 'unknown')")
     .run(keyId);
   if (res.changes > 0) {

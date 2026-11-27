@@ -33,7 +33,7 @@ function hostOf(baseUrl: string | null): string | null {
     return null;
   }
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   const rows = (await db.prepare(
     "SELECT id, base_url FROM api_keys WHERE platform = 'custom' AND label = 'Custom'",
   ).all()) as KeyRow[];
@@ -46,7 +46,7 @@ export function up(db: Db): void {
 
 /** Put back the generic label on every custom endpoint that currently carries
  *  exactly its own host, which is the set `up` could have produced. */
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   const rows = (await db.prepare(
     "SELECT id, label, base_url FROM api_keys WHERE platform = 'custom'",
   ).all()) as (KeyRow & { label: string | null })[];

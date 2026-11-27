@@ -267,7 +267,7 @@ embeddingsRouter.put('/', async (req: Request, res: Response) => {
 const db = getDb();
 
   if (parsed.data.defaultFamily) {
-    const exists = db.prepare('SELECT 1 FROM embedding_models WHERE family = ?').get(parsed.data.defaultFamily);
+    const exists = await db.prepare('SELECT 1 FROM embedding_models WHERE family = ?').get(parsed.data.defaultFamily);
     if (!exists) {
       res.status(400).json({ error: { message: `Unknown family '${parsed.data.defaultFamily}'` } });
       return;

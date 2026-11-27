@@ -2,7 +2,7 @@
 // DOWN: the index is reversible; corrected observations stay corrected.
 import type { Db } from '../types.js';
 
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_quota_balance_observations
     ON provider_quota_observations(platform,key_id,quota_pool_key,metric,observed_at DESC,created_at DESC)
     WHERE remaining_value IS NOT NULL`);
@@ -31,6 +31,6 @@ export function up(db: Db): void {
     else uncertain.run(...identity); // Retention may have removed the actual observation.
   }
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   db.exec('DROP INDEX IF EXISTS idx_quota_balance_observations');
 }

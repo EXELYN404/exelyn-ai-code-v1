@@ -101,7 +101,7 @@ function rebuildModels(db: Db, extraColumns: string, copiedColumns: string, uniq
   if (seqRow) {
     // sqlite_sequence has no unique index, so no upsert: update the row the
     // rename carried over, or re-create it if the table was empty.
-    const restored = db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'models' AND seq < ?")
+    const restored = await db.prepare("UPDATE sqlite_sequence SET seq = ? WHERE name = 'models' AND seq < ?")
       .run(seqRow.seq, seqRow.seq);
     if (restored.changes === 0
       && !db.prepare("SELECT 1 FROM sqlite_sequence WHERE name = 'models'").get()) {
@@ -114,7 +114,7 @@ function rebuildModels(db: Db, extraColumns: string, copiedColumns: string, uniq
     db.exec(`DROP TABLE "_endpoint_identity_${child}"`);
   }
 }
-export function up(db: Db): void {
+export async function up(db: Db): Promise<void> {
   rebuildModels(
     db,
     `,\n      endpoint_scope TEXT NOT NULL DEFAULT ''`,
@@ -141,7 +141,7 @@ export function up(db: Db): void {
       ON models(endpoint_scope) WHERE endpoint_scope <> '';
   `);
 }
-export function down(db: Db): void {
+export async function down(db: Db): Promise<void> {
   // Going back means two relays' copies of one model id would have to share a
   // row again, and there is no honest way to pick which endpoint's settings
   // survive. Refuse rather than silently discard one.
