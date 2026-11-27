@@ -178,7 +178,7 @@ export function deleteSession(token: string | undefined | null): void {
 // Wrong-password strikes against a signed-in session, shared by every endpoint
 // that re-asks for the dashboard password: change-email, change-password, key
 //
-export and key reveal (#1885). A stolen session token must not be usable as an
+// export and key reveal (#1885). A stolen session token must not be usable as an
 // unlimited password oracle, so the third wrong password in a row ends the
 // session and the caller has to log in again, where the per-email login
 // lockout applies.

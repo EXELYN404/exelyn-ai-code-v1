@@ -182,7 +182,7 @@ const probedKeyIds: number[] = [];
 
 // Overlap guard, same shape as checkAllKeys: a slow provider validate must not
 //
-let the next scheduled pass stack a second set of probes on top.
+// let the next scheduled pass stack a second set of probes on top.
 let passInFlight: Promise<ProbePassResult> | null = null;
 
 async function runGuardedPass(): Promise<ProbePassResult> {

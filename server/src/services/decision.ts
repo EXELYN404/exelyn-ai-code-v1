@@ -224,7 +224,7 @@ const ADAPTERS: Record<string, Adapter> = {
       const total=ranked.reduce((sum,[,score])=>sum+score,0);
       if(total<=0) throw new DecisionError('Tanod returned no label evidence',502);
       return {answers:{[id]:{type:'choice', choice:ranked[0]![0], confidence:ranked[0]![1], probabilities:Object.fromEntries(ranked.map(([k,v])=>[k,v/total]))}},usage:{input_tokens:0,output_tokens:0}};
-    } catch(e) { throw new DecisionError(e instanceof Error ? e.async message : 'Tanod failed', tanodStatus(e)); }
+    } catch(e) { throw new DecisionError(e instanceof Error ? e.message : 'Tanod failed', tanodStatus(e)); }
   },
   // The tested SilvR route uses named predicate questions, not System One's
   // state/object schema. Do not silently simulate untested choice/score types.
@@ -298,7 +298,7 @@ const answers = new Map<string, unknown>();
     }]));
     const json = await upstream('https://api.hal-x.ai/v1/systemone', 'halx', {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: modelId, state: typeof body.state === 'string' ? body.async state : JSON.stringify(body.state), questions }),
+      body: JSON.stringify({ model: modelId, state: typeof body.state === 'string' ? body.state : JSON.stringify(body.state), questions }),
     }, signal);
     return checkedDecisionResult(json, 'halx', modelId, body);
   },

@@ -402,7 +402,7 @@ export async function setRouterSettingsCacheForTests(on: boolean): void {
   settingsCacheForced = on;
   settingsCache = null;
 }
-function await getSetting(key: string): string | undefined {
+async function getSetting(key: string): string | undefined {
   if (!settingsCacheActive()) return dbGetSetting(key);
   const db = getDb();
   const now = Date.now();
@@ -414,7 +414,7 @@ function await getSetting(key: string): string | undefined {
   settingsCache.map.set(key, value);
   return value;
 }
-function await setSetting(key: string, value: string): void {
+async function setSetting(key: string, value: string): void {
   dbSetSetting(key, value);
   invalidateRouterSettingsCache();
 }
