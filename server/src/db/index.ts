@@ -9,20 +9,20 @@ let db: Db;
 let pool: Pool | null = null;
 let keyStoreDecryptable: boolean | null = null;
 
-export async function getDb(): Db {
+export function getDb(): Db {
   if (!db) {
     throw new Error('Database not initialized. Call initDb() first.');
   }
   return db;
 }
-export async function getPool(): Pool {
+export function getPool(): Pool {
   if (!pool) throw new Error('Database pool not initialized. Call initDb() first.');
   return pool;
 }
-export async function getDefaultDbPath(): string {
+export function getDefaultDbPath(): string {
   return process.env.DATABASE_URL?.trim() || '';
 }
-async function convertPlaceholders(sql: string): string {
+function convertPlaceholders(sql: string): string {
   // Convert SQLite ? placeholders to Postgres $n, ignoring ? inside quotes.
   let i = 0;
   let out = '';
@@ -56,7 +56,7 @@ async function convertPlaceholders(sql: string): string {
   }
   return out;
 }
-async function normalizeSql(sql: string): string {
+function normalizeSql(sql: string): string {
   let s = sql;
   // SQLite -> Postgres common idioms
   s = s.replace(/\bINSERT\s+OR\s+IGNORE\s+INTO\b/gi, 'INSERT INTO');
@@ -66,13 +66,13 @@ async function normalizeSql(sql: string): string {
   s = convertPlaceholders(s);
   return s;
 }
-async function hasInsertOrIgnore(original: string): boolean {
+function hasInsertOrIgnore(original: string): boolean {
   return /\bINSERT\s+OR\s+IGNORE\s+INTO\b/i.test(original);
 }
-async function hasInsertOrReplace(original: string): boolean {
+function hasInsertOrReplace(original: string): boolean {
   return /\bINSERT\s+OR\s+REPLACE\s+INTO\b/i.test(original);
 }
-async function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolClient): DbStatement {
+function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolClient): DbStatement {
   const original = sql;
   const converted = normalizeSql(sql);
   return {
@@ -110,7 +110,7 @@ const res = await executor.query(q, params);
     },
   };
 }
-async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
+function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
   const dbObj: Db = {
     prepare(sql: string) { return makeStatement(sql, executor); },
     async exec(sql: string) {
@@ -124,7 +124,7 @@ async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
     },
     transaction<F extends (...args: any[]) => any>(fn: F) {
       return (async (...args: Parameters<F>) => {
-        const client = ('connect' in executor) ? await (executor as Pool).connect() : null;
+        const client = ('connect' in executor) ? await (executor as unknown as Pool).connect() : null;
         const cx = client ?? (executor as PoolClient);
         const txDb = wrapExecutor(cx);
         try {
@@ -150,7 +150,7 @@ async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
       return res.rows[0] as T | undefined;
     },
     async close() {
-      if ('end' in executor) await (executor as Pool).end();
+      if ('end' in executor) await (executor as unknown as Pool).end();
     },
   };
   return dbObj;
@@ -208,7 +208,7 @@ export async function initDb(
 
   return database;
 }
-export async function isKeyStoreDecryptable(): boolean | null {
+export function isKeyStoreDecryptable(): boolean | null {
   return keyStoreDecryptable;
 }
 export async function getUnifiedApiKey(): Promise<string | null> {

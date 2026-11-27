@@ -7,7 +7,7 @@ import { runModerations, ModerationError } from '../services/moderation.js';
 
 export const moderationRouter = Router();
 
-async function requireInferenceAuth(req: Request, res: Response): boolean {
+async function requireInferenceAuth(req: Request, res: Response): Promise<boolean> {
   const token = extractApiToken(req);
   const auth = await resolveAuth(token);
   if (!auth) {

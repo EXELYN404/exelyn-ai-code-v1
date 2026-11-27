@@ -31,14 +31,14 @@ interface AclideResponse {
     output_tokens_details?: { reasoning_tokens?: number };
   };
 }
-async function upstreamError(message: string): Error {
+async function upstreamError(message: string): Promise<Error> {
   return Object.assign(new Error(`ACLIDE ${message}`), { status: 502 });
 }
 
 // A request this adapter cannot express is ACLIDE's limit, not the caller's
 // mistake: stamped 422 so the chain moves on to a provider that can serve it
 // instead of ending at the first hop.
-async function unsupportedRequest(message: string): Error {
+async function unsupportedRequest(message: string): Promise<Error> {
   return Object.assign(new Error(`ACLIDE ${message}`), { status: 422 });
 }
 

@@ -65,7 +65,7 @@ export async function cpuCanRunSharp(
   platform: string = process.platform,
   arch: string = process.arch,
   readCpuinfo: () => string = () => readFileSync('/proc/cpuinfo', 'utf8'),
-): boolean {
+): Promise<boolean> {
   if (platform !== 'linux' || arch !== 'x64') return true;
   let cpuinfo: string;
   try {
@@ -110,12 +110,12 @@ interface ResolvedOptions {
   thresholdBytes: number;
   quality: number;
 }
-async function envFlagOff(raw: string | undefined): boolean {
+async function envFlagOff(raw: string | undefined): Promise<boolean> {
   if (!raw) return false;
   const lower = raw.trim().toLowerCase();
   return lower === 'off' || lower === 'false' || lower === '0' || lower === 'no';
 }
-async function envNumber(raw: string | undefined, fallback: number, min: number): number {
+async function envNumber(raw: string | undefined, fallback: number, min: number): Promise<number> {
   if (raw === undefined || raw.trim() === '') return fallback;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < min) return fallback;
@@ -124,7 +124,7 @@ async function envNumber(raw: string | undefined, fallback: number, min: number)
 
 // Read lazily (not at import) so tests can steer the knobs via process.env
 // without module-reload gymnastics.
-async function resolveOptions(overrides?: ImageNormalizeOptions): ResolvedOptions {
+async function resolveOptions(overrides?: ImageNormalizeOptions): Promise<ResolvedOptions> {
   return {
     enabled: overrides?.enabled ?? !envFlagOff(process.env.IMAGE_NORMALIZE),
     maxDimension: overrides?.maxDimension
@@ -145,7 +145,7 @@ interface ImageSlot {
 
 // Collect the mutable image slots of one message: OpenAI-style `image_url`
 // blocks in both the shorthand (string) and object ({ url }) forms.
-async function imageSlots(message: ChatMessage): ImageSlot[] {
+async function imageSlots(message: ChatMessage): Promise<ImageSlot[]> {
   if (!Array.isArray(message.content)) return [];
   const slots: ImageSlot[] = [];
   for (const block of message.content) {
@@ -171,7 +171,7 @@ interface Candidate {
 // The sharp-free half of the decision: is this data URL an image worth
 // decoding at all? Kept apart so a request with nothing to transcode never
 // loads sharp (#1469).
-async function candidateOf(url: string, opts: ResolvedOptions): Candidate | null {
+async function candidateOf(url: string, opts: ResolvedOptions): Promise<Candidate | null> {
   const match = DATA_URL_RE.exec(url);
   if (!match) return null;
   const mime = (match[1] ?? '').toLowerCase();

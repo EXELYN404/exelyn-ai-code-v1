@@ -104,21 +104,21 @@ let warnedOpenProvision = false;
 const pendingTx = new Map<string, PendingOidcTx>();
 const exchangeGrants = new Map<string, ExchangeGrant>();
 
-async function parseBoolEnv(raw: string | undefined): boolean | undefined {
+async function parseBoolEnv(raw: string | undefined): Promise<boolean | undefined> {
   if (raw === undefined) return undefined;
   const v = raw.trim().toLowerCase();
   if (v === '1' || v === 'true' || v === 'yes') return true;
   if (v === '0' || v === 'false' || v === 'no') return false;
   return undefined;
 }
-async function parseListEnv(raw: string | undefined): string[] | undefined {
+async function parseListEnv(raw: string | undefined): Promise<string[] | undefined> {
   if (raw === undefined) return undefined;
   return raw
     .split(',')
     .map(entry => entry.trim())
     .filter(Boolean);
 }
-async function isLoopbackIssuer(issuerUrl: string): boolean {
+async function isLoopbackIssuer(issuerUrl: string): Promise<boolean> {
   try {
     const u = new URL(issuerUrl);
     if (u.protocol !== 'http:') return false;
@@ -128,12 +128,12 @@ async function isLoopbackIssuer(issuerUrl: string): boolean {
     return false;
   }
 }
-export async function setDeclarativeOidcConfig(config: DeclarativeOidcConfig | null): void {
+export async function setDeclarativeOidcConfig(config: DeclarativeOidcConfig | null): Promise<void> {
   declarativeOidc = config;
   cachedDiscovery = null;
   warnedOpenProvision = false;
 }
-export async function getOidcConfig(): OidcConfig | null {
+export async function getOidcConfig(): Promise<OidcConfig | null> {
   const issuerUrl = process.env.OIDC_ISSUER_URL?.trim() || declarativeOidc?.issuerUrl?.trim() || '';
   const clientId = process.env.OIDC_CLIENT_ID?.trim() || declarativeOidc?.clientId?.trim() || '';
   if (!issuerUrl || !clientId) return null;
@@ -221,7 +221,7 @@ const disablePasswordLogin = parseBoolEnv(process.env.OIDC_DISABLE_PASSWORD_LOGI
     postLogoutRedirectUri,
   };
 }
-export async function getPublicOidcStatus(): PublicOidcStatus | null {
+export async function getPublicOidcStatus(): Promise<PublicOidcStatus | null> {
   const cfg = getOidcConfig();
   if (!cfg) return null;
   return {
@@ -232,7 +232,7 @@ export async function getPublicOidcStatus(): PublicOidcStatus | null {
     canAutoProvision: cfg.autoProvision,
   };
 }
-export async function isPasswordLoginDisabled(): boolean {
+export async function isPasswordLoginDisabled(): Promise<boolean> {
   const cfg = getOidcConfig();
   return !!cfg?.disablePasswordLogin;
 }
@@ -267,13 +267,13 @@ function pruneMap<T extends { expiresAtMs: number }>(map: Map<string, T>, now: n
     map.delete(oldest);
   }
 }
-async function safeReturnPath(raw: string | undefined): string {
+async function safeReturnPath(raw: string | undefined): Promise<string> {
   if (!raw) return '/';
   // Strictly allow local relative paths (never protocol-relative //evil.com).
   if (!raw.startsWith('/') || raw.startsWith('//')) return '/';
   return raw.split('#')[0] || '/';
 }
-export async function sanitizeRedirectUri(cfg: OidcConfig, derivedOrigin: string): string {
+export async function sanitizeRedirectUri(cfg: OidcConfig, derivedOrigin: string): Promise<string> {
   if (cfg.redirectUri) return cfg.redirectUri;
   const cleanOrigin = derivedOrigin.replace(/\/+$/, '');
   return `${cleanOrigin}/api/auth/oidc/callback`;
@@ -328,14 +328,14 @@ export async function startOidcAuthorization(params: {
 const url = client.buildAuthorizationUrl(discovered, authParams);
   return { authorizeUrl: url.href, cookieValue: cookieSecret };
 }
-async function timingSafeMatch(a: string | undefined, b: string): boolean {
+async function timingSafeMatch(a: string | undefined, b: string): Promise<boolean> {
   if (!a) return false;
   const bufA = Buffer.from(a, 'utf8');
   const bufB = Buffer.from(b, 'utf8');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
 }
-async function extractGroups(claims: Record<string, unknown>, claimName: string): string[] {
+async function extractGroups(claims: Record<string, unknown>, claimName: string): Promise<string[]> {
   const raw = claims[claimName];
   if (Array.isArray(raw)) {
     return raw.filter((g): g is string => typeof g === 'string' && g.trim().length > 0).map(g => g.trim());
@@ -345,7 +345,7 @@ async function extractGroups(claims: Record<string, unknown>, claimName: string)
   }
   return [];
 }
-async function isEmailVerified(claims: Record<string, unknown>): boolean {
+async function isEmailVerified(claims: Record<string, unknown>): Promise<boolean> {
   return claims.email_verified === true || claims.email_verified === 'true';
 }
 async function resolveUserForOidcLogin(
@@ -546,7 +546,7 @@ export async function getOidcEndSessionUrl(): Promise<string | null> {
 }
 
 /** Test hook to clear in-memory caches and pending flows between test cases. */
-export async function resetOidcState(): void {
+export async function resetOidcState(): Promise<void> {
   declarativeOidc = null;
   cachedDiscovery = null;
   warnedOpenProvision = false;

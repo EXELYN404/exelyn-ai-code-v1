@@ -18,7 +18,7 @@ export const ollamaRouter = Router();
 
 export type OllamaEmulationMode = 'off' | 'open-loopback' | 'key-required';
 
-export async function getOllamaEmulationMode(): OllamaEmulationMode {
+export async function getOllamaEmulationMode(): Promise<OllamaEmulationMode> {
   const stored = getSetting('ollama_emulation');
   return stored === 'open-loopback' || stored === 'key-required' ? stored : 'off';
 }
@@ -32,10 +32,10 @@ export const isLoopback = (req: Request): boolean => isLoopbackRequest(req);
 // which would cut long answers.
 const OLLAMA_DEFAULT_MAX_TOKENS = 8192;
 
-async function ollamaMaxTokens(numPredict: unknown): number | undefined {
+async function ollamaMaxTokens(numPredict: unknown): Promise<number | undefined> {
   return typeof numPredict === 'number' && numPredict > 0 ? numPredict : undefined;
 }
-async function authorize(req: Request, res: Response): boolean {
+async function authorize(req: Request, res: Response): Promise<boolean> {
   if ((req as Request & { urlTokenAuthenticated?: boolean }).urlTokenAuthenticated) {
     return true;
   }
@@ -60,14 +60,14 @@ const token = extractApiToken(req);
 }
 
 // Ollama clients routinely configure `name:latest`; catalog ids carry no tag.
-export async function normalizeOllamaModel(name: string | undefined): string {
+export async function normalizeOllamaModel(name: string | undefined): Promise<string> {
   const trimmed = name?.trim().replace(/:latest$/i, '');
   return trimmed || 'auto';
 }
 
 // Real Ollama only emits stop/length/load/unload; clients switch on it before
 // reading tool_calls, so upstream finish reasons like "tool_calls" map to stop.
-async function ollamaDoneReason(finishReason: string | null | undefined): string {
+async function ollamaDoneReason(finishReason: string | null | undefined): Promise<string> {
   return finishReason === 'length' ? 'length' : 'stop';
 }
 
@@ -196,7 +196,7 @@ const chatSchema = z.object({
   format: z.union([z.literal('json'), z.record(z.string(), z.unknown())]).optional(),
 }).passthrough();
 
-async function ollamaMessages(raw: z.infer<typeof messageSchema>[]): ChatMessage[] {
+async function ollamaMessages(raw: z.infer<typeof messageSchema>[]): Promise<ChatMessage[]> {
   const pendingCalls = new Map<string, string[]>();
   const converted: ChatMessage[] = [];
   raw.forEach(async (message, messageIndex) => {
@@ -254,7 +254,7 @@ async function ollamaMessages(raw: z.infer<typeof messageSchema>[]): ChatMessage
   });
   return converted;
 }
-async function ollamaTools(raw: unknown[] | undefined): ChatToolDefinition[] | undefined {
+async function ollamaTools(raw: unknown[] | undefined): Promise<ChatToolDefinition[] | undefined> {
   if (!raw?.length) return undefined;
   const tools = raw
     .filter((tool: any) => tool?.function?.name)
@@ -300,7 +300,7 @@ async function ollamaDurations(startedMs: number, promptTokens: number, completi
     eval_duration: Math.max(1, totalNs - promptNs),
   };
 }
-async function ollamaWire(model: string): InboundChatWire {
+async function ollamaWire(model: string): Promise<InboundChatWire> {
   const createdAt = () => new Date().toISOString();
   const startedMs = performance.now();
   return {
@@ -436,7 +436,7 @@ const generateSchema = z.object({
   format: z.union([z.literal('json'), z.record(z.string(), z.unknown())]).optional(),
 }).passthrough();
 
-async function generateWire(model: string): InboundChatWire {
+async function generateWire(model: string): Promise<InboundChatWire> {
   const wire = ollamaWire(model);
   const startedMs = performance.now();
   return {

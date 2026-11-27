@@ -531,7 +531,7 @@ settingsRouter.get('/proxy', async (_req: Request, res: Response) => {
 // inside the request it forwards, in the clear, so the hop to the relay has to
 // be https unless the relay is on this machine. fetchRelayUrlError owns that
 // rule and the boot-time env guard applies the same one.
-async function proxyUrlError(proxyUrl: string, proxyMode: ProxyMode): string | undefined {
+async function proxyUrlError(proxyUrl: string, proxyMode: ProxyMode): Promise<string | undefined> {
   if (!proxyUrl) return undefined;
   if (proxyMode === 'fetch-relay') return fetchRelayUrlError(proxyUrl);
   try {
@@ -636,7 +636,7 @@ settingsRouter.put('/proxy', async (req: Request, res: Response) => {
  * air-gapped or mirror-only deployments. With no keys at all there is no
  * upstream to name, and only then does the neutral fallback apply.
  */
-async function proxyProbeTarget(): string {
+async function proxyProbeTarget(): Promise<string> {
   const override = (process.env.PROXY_TEST_URL ?? '').trim();
   if (override) return override;
 

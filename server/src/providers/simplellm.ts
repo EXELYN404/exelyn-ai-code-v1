@@ -9,12 +9,12 @@ const RETURNED_ALIASES: Readonly<Record<string, string>> = {
   'free-Llama-3.1-8B-Instruct': 'Llama-3.1-8B',
 };
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   if (returned !== requested && (!RETURNED_ALIASES[requested] || returned !== RETURNED_ALIASES[requested])) {
     throw Object.assign(new Error('SimpleLLM returned a different or missing model identity'), { status: 502 });
   }
 }
-async function wireOptions(options?: CompletionOptions): CompletionOptions | undefined {
+async function wireOptions(options?: CompletionOptions): Promise<CompletionOptions | undefined> {
   // SimpleLLM accepts stop arrays, not a scalar stop string.
   return typeof options?.stop === 'string' ? { ...options, stop: [options.stop] } : options;
 }

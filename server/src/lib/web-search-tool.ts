@@ -39,7 +39,7 @@ const EXTRACT_CHARS = 1_200;
 /** True when at least one enabled search engine has a usable key — the same
  *  check /v1/search routes with, so agents' web search only switches on when a
  *  search can actually run. */
-export async function hasSearchCapability(): boolean {
+export async function hasSearchCapability(): Promise<boolean> {
   try {
     return searchAvailable();
   } catch {
@@ -70,7 +70,7 @@ async function normalizeDomainRule(rule: string): { host: string; path: string }
   const path = slash === -1 ? '' : trimmed.slice(slash);
   return host ? { host, path } : null;
 }
-async function urlMatchesRule(url: URL, rule: { host: string; path: string }): boolean {
+async function urlMatchesRule(url: URL, rule: { host: string; path: string }): Promise<boolean> {
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
   if (host !== rule.host && !host.endsWith(`.${rule.host}`)) return false;
   return rule.path === '' || url.pathname.toLowerCase().startsWith(rule.path);
@@ -79,7 +79,7 @@ async function urlMatchesRule(url: URL, rule: { host: string; path: string }): b
 /** Apply allowed/blocked domain lists (Anthropic `allowed_domains`, Responses
  *  `filters.allowed_domains`). Search providers differ in native support, so
  *  the gateway filters the hits itself. */
-export async function filterHitsByDomain(hits: WebSearchHit[], filter: DomainFilter): WebSearchHit[] {
+export async function filterHitsByDomain(hits: WebSearchHit[], filter: DomainFilter): Promise<WebSearchHit[]> {
   const allowed = (filter.allowedDomains ?? []).map(normalizeDomainRule).filter((r): r is NonNullable<typeof r> => r != null);
   const blocked = (filter.blockedDomains ?? []).map(normalizeDomainRule).filter((r): r is NonNullable<typeof r> => r != null);
   if (allowed.length === 0 && blocked.length === 0) return hits;
@@ -94,7 +94,7 @@ export async function filterHitsByDomain(hits: WebSearchHit[], filter: DomainFil
 
 /** Restrict a query to the allowed domains with `site:` operators, so a
  *  provider returns in-scope hits instead of the post-filter emptying them. */
-async function scopedQuery(query: string, filter: DomainFilter): string {
+async function scopedQuery(query: string, filter: DomainFilter): Promise<string> {
   const allowed = (filter.allowedDomains ?? []).map(normalizeDomainRule).filter((r): r is NonNullable<typeof r> => r != null);
   if (allowed.length === 0 || allowed.length > 5) return query;
   const sites = allowed.map(r => `site:${r.host}`).join(' OR ');
@@ -126,7 +126,7 @@ export async function performWebSearch(rawQuery: unknown, filter: DomainFilter =
 }
 
 /** The tool-result text the routed model reads for one search. */
-export async function formatOutcomeForModel(outcome: WebSearchOutcome): string {
+export async function formatOutcomeForModel(outcome: WebSearchOutcome): Promise<string> {
   if (!outcome.ok) {
     if (outcome.errorCode === 'max_uses_exceeded') {
       return 'Web search is unavailable: the search limit for this request has been reached. Answer with what you already have.';
@@ -151,11 +151,11 @@ export async function formatOutcomeForModel(outcome: WebSearchOutcome): string {
 
 const CONTENT_TAG = 'fllm1.';
 
-export async function encodeHitContent(hit: WebSearchHit): string {
+export async function encodeHitContent(hit: WebSearchHit): Promise<string> {
   const payload = JSON.stringify({ c: hit.content.slice(0, EXTRACT_CHARS) });
   return CONTENT_TAG + Buffer.from(payload, 'utf8').toString('base64url');
 }
-export async function decodeHitContent(encrypted: unknown): string {
+export async function decodeHitContent(encrypted: unknown): Promise<string> {
   if (typeof encrypted !== 'string' || !encrypted.startsWith(CONTENT_TAG)) return '';
   try {
     const parsed = JSON.parse(Buffer.from(encrypted.slice(CONTENT_TAG.length), 'base64url').toString('utf8'));
@@ -164,10 +164,10 @@ export async function decodeHitContent(encrypted: unknown): string {
     return '';
   }
 }
-export async function newServerToolUseId(): string {
+export async function newServerToolUseId(): Promise<string> {
   return `srvtoolu_${crypto.randomBytes(12).toString('hex')}`;
 }
-export async function newWebSearchCallId(): string {
+export async function newWebSearchCallId(): Promise<string> {
   return `ws_${crypto.randomBytes(16).toString('hex')}`;
 }
 
@@ -244,7 +244,7 @@ let parsed = capture.body;
 }
 
 /** Copy the inner turn's diagnostic headers onto the real response. */
-export async function copyCapturedHeaders(captured: CapturedResponse, res: Response): void {
+export async function copyCapturedHeaders(captured: CapturedResponse, res: Response): Promise<void> {
   for (const [name, value] of Object.entries(captured.headers)) {
     if (name === 'content-type' || name === 'content-length') continue;
     try { res.setHeader(name, value); } catch { /* headers already sent */ }
@@ -252,7 +252,7 @@ export async function copyCapturedHeaders(captured: CapturedResponse, res: Respo
 }
 
 /** Clamp a client-supplied max_uses. */
-export async function resolveMaxSearches(raw: unknown): number {
+export async function resolveMaxSearches(raw: unknown): Promise<number> {
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) return DEFAULT_MAX_SEARCHES;
   return Math.min(Math.floor(raw), MAX_SEARCHES_CEILING);
 }

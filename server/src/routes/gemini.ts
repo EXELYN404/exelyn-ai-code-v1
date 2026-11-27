@@ -35,7 +35,7 @@ const generateSchema = z.object({
   generationConfig: z.object({}).passthrough().optional(),
 }).passthrough();
 
-async function sendError(res: Response, status: number, message: string, code = 'INVALID_ARGUMENT'): void {
+async function sendError(res: Response, status: number, message: string, code = 'INVALID_ARGUMENT'): Promise<void> {
   res.status(status).json({
     error: {
       code: status,
@@ -48,7 +48,7 @@ async function sendError(res: Response, status: number, message: string, code = 
 // Resolves both credential kinds (#411): unified key as before; a
 // client-profile key (sk-cp-*) authenticates inference only and carries its
 // server-enforced system prompt (injected by handleGenerate below).
-async function authenticate(req: Request, res: Response): ResolvedAuth | null {
+async function authenticate(req: Request, res: Response): Promise<ResolvedAuth | null> {
   const queryKey = typeof req.query.key === 'string' ? req.query.key.trim() : '';
   if (queryKey) {
     // Query credentials are a Gemini compatibility escape hatch and are
@@ -110,7 +110,7 @@ const model = models.find(entry => entry.id === requested);
   res.json(modelShape(model, autoContextWindow));
 });
 
-async function parseGenerateBody(req: Request, res: Response): GeminiInboundRequest | null {
+async function parseGenerateBody(req: Request, res: Response): Promise<GeminiInboundRequest | null> {
   const parsed = generateSchema.safeParse(req.body);
   if (!parsed.success) {
     const detail = parsed.error.issues
@@ -122,11 +122,11 @@ async function parseGenerateBody(req: Request, res: Response): GeminiInboundRequ
   }
   return parsed.data as GeminiInboundRequest;
 }
-async function actionModel(req: Request, suffix: string): string {
+async function actionModel(req: Request, suffix: string): Promise<string> {
   const encoded = req.path.slice('/models/'.length, -suffix.length);
   return decodeURIComponent(encoded).replace(/^models\//, '');
 }
-async function streamWire(altSse: boolean): InboundChatWire {
+async function streamWire(altSse: boolean): Promise<InboundChatWire> {
   let firstJsonChunk = true;
   const write = async (res: Response, payload: Record<string, unknown>) => {
     const serialized = JSON.stringify(payload);

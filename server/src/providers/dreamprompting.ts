@@ -3,7 +3,7 @@ import { providerHttpError, type CompletionOptions, type KeyValidationResult } f
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   // DreamPrompting is a fail-over router. `auto` legitimately reports
   // whichever upstream served the call. Every other route is addressed as
   // `<upstream>/<upstream model id>` and the response reports the upstream

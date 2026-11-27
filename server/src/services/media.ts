@@ -186,11 +186,11 @@ const GEMINI_OPENAI_VOICE_MAP: Record<string, string> = {
   cedar: 'Kore',          // firm
 };
 
-async function normalizedVoice(voice?: string): string | undefined {
+async function normalizedVoice(voice?: string): Promise<string | undefined> {
   const value = voice?.trim().toLowerCase();
   return value || undefined;
 }
-async function siliconFlowVoice(modelId: string, requested?: string): string {
+async function siliconFlowVoice(modelId: string, requested?: string): Promise<string> {
   const raw = requested?.trim();
   const prefix = `${modelId}:`;
   const qualifiedNative = raw?.startsWith(prefix)
@@ -203,11 +203,11 @@ async function siliconFlowVoice(modelId: string, requested?: string): string {
   const mapped = name ? SILICONFLOW_OPENAI_VOICE_MAP[name] : undefined;
   return `${modelId}:${native ?? mapped ?? 'alex'}`;
 }
-async function pollinationsVoice(requested?: string): string {
+async function pollinationsVoice(requested?: string): Promise<string> {
   const voice = normalizedVoice(requested);
   return voice && POLLINATIONS_VOICES.has(voice) ? voice : 'alloy';
 }
-async function geminiVoice(requested?: string): string {
+async function geminiVoice(requested?: string): Promise<string> {
   const voice = normalizedVoice(requested);
   if (!voice) return 'Kore';
   return GEMINI_NATIVE_VOICE_LOOKUP.get(voice)
@@ -225,10 +225,10 @@ const VIDEO_FETCH_TIMEOUT_MS = 5 * 60_000;
  *  the only surface here that can poll for minutes, so without this a client
  *  that disconnects after two seconds still costs a full generation — and a
  *  second one, when the chain fails over to the next provider. */
-async function throwIfClientGone(signal?: AbortSignal): void {
+async function throwIfClientGone(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw new MediaError('client closed the request', 499);
 }
-export async function listMediaModels(modality: MediaModality): MediaModelRow[] {
+export async function listMediaModels(modality: MediaModality): Promise<MediaModelRow[]> {
   return getDb()
     .prepare('SELECT * FROM media_models WHERE modality = ? AND enabled = 1 ORDER BY priority, id')
     .all(modality) as MediaModelRow[];
@@ -238,7 +238,7 @@ export async function listMediaModels(modality: MediaModality): MediaModelRow[] 
  *  dashboard. Search engines and decision models share the table (modality
  *  'search' / 'decision') but have their own pages and APIs, so they are left
  *  out here. */
-export async function listAllMediaModels(): MediaModelRow[] {
+export async function listAllMediaModels(): Promise<MediaModelRow[]> {
   return getDb()
     .prepare("SELECT * FROM media_models WHERE modality NOT IN ('search', 'decision', 'translation', 'summarization') ORDER BY modality, priority, id")
     .all() as MediaModelRow[];
@@ -249,7 +249,7 @@ interface ProviderCredential {
   key: string | null;
   baseUrl: string | null;
 }
-async function capAsMediaError(e: CloudflareNeuronCapError): MediaError {
+async function capAsMediaError(e: CloudflareNeuronCapError): Promise<MediaError> {
   return new MediaError(e.message, 429, 'quota_exceeded', e.retryAfterSec * 1000);
 }
 async function mediaFetch(
@@ -375,7 +375,7 @@ async function parseCfKey(key: string | null): { accountId: string; token: strin
  *  One platform can host several deployment styles: Cloudflare takes a JSON
  *  body for most image models but multipart/form-data for the FLUX.2 family.
  *  Absent meta = the platform's default style, so old rows are untouched. */
-async function mediaRequestStyle(row: MediaModelRow): string | null {
+async function mediaRequestStyle(row: MediaModelRow): Promise<string | null> {
   if (!row.meta_json) return null;
   try {
     const parsed = JSON.parse(row.meta_json) as { requestStyle?: unknown };
@@ -389,7 +389,7 @@ interface VideoMeta {
    *  queue ids in the catalog so runtime calls need no mutable discovery step. */
   providerModelId?: string;
 }
-async function videoMeta(row: MediaModelRow): VideoMeta {
+async function videoMeta(row: MediaModelRow): Promise<VideoMeta> {
   if (!row.meta_json) return {};
   try {
     const parsed = JSON.parse(row.meta_json) as VideoMeta;
@@ -398,7 +398,7 @@ async function videoMeta(row: MediaModelRow): VideoMeta {
     return {};
   }
 }
-async function contentTypeFor(fmt: string): string {
+async function contentTypeFor(fmt: string): Promise<string> {
   switch (fmt) {
     case 'wav': return 'audio/wav';
     case 'opus': return 'audio/ogg';
@@ -409,14 +409,14 @@ async function contentTypeFor(fmt: string): string {
     default: return 'audio/mpeg';
   }
 }
-async function parseRate(mime?: string): number | undefined {
+async function parseRate(mime?: string): Promise<number | undefined> {
   const m = mime?.match(/rate=(\d+)/);
   return m ? Number(m[1]) : undefined;
 }
 
 /** Wrap raw 16-bit mono PCM (what Gemini TTS returns) in a WAV header so any
  *  client can play it without knowing the sample rate out of band. */
-async function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
+async function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Promise<Buffer> {
   const numChannels = 1;
   const bitsPerSample = 16;
   const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
@@ -1253,7 +1253,7 @@ const rate = parseRate(part?.inlineData?.mimeType) ?? 24000;
 /** Map the request's `model` to a candidate chain within one modality:
  *  'auto'/empty → every enabled provider for the modality (failover order),
  *  a provider model id → just that row. */
-async function resolveMediaChain(model: string | undefined, modality: MediaModality): MediaModelRow[] {
+async function resolveMediaChain(model: string | undefined, modality: MediaModality): Promise<MediaModelRow[]> {
   const rows = listMediaModels(modality);
   if (rows.length === 0) {
     throw new MediaError(`No enabled ${modality} providers configured.`, 503);
@@ -1265,7 +1265,7 @@ async function resolveMediaChain(model: string | undefined, modality: MediaModal
   }
   return matches;
 }
-async function logMedia(row: Pick<MediaModelRow, 'id' | 'platform' | 'model_id' | 'modality'>, keyId: number | null, status: 'success' | 'error', latencyMs: number, error: string | null): void {
+async function logMedia(row: Pick<MediaModelRow, 'id' | 'platform' | 'model_id' | 'modality'>, keyId: number | null, status: 'success' | 'error', latencyMs: number, error: string | null): Promise<void> {
   try {
     const client = getClientContext();
     getDb()
@@ -1282,7 +1282,7 @@ async function logMedia(row: Pick<MediaModelRow, 'id' | 'platform' | 'model_id' 
     console.error('Failed to log media request:', e);
   }
 }
-async function chainError(modality: MediaModality, lastError: MediaError | null, hints: RetryHintTracker): MediaError {
+async function chainError(modality: MediaModality, lastError: MediaError | null, hints: RetryHintTracker): Promise<MediaError> {
   // Only statuses the CALLER can act on are passed through. 400 (bad prompt,
   // duration the model does not accept) and 413 (upload too large) describe
   // the caller's own request, and 429 is the long-standing rate-limit signal.
@@ -1446,7 +1446,7 @@ interface SttCandidate {
   maxBytes: number;
   requestStyle: string | null;
 }
-async function parseTranscriptionMeta(raw: string | null): TranscriptionMeta {
+async function parseTranscriptionMeta(raw: string | null): Promise<TranscriptionMeta> {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as TranscriptionMeta;
@@ -1455,7 +1455,7 @@ async function parseTranscriptionMeta(raw: string | null): TranscriptionMeta {
     return {};
   }
 }
-async function toSttCandidate(row: MediaModelRow): SttCandidate {
+async function toSttCandidate(row: MediaModelRow): Promise<SttCandidate> {
   const meta = parseTranscriptionMeta(row.meta_json);
   const maxBytes =
     typeof meta.maxBytes === 'number' && meta.maxBytes > 0
@@ -1489,13 +1489,13 @@ export interface TranscriptionParams {
 
 // Blob and fetch accept ArrayBuffer-backed views. Reuse the exact byte range
 // of ordinary (possibly pooled) Buffers and copy shared memory at this boundary.
-async function transcriptionBytes(file: Buffer): Uint8Array<ArrayBuffer> {
+async function transcriptionBytes(file: Buffer): Promise<Uint8Array<ArrayBuffer>> {
   const { buffer, byteOffset, byteLength } = file;
   return buffer instanceof ArrayBuffer
     ? new Uint8Array(buffer, byteOffset, byteLength)
     : new Uint8Array(file);
 }
-async function transcriptionBlob(p: TranscriptionParams): Blob {
+async function transcriptionBlob(p: TranscriptionParams): Promise<Blob> {
   return new Blob([transcriptionBytes(p.file)], { type: p.mimeType || 'application/octet-stream' });
 }
 export interface TranscriptionResult {
@@ -1507,7 +1507,7 @@ export interface TranscriptionResult {
   segments?: unknown[];
   vtt?: string;
 }
-async function resolveTranscriptionChain(model: string | undefined, responseFormat: string): SttCandidate[] {
+async function resolveTranscriptionChain(model: string | undefined, responseFormat: string): Promise<SttCandidate[]> {
   let chain = listMediaModels('transcription').map(toSttCandidate);
   if (chain.length === 0) {
     // Never-synced install (or the catalog retired every STT model): the

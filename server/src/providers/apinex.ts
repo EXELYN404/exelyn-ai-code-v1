@@ -5,7 +5,7 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const APINEX_BASE_URL = 'https://api.apinex.bond/v1';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   if (requested !== returned) {
     throw Object.assign(new Error('APINex returned a different or missing model identity'), { status: 502 });
   }

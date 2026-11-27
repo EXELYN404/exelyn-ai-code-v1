@@ -10,10 +10,10 @@ export interface UnifiedApiKeyRow {
   last_used_at: string | null;
   revoked_at: string | null;
 }
-export async function hashUnifiedKey(key: string): string {
+export async function hashUnifiedKey(key: string): Promise<string> {
   return crypto.createHash('sha256').update(key).digest('hex');
 }
-export async function mintUnifiedKey(): string {
+export async function mintUnifiedKey(): Promise<string> {
   return `exelyn-${crypto.randomBytes(24).toString('hex')}`;
 }
 export async function createUnifiedApiKey(userId: string, name = 'Default'): Promise<{ id: string; key: string; name: string; keyPrefix: string }> {

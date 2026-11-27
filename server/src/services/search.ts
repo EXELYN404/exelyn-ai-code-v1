@@ -118,7 +118,7 @@ interface SearchEngineRow {
   key_id: number | null;
   meta_json: string | null;
 }
-export async function parseSearchMeta(raw: string | null): SearchEngineMeta {
+export async function parseSearchMeta(raw: string | null): Promise<SearchEngineMeta> {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as SearchEngineMeta;
@@ -130,10 +130,10 @@ export async function parseSearchMeta(raw: string | null): SearchEngineMeta {
 
 // ── Engine order ─────────────────────────────────────────────────────────────
 
-async function engineKey(row: Pick<SearchEngineRow, 'platform' | 'model_id'>): string {
+async function engineKey(row: Pick<SearchEngineRow, 'platform' | 'model_id'>): Promise<string> {
   return `${row.platform}:${row.model_id}`;
 }
-async function readPriorityOverrides(): Record<string, number> {
+async function readPriorityOverrides(): Promise<Record<string, number>> {
   const raw = getSetting(PRIORITY_OVERRIDES_SETTING);
   if (!raw) return {};
   try {
@@ -147,7 +147,7 @@ async function readPriorityOverrides(): Record<string, number> {
     return {};
   }
 }
-async function allEngineRows(): SearchEngineRow[] {
+async function allEngineRows(): Promise<SearchEngineRow[]> {
   return getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, key_id, meta_json
                 FROM media_models WHERE modality = ? ORDER BY priority, id`)
@@ -156,7 +156,7 @@ async function allEngineRows(): SearchEngineRow[] {
 
 /** Every search engine row in effective order (local reorder over catalog
  *  priority), each carrying its effective priority. */
-async function orderedEngines(): Array<SearchEngineRow & { effectivePriority: number }> {
+async function orderedEngines(): Promise<Array<SearchEngineRow &> { effectivePriority: number }> {
   const overrides = readPriorityOverrides();
   return allEngineRows()
     .map(row => ({ ...row, effectivePriority: overrides[engineKey(row)] ?? row.priority }))
@@ -205,7 +205,7 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
 }
 
 /** The JSON payload of the last `data:` event in an SSE body. */
-async function lastSseJson(body: string): unknown {
+async function lastSseJson(body: string): Promise<unknown> {
   const data = body.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).filter(Boolean);
   if (data.length === 0) throw new SearchError('upstream sent an empty event stream', 502);
   return JSON.parse(data[data.length - 1]!);
@@ -219,7 +219,7 @@ const rankScore = (i: number, n: number): number => Number((1 - i / Math.max(n, 
 // ("Quelle est la capitale de l&#039;Australie"). Decode the common ones so
 // every engine hands back plain text.
 const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-export async function decodeEntities(v: string): string {
+export async function decodeEntities(v: string): Promise<string> {
   if (!v.includes('&')) return v;
   return v.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, async (m, e: string) => {
     if (e[0] === '#') {
@@ -241,7 +241,7 @@ export async function decodeEntities(v: string): string {
     return NAMED_ENTITIES[e.toLowerCase()] ?? m;
   });
 }
-async function keepHits(hits: Array<{ title: string; url: string; content: string; score?: number }>): SearchHit[] {
+async function keepHits(hits: Array<{ title: string; url: string; content: string; score?: number }>): Promise<SearchHit[]> {
   const valid = hits.filter(h => h.url);
   return valid.map((h, i) => ({
     title: decodeEntities(h.title),
@@ -507,7 +507,7 @@ export const SEARCH_ENGINE_PLATFORMS = new Set(Object.keys(ADAPTERS).filter(p =>
 
 // ── Routing ─────────────────────────────────────────────────────────────────
 
-async function logSearch(row: SearchEngineRow, keyId: number | null, status: 'ok' | 'error', latencyMs: number, resultCount: number, clientAgent: string | null, error: string | null, estimatedTokens: number): void {
+async function logSearch(row: SearchEngineRow, keyId: number | null, status: 'ok' | 'error', latencyMs: number, resultCount: number, clientAgent: string | null, error: string | null, estimatedTokens: number): Promise<void> {
   try {
     getDb()
       .prepare(`INSERT INTO search_requests (engine_id, platform, key_id, status, latency_ms, result_count, client_agent, error)
@@ -537,7 +537,7 @@ async function logSearch(row: SearchEngineRow, keyId: number | null, status: 'ok
 }
 
 /** Bench this key for this engine according to what the upstream said. */
-async function coolDown(row: SearchEngineRow, keyId: number, e: SearchError): void {
+async function coolDown(row: SearchEngineRow, keyId: number, e: SearchError): Promise<void> {
   if (row.platform === 'custom') {
     if (e.status === 429) setCooldown(row.platform, row.model_id, keyId, e.retryAfterMs ?? RATE_LIMIT_COOLDOWN_MS);
     return;
@@ -555,7 +555,7 @@ async function coolDown(row: SearchEngineRow, keyId: number, e: SearchError): vo
 
 /** True when at least one enabled engine has a usable key, i.e. a search can
  *  be attempted. The agents' web_search integration keys off this. */
-export async function searchAvailable(): boolean {
+export async function searchAvailable(): Promise<boolean> {
   const db = getDb();
   for (const row of orderedEngines()) {
     if (row.enabled !== 1) continue;
@@ -605,7 +605,7 @@ export interface SearchStatus {
 
 /** Search readiness from local state only: catalog rows, saved keys and
  *  cooldowns. Runs no search and spends no quota. */
-export async function searchStatus(): SearchStatus {
+export async function searchStatus(): Promise<SearchStatus> {
   const db = getDb();
   const keys = db.prepare('SELECT id, platform, status FROM api_keys WHERE enabled = 1').all() as
     { id: number; platform: string; status: string }[];
@@ -634,7 +634,7 @@ const listOf = (names: string[], joiner: 'and' | 'or'): string =>
 
 /** The "nothing to search with" message, built from what is installed: it
  *  names only engines this catalog has, and says why a saved key cannot run. */
-export async function noSearchMessage(s: SearchStatus = searchStatus()): string {
+export async function noSearchMessage(s: SearchStatus = searchStatus()): Promise<string> {
   const parts: string[] = [];
   if (s.missing_from_catalog.length > 0) {
     const names = s.missing_from_catalog.map(platformName);
@@ -656,7 +656,7 @@ const named = (state: SearchEngineState) =>
   if (s.engines.length === 0) parts.push('The installed catalog has no search engines. Check for a catalog update on the Premium page.');
   return `No search engine is ready. ${parts.join(' ')}`.trim();
 }
-async function searchChain(engine: string | undefined, engineRowId?: number): SearchEngineRow[] {
+async function searchChain(engine: string | undefined, engineRowId?: number): Promise<SearchEngineRow[]> {
   const enabled = orderedEngines().filter(r => r.enabled === 1 && ADAPTERS[r.platform]);
   if (engineRowId !== undefined) {
     const row = enabled.find(r => r.id === engineRowId);
@@ -768,7 +768,7 @@ export async function runSearch(query: string, opts: SearchOptions = {}): Promis
 
 /** Whole seconds the client should wait before retrying: the upstream back-off
  *  when the chain was rate limited, else the monthly-budget reset. */
-export async function searchRetryAfterSec(err: SearchError): number | undefined {
+export async function searchRetryAfterSec(err: SearchError): Promise<number | undefined> {
   if (err.retryAfterMs !== undefined) return Math.ceil(err.retryAfterMs / 1000);
   if (err.code === 'quota_exceeded') return secondsUntilNextMonth();
   return undefined;
@@ -796,7 +796,7 @@ export interface SearchEngineView {
 }
 const FREE_LAG_MS = 30 * 24 * 60 * 60 * 1000;
 
-export async function listSearchEngines(): SearchEngineView[] {
+export async function listSearchEngines(): Promise<SearchEngineView[]> {
   const db = getDb();
   const keyRows = db.prepare(`
     SELECT id, platform, enabled, status FROM api_keys
@@ -841,7 +841,7 @@ export async function listSearchEngines(): SearchEngineView[] {
 /** Turn an engine on/off and/or move it to `priority` (0 = first/default).
  *  A move renumbers every engine 0..n-1 in the new order and stores that as
  *  the local order. Returns false when the id is not a search engine. */
-export async function updateSearchEngine(id: number, patch: { enabled?: boolean; priority?: number }): boolean {
+export async function updateSearchEngine(id: number, patch: { enabled?: boolean; priority?: number }): Promise<boolean> {
   const db = getDb();
   const ordered = orderedEngines();
   const target = ordered.find(r => r.id === id);
@@ -872,7 +872,7 @@ export interface SearchAnalytics {
   byEngine: Array<{ engineId: string; displayName: string; count: number }>;
   series: Array<{ date: string; engineId: string; count: number }>;
 }
-async function rangeSince(range: SearchAnalyticsRange): string | null {
+async function rangeSince(range: SearchAnalyticsRange): Promise<string | null> {
   const days = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 } as const;
   if (range === 'all') return null;
   const ms = Date.now() - days[range] * 24 * 60 * 60 * 1000;
@@ -882,7 +882,7 @@ async function rangeSince(range: SearchAnalyticsRange): string | null {
 /** Searches over a range: totals count successful searches; successRate and
  *  latency are over every attempt (a failed attempt that failed over is
  *  still a cost the operator wants to see). */
-export async function searchAnalytics(range: SearchAnalyticsRange): SearchAnalytics {
+export async function searchAnalytics(range: SearchAnalyticsRange): Promise<SearchAnalytics> {
   const db = getDb();
   const since = rangeSince(range);
   const where = since ? 'WHERE created_at >= ?' : '';

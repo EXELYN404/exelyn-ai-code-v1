@@ -41,13 +41,13 @@ interface RerankCandidate {
 
 /** The model a candidate actually calls for a requested model (same resolution
  *  as callProvider), so the scope gate checks the id the key really serves. */
-async function effectiveModel(cand: Pick<RerankCandidate, 'platform'>, model?: string): string {
+async function effectiveModel(cand: Pick<RerankCandidate, 'platform'>, model?: string): Promise<string> {
   return model || (cand.platform === 'cohere' ? 'rerank-v3.5' : 'rerank');
 }
 const FETCH_TIMEOUT_MS = 30_000;
 const MAX_DOCUMENTS = 100;
 
-async function candidates(): RerankCandidate[] {
+async function candidates(): Promise<RerankCandidate[]> {
   const rows = getDb().prepare(
     "SELECT id, platform, base_url, encrypted_key, iv, auth_tag, model_scope_json FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') AND platform IN ('cohere', 'custom') ORDER BY platform, created_at",
   ).all() as { id: number; platform: string; base_url: string | null; encrypted_key: string; iv: string; auth_tag: string; model_scope_json: string | null }[];
@@ -74,7 +74,7 @@ async function upstreamError(r: Response): Promise<RerankError> {
 // request_type='rerank' follows the media precedent of tagging non-chat
 // traffic; the analytics type-count endpoint ignores types it doesn't map.
 async function logRerankRequest(cand: { platform: string }, keyId: number, modelId: string,
-  status: 'success' | 'error', inputTokens: number, latencyMs: number, error: string | null): void {
+  status: 'success' | 'error', inputTokens: number, latencyMs: number, error: string | null): Promise<void> {
   try {
     const client = getClientContext();
     getDb().prepare(`
@@ -180,7 +180,7 @@ const started = Date.now();
 
 /** Whole seconds the client should wait before retrying: the upstream back-off
  *  when the chain was rate limited, else the monthly-budget reset. */
-export async function rerankRetryAfterSec(err: RerankError): number | undefined {
+export async function rerankRetryAfterSec(err: RerankError): Promise<number | undefined> {
   if (err.retryAfterMs !== undefined) return Math.ceil(err.retryAfterMs / 1000);
   if (err.code === 'quota_exceeded') return secondsUntilNextMonth();
   return undefined;

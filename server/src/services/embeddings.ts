@@ -72,7 +72,7 @@ export type EmbeddingInputType = 'query' | 'passage';
  *  defines. The column is TEXT, so a hand-edited row could hold anything; an
  *  unrecognised value is treated as "no opinion" rather than forwarded, since
  *  a bogus input_type is as fatal upstream as a missing one. */
-export async function asEmbeddingInputType(value: string | null | undefined): EmbeddingInputType | null {
+export async function asEmbeddingInputType(value: string | null | undefined): Promise<EmbeddingInputType | null> {
   return value === 'query' || value === 'passage' ? value : null;
 }
 
@@ -104,7 +104,7 @@ export async function asEmbeddingInputType(value: string | null | undefined): Em
  * Exported so the catalogue/dashboard surfaces read the same key instead of
  * re-deriving it.
  */
-export async function embeddingRateLimitModelId(modelId: string): string {
+export async function embeddingRateLimitModelId(modelId: string): Promise<string> {
   return `embedding:${modelId}`;
 }
 export interface EmbeddingsResult {
@@ -143,18 +143,18 @@ async function upstreamEmbeddingsError(r: Response): Promise<EmbeddingsError> {
     retryAfterMs,
   );
 }
-export async function listEmbeddingModels(): EmbeddingModelRow[] {
+export async function listEmbeddingModels(): Promise<EmbeddingModelRow[]> {
   return getDb().prepare(
     'SELECT * FROM embedding_models ORDER BY family, priority',
   ).all() as EmbeddingModelRow[];
 }
-export async function getDefaultFamily(): string {
+export async function getDefaultFamily(): Promise<string> {
   return getSetting('embeddings_default_family') ?? 'gemini-embedding-001';
 }
 
 /** Map the request's `model` to a family: 'auto'/empty → default; a family
  * name → itself; a provider-specific model id → its family. */
-export async function resolveFamily(model: string | undefined): string | null {
+export async function resolveFamily(model: string | undefined): Promise<string | null> {
   if (!model || model === 'auto') return getDefaultFamily();
   const rows = listEmbeddingModels();
   if (rows.some(r => r.family === model)) return model;
@@ -168,7 +168,7 @@ interface ProviderCredential {
 }
 
 // Rough token estimate when the provider doesn't report usage (~4 chars/token).
-async function estimateTokens(inputs: string[]): number {
+async function estimateTokens(inputs: string[]): Promise<number> {
   return Math.ceil(inputs.reduce((n, s) => n + s.length, 0) / 4);
 }
 const FETCH_TIMEOUT_MS = 30_000;
@@ -637,7 +637,7 @@ async function logEmbeddingRequest(
   inputTokens: number,
   latencyMs: number,
   error: string | null,
-): void {
+): Promise<void> {
   try {
     const client = getClientContext();
     getDb().prepare(`
@@ -846,7 +846,7 @@ const tokens = out.inputTokens ?? estimatedTokens;
  *  the soonest upstream back-off when the whole chain was rate limited, else the
  *  monthly-budget reset for a local quota block. Undefined means the caller
  *  shouldn't set the header. */
-export async function embeddingsRetryAfterSec(err: EmbeddingsError): number | undefined {
+export async function embeddingsRetryAfterSec(err: EmbeddingsError): Promise<number | undefined> {
   if (err.retryAfterMs !== undefined) return retryAfterSeconds(err.retryAfterMs);
   if (err.code === 'quota_exceeded') return secondsUntilNextMonth();
   return undefined;

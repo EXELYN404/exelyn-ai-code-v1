@@ -7,7 +7,7 @@ export const ONOMEO_BASE_URL = 'https://onomeo.com/v1';
 
 // Retired IDs can return HTTP 200 with a different model (observed 2026-10-24).
 // Fail over instead of attributing that answer to the requested catalog route.
-async function checkModelIdentity(requested: string, returned: unknown): void {
+async function checkModelIdentity(requested: string, returned: unknown): Promise<void> {
   if (typeof returned !== 'string' || !returned || returned !== requested) {
     throw Object.assign(new Error('onomeo returned a different or missing model identity'), { status: 502 });
   }
@@ -21,13 +21,13 @@ const SIGNATURE = '— via onomeo.com';
 const SIGNATURE_TAIL = /\s*— via onomeo\.com\s*$/;
 const SIGNATURE_FORMS = [`\n\n${SIGNATURE}`, `\n${SIGNATURE}`, SIGNATURE];
 
-export async function stripOnomeoSignature(text: string): string {
+export async function stripOnomeoSignature(text: string): Promise<string> {
   return text.replace(SIGNATURE_TAIL, '');
 }
 
 /** Length of the longest suffix of `text` that could still grow into the
  *  signature, so a stream holds back only what might be branding. */
-async function heldSuffixLength(text: string): number {
+async function heldSuffixLength(text: string): Promise<number> {
   let held = 0;
   for (const form of SIGNATURE_FORMS) {
     for (let n = Math.min(form.length, text.length); n > held; n--) {

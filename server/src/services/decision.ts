@@ -115,7 +115,7 @@ interface DecisionModelMeta {
   contextWindow?: number;
   premiumSince?: string;
 }
-async function parseMeta(raw: string | null): DecisionModelMeta {
+async function parseMeta(raw: string | null): Promise<DecisionModelMeta> {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as DecisionModelMeta;
@@ -124,7 +124,7 @@ async function parseMeta(raw: string | null): DecisionModelMeta {
     return {};
   }
 }
-async function allDecisionRows(): DecisionModelRow[] {
+async function allDecisionRows(): Promise<DecisionModelRow[]> {
   return getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, meta_json, key_id
                 FROM media_models WHERE modality = ? ORDER BY priority, id`)
@@ -143,7 +143,7 @@ type Adapter = (cred: ReservedProviderCredential, modelId: string, body: Decisio
 
 /** A back-off stated inside an error body: JSON first (RetryInfo-shaped), the
  *  raw text as prose otherwise. Mirrors buildUpstreamError in providers/base.ts. */
-async function statedBodyRetryMs(text: string): number | undefined {
+async function statedBodyRetryMs(text: string): Promise<number | undefined> {
   try {
     return parseStatedRetryMs(JSON.parse(text));
   } catch {
@@ -178,17 +178,17 @@ const text = await res.text().catch(() => '');
   }
   return res.json();
 }
-async function capAsDecisionError(e: CloudflareNeuronCapError): DecisionError {
+async function capAsDecisionError(e: CloudflareNeuronCapError): Promise<DecisionError> {
   return new DecisionError(e.message, 429, 'quota_exceeded', e.retryAfterSec * 1000);
 }
-async function usageOf(raw: unknown): AdapterResult['usage'] {
+async function usageOf(raw: unknown): Promise<AdapterResult['usage']> {
   const u = (raw ?? {}) as { input_tokens?: unknown; output_tokens?: unknown };
   return {
     input_tokens: typeof u.input_tokens === 'number' ? u.input_tokens : 0,
     output_tokens: typeof u.output_tokens === 'number' ? u.output_tokens : 0,
   };
 }
-async function answersOf(raw: unknown, platform: string): Record<string, unknown> {
+async function answersOf(raw: unknown, platform: string): Promise<Record<string, unknown>> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new DecisionError(`${platform} returned no answers`, 502);
   }
@@ -521,7 +521,7 @@ export const DECISION_PLATFORMS = new Set(Object.keys(ADAPTERS));
 export const CATALOG_DECISION_PLATFORMS = new Set([...DECISION_PLATFORMS].filter(p => p !== 'custom'));
 
 /** The options a custom decision endpoint chooses from, per question type. */
-async function customDecisionChoices(id: string, question: DecisionQuestion): string[] {
+async function customDecisionChoices(id: string, question: DecisionQuestion): Promise<string[]> {
   if (question.type === 'choice') {
     if (!question.criteria || typeof question.criteria !== 'object' || Array.isArray(question.criteria)) {
       throw new DecisionError(`Custom decision question '${id}' needs a criteria map of options`, 400);
@@ -536,7 +536,7 @@ const choices = Object.keys(question.criteria);
   }
   return question.criteria.map((_, i) => String(i));
 }
-async function customDecisionConfidence(json: { confidence?: unknown }): number {
+async function customDecisionConfidence(json: { confidence?: unknown }): Promise<number> {
   if (json.confidence === undefined) return 1;
   if (typeof json.confidence !== 'number' || !Number.isFinite(json.confidence) || json.confidence < 0 || json.confidence > 1) {
     throw new DecisionError('custom decision endpoint returned an invalid confidence', 502);
@@ -547,7 +547,7 @@ async function customDecisionConfidence(json: { confidence?: unknown }): number 
 /** Split the leftover probability evenly over the options the endpoint did
  *  not pick. The wire shape carries a single decision + confidence, not a
  *  full distribution, so this is the honest reconstruction of one. */
-async function spreadProbabilities(options: string[], chosen: string, confidence: number): Record<string, number> {
+async function spreadProbabilities(options: string[], chosen: string, confidence: number): Promise<Record<string, number>> {
   if (options.length === 1) return { [chosen]: 1 };
   // Round the split so (1 - 0.9) reads 0.1, not 0.09999999999999998.
   const rest = Math.round(((1 - confidence) / (options.length - 1)) * 1e6) / 1e6;
@@ -561,7 +561,7 @@ async function customDecisionAnswer(
   id: string,
   question: DecisionQuestion,
   json: { decision?: unknown; confidence?: unknown; reasoning?: unknown; error?: unknown } | null,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   if (!json || typeof json !== 'object' || Array.isArray(json) || json.error !== undefined) {
     throw new DecisionError('custom decision endpoint returned an error or no answer', 502);
   }
@@ -593,7 +593,7 @@ const levels = customDecisionChoices(id, question);
   }
   return { type: 'score', score, probabilities: spreadProbabilities(levels, String(score), confidence), confidence, ...reasoning };
 }
-async function checkedDecisionResult(raw: unknown, platform: string, model: string, body: DecisionRequest): AdapterResult {
+async function checkedDecisionResult(raw: unknown, platform: string, model: string, body: DecisionRequest): Promise<AdapterResult> {
   const json = raw as { model?: unknown; error?: unknown; answers?: unknown; usage?: unknown; model_version?: unknown } | null;
   if (!json || json.error || json.model !== model) throw new DecisionError(`${platform} returned a different model or an error`, 502);
   const answers = answersOf(json.answers, platform);
@@ -638,7 +638,7 @@ async function extractClairic(cred: ReservedProviderCredential, model: string, b
 
 // ── Routing ─────────────────────────────────────────────────────────────────
 
-async function logDecision(row: DecisionModelRow, keyId: number | null, status: 'ok' | 'error', latencyMs: number, questionCount: number, inputTokens: number, clientAgent: string | null, error: string | null): void {
+async function logDecision(row: DecisionModelRow, keyId: number | null, status: 'ok' | 'error', latencyMs: number, questionCount: number, inputTokens: number, clientAgent: string | null, error: string | null): Promise<void> {
   try {
     getDb()
       .prepare(`INSERT INTO decision_requests (model_id, platform, key_id, status, latency_ms, question_count, input_tokens, client_agent, error)
@@ -662,7 +662,7 @@ async function logDecision(row: DecisionModelRow, keyId: number | null, status: 
     }
   }
 }
-async function coolDown(row: DecisionModelRow, keyId: number, e: DecisionError): void {
+async function coolDown(row: DecisionModelRow, keyId: number, e: DecisionError): Promise<void> {
   if (e.status === 401 || e.status === 403) {
     setCooldown(row.platform, row.model_id, keyId, BAD_KEY_COOLDOWN_MS);
   } else if (e.status === 402) {
@@ -671,7 +671,7 @@ async function coolDown(row: DecisionModelRow, keyId: number, e: DecisionError):
     setCooldown(row.platform, row.model_id, keyId, e.retryAfterMs ?? RATE_LIMIT_COOLDOWN_MS);
   }
 }
-async function hasUsableKey(platform: string): boolean {
+async function hasUsableKey(platform: string): Promise<boolean> {
   return !!getDb()
     .prepare("SELECT 1 FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown') LIMIT 1")
     .get(platform);
@@ -680,7 +680,7 @@ async function hasUsableKey(platform: string): boolean {
 /** True when at least one enabled decision model has a usable key. A custom
  *  row is bound to its own endpoint key (like search's custom relays), not to
  *  any key of platform 'custom', so it checks that key specifically. */
-export async function decisionsAvailable(): boolean {
+export async function decisionsAvailable(): Promise<boolean> {
   return allDecisionRows().some(async r => {
     if (r.enabled !== 1 || isClairic(r.model_id) || !ADAPTERS[r.platform]) return false;
     if (r.platform === 'custom') {
@@ -692,7 +692,7 @@ export async function decisionsAvailable(): boolean {
     return hasUsableKey(r.platform);
   });
 }
-async function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<string>, rowId?: number, extraction = false): DecisionModelRow[] {
+async function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<string>, rowId?: number, extraction = false): Promise<DecisionModelRow[]> {
   const enabled = allDecisionRows().filter(r => r.enabled === 1 && ADAPTERS[r.platform] && (isClairic(r.model_id)) === extraction);
   if (rowId !== undefined) {
     const pinned = enabled.find(r => r.id === rowId);
@@ -796,7 +796,7 @@ export async function runDecision(body: DecisionRequest | ExtractionRequest, opt
     status === 429 ? hints.retryAfterMs() : undefined,
   );
 }
-export async function decisionRetryAfterSec(err: DecisionError): number | undefined {
+export async function decisionRetryAfterSec(err: DecisionError): Promise<number | undefined> {
   if (err.retryAfterMs !== undefined) return Math.ceil(err.retryAfterMs / 1000);
   if (err.code === 'quota_exceeded') return secondsUntilNextMonth();
   return undefined;
@@ -817,7 +817,7 @@ export interface DecisionModelView {
   healthyKeyCount: number;
   decisionsThisMonth: number;
 }
-export async function listDecisionModels(): DecisionModelView[] {
+export async function listDecisionModels(): Promise<DecisionModelView[]> {
   const db = getDb();
   const platforms = [...DECISION_PLATFORMS];
   const keyRows = db.prepare(`
@@ -852,7 +852,7 @@ export async function listDecisionModels(): DecisionModelView[] {
 }
 
 /** Turn a decision model on or off. False when the id is not a decision model. */
-export async function setDecisionModelEnabled(id: number, enabled: boolean): boolean {
+export async function setDecisionModelEnabled(id: number, enabled: boolean): Promise<boolean> {
   const info = getDb()
     .prepare('UPDATE media_models SET enabled = ? WHERE id = ? AND modality = ?')
     .run(enabled ? 1 : 0, id, DECISION_MODALITY);

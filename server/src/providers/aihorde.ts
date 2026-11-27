@@ -50,7 +50,7 @@ const HORDE_TIMEOUT_MS = providerTimeoutMs('aihorde', 120000);
 /** Rough token estimate (~4 chars/token) used only to fill usage when the proxy
  * returns kudos instead of token counts. Good enough for analytics, never
  * billed against anything. Handles string | null | multimodal-array content. */
-async function estimateTokens(content: ChatContent | undefined): number {
+async function estimateTokens(content: ChatContent | undefined): Promise<number> {
   if (content == null) return 0;
   let text: string;
   if (typeof content === 'string') {

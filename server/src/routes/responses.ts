@@ -59,7 +59,7 @@ export const responsesRouter = Router();
 
 const AUTO_MODEL_ID = 'auto';
 
-async function isAutoModel(modelId: string | undefined): boolean {
+async function isAutoModel(modelId: string | undefined): Promise<boolean> {
   if (!modelId) return true;
   const lower = modelId.toLowerCase();
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
@@ -86,10 +86,10 @@ async function isAutoModel(modelId: string | undefined): boolean {
 
 const MAX_RETRIES = 20;
 
-async function newId(prefix: string): string {
+async function newId(prefix: string): Promise<string> {
   return `${prefix}_${crypto.randomBytes(18).toString('hex')}`;
 }
-async function nowUnix(): number {
+async function nowUnix(): Promise<number> {
   return Math.floor(Date.now() / 1000);
 }
 
@@ -247,7 +247,7 @@ type ResponsesRequest = z.infer<typeof responsesRequestSchema>;
 
 // Responses content parts → plain text. input_text / output_text both carry
 // `text`; other part types (images, etc.) are dropped (parity with the proxy).
-async function partsToString(content: string | Array<{ type: string; text?: unknown }>): string {
+async function partsToString(content: string | Array<{ type: string; text?: unknown }>): Promise<string> {
   if (typeof content === 'string') return content;
   return content
     .map((p) => (typeof p.text === 'string' ? p.text : ''))
@@ -262,7 +262,7 @@ async function partsToString(content: string | Array<{ type: string; text?: unkn
 // silently emptied. All-text content collapses back to a plain string (the
 // shape upstream chat providers and compression expect); an array comes back
 // only once a message actually carries an image.
-async function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> {
+async function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): Promise<string | Array<> { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> {
   if (typeof content === 'string') return content;
   const blocks: Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> = [];
   for (const p of content) {
@@ -303,7 +303,7 @@ async function partsToChatContent(content: string | Array<{ type: string; [k: st
 
 // Shared url extraction so the translation and the pre-check below always
 // agree on what counts as a resolvable image.
-async function extractPartImageUrl(p: { [k: string]: unknown }): string | undefined {
+async function extractPartImageUrl(p: { [k: string]: unknown }): Promise<string | undefined> {
   const raw = p.image_url;
   const url = typeof raw === 'string' ? raw : (raw as { url?: unknown } | undefined)?.url;
   return typeof url === 'string' && url.length > 0 ? url : undefined;
@@ -317,7 +317,7 @@ async function extractPartImageUrl(p: { [k: string]: unknown }): string | undefi
 // was sent. (`computer_screenshot` shares these forms but is intentionally
 // not checked: computer use is rejected wholesale up front, today and until
 // it's a supported feature.)
-export async function responsesInputHasFileIdImage(req: ResponsesRequest): boolean {
+export async function responsesInputHasFileIdImage(req: ResponsesRequest): Promise<boolean> {
   if (typeof req.input === 'string') return false;
   return req.input.some(async (item) => {
     const content = (item as { content?: unknown }).content;
@@ -335,7 +335,7 @@ export async function responsesInputHasFileIdImage(req: ResponsesRequest): boole
 // the harness loop needs the model's computer_actions and screenshot context,
 // neither of which survives translation. Fail clearly (mirroring the image 422)
 // rather than silently dropping the calls and breaking the tool loop.
-export async function responsesInputRequestsComputerUse(req: ResponsesRequest): boolean {
+export async function responsesInputRequestsComputerUse(req: ResponsesRequest): Promise<boolean> {
   if ((req.tools ?? []).some((t) => t.type === 'computer' || t.type === 'computer_use_preview')) return true;
   if (typeof req.input === 'string' || req.input == null) return false;
   return req.input.some(async (item) => {
@@ -345,7 +345,7 @@ export async function responsesInputRequestsComputerUse(req: ResponsesRequest): 
 }
 
 // ── Translate a Responses request → internal chat messages + options ──────
-export async function toChatMessages(req: ResponsesRequest): ChatMessage[] {
+export async function toChatMessages(req: ResponsesRequest): Promise<ChatMessage[]> {
   const systemMessages: ChatMessage[] = [];
 
   if (req.instructions) {
@@ -487,7 +487,7 @@ const toolCalls: ChatToolCall[] = [];
 
   return [...systemMessages, ...messages];
 }
-export async function toChatTools(tools?: ResponsesRequest['tools']): ChatToolDefinition[] | undefined {
+export async function toChatTools(tools?: ResponsesRequest['tools']): Promise<ChatToolDefinition[] | undefined> {
   if (!tools?.length) return undefined;
   // Forward only function tools — chat-completions upstreams reject other
   // Responses-API tool types (web_search, local_shell, etc.). Codex sends those
@@ -505,12 +505,12 @@ export async function toChatTools(tools?: ResponsesRequest['tools']): ChatToolDe
     },
   }));
 }
-export async function toChatToolChoice(tc?: ResponsesRequest['tool_choice']): ChatToolChoice | undefined {
+export async function toChatToolChoice(tc?: ResponsesRequest['tool_choice']): Promise<ChatToolChoice | undefined> {
   if (!tc) return undefined;
   if (typeof tc === 'string') return tc;
   return { type: 'function', function: { name: tc.name } };
 }
-async function requestDeclaresToolUse(req: ResponsesRequest): boolean {
+async function requestDeclaresToolUse(req: ResponsesRequest): Promise<boolean> {
   return (req.tools?.length ?? 0) > 0 && req.tool_choice !== 'none';
 }
 
@@ -585,7 +585,7 @@ export async function buildResponseObject(opts: {
  * Preserve the portable routing summary in the standard string-valued
  * `metadata` map instead; the chat surface keeps its richer fields unchanged.
  */
-async function buildFusionResponseObject(id: string, result: FusionResult): Record<string, unknown> {
+async function buildFusionResponseObject(id: string, result: FusionResult): Promise<Record<string, unknown>> {
   const fusionResponse = result.response as FusionResult['response'] & {
     _fusion?: unknown;
     x_fusion?: unknown;
@@ -606,7 +606,7 @@ async function buildFusionResponseObject(id: string, result: FusionResult): Reco
 
   return response;
 }
-async function fusionResponseMetadata(result: FusionResult['response'] & { _fusion?: unknown; x_fusion?: unknown }): Record<string, string> {
+async function fusionResponseMetadata(result: FusionResult['response'] & { _fusion?: unknown; x_fusion?: unknown }): Promise<Record<string, string>> {
   const metadata: Record<string, string> = { fusion: 'true' };
   const summary = result._fusion && typeof result._fusion === 'object' && !Array.isArray(result._fusion)
     ? result._fusion as Record<string, unknown>
@@ -646,7 +646,7 @@ async function fusionResponseMetadata(result: FusionResult['response'] & { _fusi
 }
 
 /** Apply the same structured-output contract to Fusion as the chat route. */
-async function enforceFusionResponseFormat(result: FusionResult, responseFormat: ResponseFormat | undefined): void {
+async function enforceFusionResponseFormat(result: FusionResult, responseFormat: ResponseFormat | undefined): Promise<void> {
   if (!responseFormat) return;
   const message = result.response.choices?.[0]?.message as any;
   if (!message || message.tool_calls?.length) return;
@@ -658,7 +658,7 @@ async function enforceFusionResponseFormat(result: FusionResult, responseFormat:
   }
   if (enforced.healed) message.content = enforced.content;
 }
-async function quotaContextForRoute(route: RouteResult, endpoint: string): QuotaObservationContext {
+async function quotaContextForRoute(route: RouteResult, endpoint: string): Promise<QuotaObservationContext> {
   return {
     async platform: route.platform as Platform,
     keyId: route.keyId,

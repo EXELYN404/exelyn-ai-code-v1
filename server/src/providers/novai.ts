@@ -65,12 +65,12 @@ class AnswerFilter {
   push(text: string): string { return this.inner.push(this.outer.push(text)); }
   flush(): string { return this.inner.push(this.outer.flush()) + this.inner.flush(); }
 }
-async function checkModel(model: string): void {
+async function checkModel(model: string): Promise<void> {
   if (!CHAT_MODELS.has(model)) {
     throw providerRequestError('NovAI chat supports only the tested daily-free GLM routes', 'model');
   }
 }
-async function checkIdentity(requested: string, returned: unknown): void {
+async function checkIdentity(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) {
     throw Object.assign(new Error('NovAI returned a different or missing model identity'), { status: 502 });
   }

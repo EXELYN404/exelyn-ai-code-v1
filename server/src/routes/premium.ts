@@ -16,7 +16,7 @@ import {
 
 export const premiumRouter = Router();
 
-async function maskKey(key: string): string {
+async function maskKey(key: string): Promise<string> {
   if (key.length <= 10) return key;
   return `${key.slice(0, 7)}…${key.slice(-4)}`;
 }

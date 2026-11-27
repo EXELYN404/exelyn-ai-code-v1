@@ -3,7 +3,7 @@ import { providerHttpError, type CompletionOptions, type KeyValidationResult } f
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   // CLōD accepts friendly names including spaces, then reports the upstream
   // namespaced ID. Compare their significant characters, not a hardcoded
   // roster. Never accept the observed Llama/Trinity -> Gemma substitution.

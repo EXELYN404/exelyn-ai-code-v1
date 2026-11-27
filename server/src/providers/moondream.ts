@@ -8,7 +8,7 @@ const BASE_URL = 'https://api.moondream.ai/v1';
 const unsupported = (message: string) => Object.assign(new Error(`Moondream ${message}`), { status: 422 });
 const upstreamError = (message: string) => Object.assign(new Error(`Moondream ${message}`), { status: 502 });
 
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }
 

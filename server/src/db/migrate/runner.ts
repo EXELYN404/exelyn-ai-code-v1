@@ -59,7 +59,7 @@ export async function runMigrations(
 export async function runMigrationsSync(
   db: Db,
   direction: MigrationDirection = 'up',
-): void {
+): Promise<void> {
   initializeMigrationTracking(db);
   const records = getDefaultMigrationRecords();
 
@@ -78,7 +78,7 @@ export async function runMigrationsSync(
 export async function getMigrationStatuses(
   db: Db,
   options: MigrationRunnerOptions = {},
-): MigrationStatus[] {
+): Promise<MigrationStatus[]> {
   initializeMigrationTracking(db);
 
   const applied = getAppliedMigrations(db);
@@ -88,10 +88,10 @@ export async function getMigrationStatuses(
     appliedAt: applied.get(record.filename) ?? null,
   }));
 }
-async function initializeMigrationTracking(db: Db): void {
+async function initializeMigrationTracking(db: Db): Promise<void> {
   ensureMigrationsTable(db);
 }
-async function ensureMigrationsTable(db: Db): void {
+async function ensureMigrationsTable(db: Db): Promise<void> {
   db.exec(CREATE_MIGRATIONS_TABLE_SQL);
 }
 async function runPendingMigrations(
@@ -119,12 +119,12 @@ async function runLatestDownMigration(
   records: readonly MigrationRecord[],
   options: MigrationRunnerOptions,
 ): Promise<void> {
-  const row = db.prepare(`
+  const row = (await db.prepare(`
     SELECT filename
       FROM migrations
      ORDER BY id DESC
      LIMIT 1
-  `).get() as { filename: string } | undefined;
+  `).get()) as { filename: string } | undefined;
 
   if (!row) return;
 
@@ -142,7 +142,7 @@ async function runLatestDownMigration(
 async function runPendingMigrationsSync(
   db: Db,
   records: readonly MigrationRecord[],
-): void {
+): Promise<void> {
   const applied = getAppliedMigrations(db);
 
   for (const record of records) {
@@ -161,13 +161,13 @@ async function runPendingMigrationsSync(
 async function runLatestDownMigrationSync(
   db: Db,
   records: readonly MigrationRecord[],
-): void {
-  const row = db.prepare(`
+): Promise<void> {
+  const row = (await db.prepare(`
     SELECT filename
       FROM migrations
      ORDER BY id DESC
      LIMIT 1
-  `).get() as { filename: string } | undefined;
+  `).get()) as { filename: string } | undefined;
 
   if (!row) return;
 
@@ -181,27 +181,27 @@ async function runLatestDownMigrationSync(
 
   revertMigration();
 }
-async function getAppliedMigrations(db: Db): Map<string, string> {
-  const rows = db.prepare(`
+async function getAppliedMigrations(db: Db): Promise<Map<string, string>> {
+  const rows = (await db.prepare(`
     SELECT filename, applied_at
       FROM migrations
      ORDER BY filename ASC
-  `).all() as AppliedMigrationRow[];
+  `).all()) as AppliedMigrationRow[];
 
   return new Map(rows.map(row => [row.filename, row.applied_at]));
 }
-async function getMigrationRecords(options: MigrationRunnerOptions): MigrationRecord[] {
+async function getMigrationRecords(options: MigrationRunnerOptions): Promise<MigrationRecord[]> {
   if (isDefaultMigrationSet(options)) return getDefaultMigrationRecords();
 
   return getMigrationFilenames(options).map(filename => ({ filename }));
 }
-async function getDefaultMigrationRecords(): MigrationRecord[] {
+async function getDefaultMigrationRecords(): Promise<MigrationRecord[]> {
   return DEFAULT_MIGRATIONS.map(migration => ({
     filename: migration.filename,
     module: migration.module,
   }));
 }
-async function getMigrationFilenames(options: MigrationRunnerOptions): string[] {
+async function getMigrationFilenames(options: MigrationRunnerOptions): Promise<string[]> {
   const migrationsDir = getMigrationsDir(options);
   if (!fs.existsSync(migrationsDir)) return [];
 
@@ -232,13 +232,13 @@ const imported = await import(pathToFileURL(migrationPath).href) as Partial<Migr
     down: imported.down,
   };
 }
-async function isDefaultMigrationSet(options: MigrationRunnerOptions): boolean {
+async function isDefaultMigrationSet(options: MigrationRunnerOptions): Promise<boolean> {
   return options.migrationsDir === undefined && options.migrationFileExtension === undefined;
 }
-async function getMigrationsDir(options: MigrationRunnerOptions): string {
+async function getMigrationsDir(options: MigrationRunnerOptions): Promise<string> {
   return options.migrationsDir ?? DEFAULT_MIGRATIONS_DIR;
 }
-async function getMigrationFileExtension(options: MigrationRunnerOptions): '.ts' | '.js' {
+async function getMigrationFileExtension(options: MigrationRunnerOptions): Promise<'.ts' | '.js'> {
   if (options.migrationFileExtension) return options.migrationFileExtension;
   return fileURLToPath(import.meta.url).endsWith('.ts') ? '.ts' : '.js';
 }

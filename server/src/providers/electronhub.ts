@@ -10,7 +10,7 @@ export const ELECTRONHUB_BASE_URL = 'https://api.electronhub.ai/v1';
 // anchored and narrow: ordinary answers discussing proxy errors are valid.
 const PROXY_ERROR_PREFIX = '### **Proxy error (HTTP ';
 
-async function proxyError(): Error & { status: number } {
+async function proxyError(): Promise<Error &> { status: number } {
   // Do not echo the upstream body: it may contain provider credential details.
   return Object.assign(new Error('ElectronHub upstream proxy error returned inside a completion'), { status: 502 });
 }

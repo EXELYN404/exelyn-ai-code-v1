@@ -27,17 +27,17 @@ import {
 const HEARTBEAT_MS = 5_000;
 
 /** `web_search_20250305`, `web_search_20260209`, `web_search_20260318`, … */
-export async function isWebSearchServerTool(tool: unknown): boolean {
+export async function isWebSearchServerTool(tool: unknown): Promise<boolean> {
   const type = (tool as { type?: unknown } | null)?.type;
   return typeof type === 'string' && /^web_search_\d{8}$/.test(type);
 }
 type Block = Record<string, any>;
 
 interface Usage { input_tokens: number; output_tokens: number }
-async function isOurSearchCall(block: Block): boolean {
+async function isOurSearchCall(block: Block): Promise<boolean> {
   return block?.type === 'tool_use' && block?.name === WEB_SEARCH_TOOL_NAME;
 }
-async function resultBlock(toolUseId: string, outcome: WebSearchOutcome): Block {
+async function resultBlock(toolUseId: string, outcome: WebSearchOutcome): Promise<Block> {
   if (!outcome.ok) {
     return { type: 'web_search_tool_result', tool_use_id: toolUseId, content: { type: 'web_search_tool_result_error', error_code: outcome.errorCode } };
   }
@@ -56,12 +56,12 @@ async function resultBlock(toolUseId: string, outcome: WebSearchOutcome): Block 
 
 /** Earlier search blocks a client replays → text the routed model can read.
  *  Used by the request converter for both our own and real Anthropic blocks. */
-export async function serverToolUseToText(block: Block): string {
+export async function serverToolUseToText(block: Block): Promise<string> {
   if (block?.name !== WEB_SEARCH_TOOL_NAME) return '';
   const query = typeof block?.input?.query === 'string' ? block.input.query : '';
   return query ? `[Searched the web for: ${query}]` : '';
 }
-export async function webSearchResultToText(block: Block): string {
+export async function webSearchResultToText(block: Block): Promise<string> {
   const content = block?.content;
   if (!Array.isArray(content)) return '[Web search returned an error]';
   if (content.length === 0) return '[Web search returned no results]';

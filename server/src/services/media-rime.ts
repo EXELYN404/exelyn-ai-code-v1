@@ -48,7 +48,7 @@ const audio = Buffer.concat(chunks);
 /** Decode PCM16 WAV without an external ffmpeg dependency on desktop/Docker.
  * Reject compressed or malformed input before opening a paid-capable socket.
  * Stereo is downmixed and common sample rates resampled to native 16k mono. */
-export async function rimePcm(file: Buffer, provider = 'Rime'): Buffer {
+export async function rimePcm(file: Buffer, provider = 'Rime'): Promise<Buffer> {
   const invalid = () => new RimeMediaError(provider + ' transcription requires a PCM16 WAV file (mono/stereo, 8–48 kHz)', 400);
   if (file.length < 44 || file.toString('ascii', 0, 4) !== 'RIFF' || file.toString('ascii', 8, 12) !== 'WAVE') throw invalid();
   let fmt: Buffer | undefined, data: Buffer | undefined;

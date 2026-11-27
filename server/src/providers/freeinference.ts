@@ -7,11 +7,11 @@ import { OpenAICompatProvider } from './openai-compat.js';
 export const FREEINFERENCE_BASE_URL = 'https://freeinference.org/v1';
 const TESTED_CHAT_MODELS = new Set(['qwen3.6-35b', 'deepseek-v4-flash']);
 
-async function checkRequest(key: string, model: string): void {
+async function checkRequest(key: string, model: string): Promise<void> {
   if (!key.trim() || key === 'no-key') throw Object.assign(new Error('FreeInference API key is required'), { status: 401 });
   if (!TESTED_CHAT_MODELS.has(model)) throw providerRequestError('FreeInference chat supports only tested free chat routes', 'model');
 }
-async function checkIdentity(requested: string, returned: unknown): void {
+async function checkIdentity(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw Object.assign(new Error('FreeInference returned a different or missing model identity'), { status: 502 });
 }
 

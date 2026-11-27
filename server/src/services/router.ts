@@ -65,7 +65,7 @@ class RouteError extends Error {
 
 // Human-readable retry ETA from a cooldown expiry timestamp (#423). Null when
 // nothing is cooling down or it already lapsed.
-export async function formatResetEta(soonestResetMs: number | null | undefined, now = Date.now()): string | null {
+export async function formatResetEta(soonestResetMs: number | null | undefined, now = Date.now()): Promise<string | null> {
   if (soonestResetMs == null) return null;
   const deltaMs = soonestResetMs - now;
   if (deltaMs <= 0) return null;
@@ -87,7 +87,7 @@ export async function summarizeExhaustion(
   soonestResetMs?: number | null,
   now = Date.now(),
   keylessSkipped = 0,
-): string {
+): Promise<string> {
   const eta = formatResetEta(soonestResetMs, now);
   const etaSuffix = eta ? ` Soonest reset ${eta}.` : '';
   // Models dropped before the walk (#423 follow-up) are reported separately and
@@ -261,7 +261,7 @@ export const OUTPUT_RESERVE_CAP = 2000;
  * the historical fallback). Callers add this to their INPUT estimate before
  * calling routeRequest / routePinnedModel.
  */
-export async function routingReserveTokens(requestedMaxTokens: number | null | undefined): number {
+export async function routingReserveTokens(requestedMaxTokens: number | null | undefined): Promise<number> {
   const requested = requestedMaxTokens != null && requestedMaxTokens > 0 ? requestedMaxTokens : 1000;
   return Math.min(requested, OUTPUT_RESERVE_CAP);
 }
@@ -328,7 +328,7 @@ export async function recordSuccess(modelDbId: number) {
  * recording a new hit (recordRateLimitHit) so the clock isn't reset on every
  * routing call.
  */
-async function getPenalty(modelDbId: number): number {
+async function getPenalty(modelDbId: number): Promise<number> {
   const entry = rateLimitPenalties.get(modelDbId);
   if (!entry) return 0;
 
@@ -345,7 +345,7 @@ async function getPenalty(modelDbId: number): number {
 /**
  * Get current penalties for all models (for the API/dashboard).
  */
-export async function getAllPenalties(): Array<{ modelDbId: number; count: number; penalty: number }> {
+export async function getAllPenalties(): Promise<Array<> { modelDbId: number; count: number; penalty: number }> {
   const result: Array<{ modelDbId: number; count: number; penalty: number }> = [];
   for (const [modelDbId, entry] of rateLimitPenalties) {
     const penalty = getPenalty(modelDbId);
@@ -362,7 +362,7 @@ export async function getAllPenalties(): Array<{ modelDbId: number; count: numbe
  * behind day-long benches also has its models sunk by penalties, and lifting
  * one without the other leaves the router still avoiding them.
  */
-export async function clearAllPenalties(): number {
+export async function clearAllPenalties(): Promise<number> {
   const count = getAllPenalties().length;
   rateLimitPenalties.clear();
   return count;
@@ -390,19 +390,19 @@ const SETTINGS_CACHE_TTL_MS = 1_000;
 let settingsCache: { db: unknown; at: number; map: Map<string, string | undefined> } | null = null;
 let settingsCacheForced = false;
 
-async function settingsCacheActive(): boolean {
+async function settingsCacheActive(): Promise<boolean> {
   return settingsCacheForced || process.env.NODE_ENV !== 'test';
 }
-async function invalidateRouterSettingsCache(): void {
+async function invalidateRouterSettingsCache(): Promise<void> {
   settingsCache = null;
 }
 
 /** Test hook: turn the settings snapshot on under NODE_ENV=test. */
-export async function setRouterSettingsCacheForTests(on: boolean): void {
+export async function setRouterSettingsCacheForTests(on: boolean): Promise<void> {
   settingsCacheForced = on;
   settingsCache = null;
 }
-async function getSetting(key: string): string | undefined {
+async function getSetting(key: string): Promise<string | undefined> {
   if (!settingsCacheActive()) return dbGetSetting(key);
   const db = getDb();
   const now = Date.now();
@@ -414,7 +414,7 @@ async function getSetting(key: string): string | undefined {
   settingsCache.map.set(key, value);
   return value;
 }
-async function setSetting(key: string, value: string): void {
+async function setSetting(key: string, value: string): Promise<void> {
   dbSetSetting(key, value);
   invalidateRouterSettingsCache();
 }
@@ -437,7 +437,7 @@ export async function getHeadroomThresholds(): { rampStart: number | undefined; 
 }
 
 // null clears a threshold back to the default; undefined leaves it untouched.
-export async function setHeadroomThresholds(rampStart?: number | null, floor?: number | null): void {
+export async function setHeadroomThresholds(rampStart?: number | null, floor?: number | null): Promise<void> {
   const db = getDb();
   const apply = async (key: string, value: number | null | undefined): void => {
     if (value === undefined) return;
@@ -463,7 +463,7 @@ export async function setHeadroomThresholds(rampStart?: number | null, floor?: n
 // values disable the filter (existing installs untouched).
 export const MIN_RELIABILITY_FLOOR_KEY = 'routing_min_reliability_floor';
 
-export async function getMinReliabilityFloor(): number | undefined {
+export async function getMinReliabilityFloor(): Promise<number | undefined> {
   const raw = await getSetting(MIN_RELIABILITY_FLOOR_KEY);
   if (raw === undefined || raw.trim() === '') return undefined;
   const n = Number(raw);
@@ -471,7 +471,7 @@ export async function getMinReliabilityFloor(): number | undefined {
 }
 
 // null clears the floor back to the default (disabled); undefined leaves it untouched.
-export async function setMinReliabilityFloor(floor?: number | null): void {
+export async function setMinReliabilityFloor(floor?: number | null): Promise<void> {
   if (floor === undefined) return;
   if (floor === null) {
     await getDb().prepare('DELETE FROM settings WHERE key = ?').run(MIN_RELIABILITY_FLOOR_KEY);
@@ -494,7 +494,7 @@ export async function setMinReliabilityFloor(floor?: number | null): void {
 // dashboard setting so a self-host can pin the behaviour without the UI.
 export const PROVIDER_MOMENT_ATTRIBUTION_KEY = 'routing_provider_moment_attribution';
 
-export async function isProviderMomentAttributionEnabled(): boolean {
+export async function isProviderMomentAttributionEnabled(): Promise<boolean> {
   const env = process.env.ROUTER_PROVIDER_MOMENT_ATTRIBUTION;
   if (env !== undefined && env.trim() !== '') {
     const v = env.trim().toLowerCase();
@@ -503,7 +503,7 @@ export async function isProviderMomentAttributionEnabled(): boolean {
   }
   return await getSetting(PROVIDER_MOMENT_ATTRIBUTION_KEY) === '1';
 }
-export async function setProviderMomentAttribution(enabled: boolean): void {
+export async function setProviderMomentAttribution(enabled: boolean): Promise<void> {
   if (enabled) {
     await setSetting(PROVIDER_MOMENT_ATTRIBUTION_KEY, '1');
   } else {
@@ -518,7 +518,7 @@ export async function setProviderMomentAttribution(enabled: boolean): void {
 // The failure_attribution value for one attempt error, or null when the
 // feature is off or the error is not a provider-moment failure. Route call
 // sites pass this straight through to logRequest.
-export async function failureAttributionFor(err: any): string | null {
+export async function failureAttributionFor(err: any): Promise<string | null> {
   if (!isProviderMomentAttributionEnabled()) return null;
   return isProviderMomentFailure(err) ? 'provider_moment' : null;
 }
@@ -531,7 +531,7 @@ export async function failureAttributionFor(err: any): string | null {
 // values fall back to the constant so existing installs are untouched.
 export const TASK_WEIGHT_SHARE_KEY = 'routing_task_weight_share';
 
-export async function getTaskWeightShare(): number {
+export async function getTaskWeightShare(): Promise<number> {
   const raw = await getSetting(TASK_WEIGHT_SHARE_KEY);
   if (raw === undefined || raw.trim() === '') return TASK_WEIGHT_SHARE;
   const n = Number(raw);
@@ -539,7 +539,7 @@ export async function getTaskWeightShare(): number {
 }
 
 // null clears back to the default; a value outside 0..1 throws.
-export async function setTaskWeightShare(value: number | null): void {
+export async function setTaskWeightShare(value: number | null): Promise<void> {
   if (value === null) {
     await getDb().prepare('DELETE FROM settings WHERE key = ?').run(TASK_WEIGHT_SHARE_KEY);
     invalidateRouterSettingsCache();
@@ -561,13 +561,13 @@ export const EXPLORE_CHANCE = 0.1;
 export const EXPLORE_MIN_SAMPLES = 5;
 const VALID_STRATEGIES: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision'];
 
-export async function getRoutingStrategy(): RoutingStrategy {
+export async function getRoutingStrategy(): Promise<RoutingStrategy> {
   const raw = await getSetting(STRATEGY_KEY);
   return (raw && VALID_STRATEGIES.includes(raw as RoutingStrategy))
     ? (raw as RoutingStrategy)
     : DEFAULT_STRATEGY;
 }
-export async function setRoutingStrategy(strategy: RoutingStrategy): void {
+export async function setRoutingStrategy(strategy: RoutingStrategy): Promise<void> {
   if (!VALID_STRATEGIES.includes(strategy)) {
     throw new Error(`Unknown routing strategy: ${strategy}`);
   }
@@ -578,10 +578,10 @@ export async function setRoutingStrategy(strategy: RoutingStrategy): void {
 // Off by default: existing routing behavior unchanged. When on, routeRequest
 // gives unmeasured models a guaranteed chance to be tried (EXPLORE_CHANCE) so
 // they acquire reliability/speed samples instead of losing every bandit draw.
-export async function getExploreEnabled(): boolean {
+export async function getExploreEnabled(): Promise<boolean> {
   return await getSetting(EXPLORE_KEY) === '1';
 }
-export async function setExploreEnabled(enabled: boolean): void {
+export async function setExploreEnabled(enabled: boolean): Promise<void> {
   await setSetting(EXPLORE_KEY, enabled ? '1' : '0');
 }
 
@@ -590,7 +590,7 @@ export async function setExploreEnabled(enabled: boolean): void {
 // whether it runs at all, the window, and the timezone the window is read in.
 // With the flag off, weightsFor returns the presets byte-for-byte, so an
 // install that never touches this setting routes exactly as it did before.
-export async function getPeakHoursConfig(): PeakHoursConfig {
+export async function getPeakHoursConfig(): Promise<PeakHoursConfig> {
   const startRaw = Number.parseInt(await getSetting(PEAK_START_KEY) ?? '', 10);
   const endRaw = Number.parseInt(await getSetting(PEAK_END_KEY) ?? '', 10);
   const tzRaw = await getSetting(PEAK_TZ_KEY);
@@ -605,7 +605,7 @@ export async function getPeakHoursConfig(): PeakHoursConfig {
 /** Persist any subset of the peak-hours settings. Throws on an out-of-range
  *  hour or an unknown IANA timezone so a bad PUT is rejected at the API rather
  *  than silently stored and then ignored on read. */
-export async function setPeakHoursConfig(patch: Partial<PeakHoursConfig>): void {
+export async function setPeakHoursConfig(patch: Partial<PeakHoursConfig>): Promise<void> {
   if (patch.startHour !== undefined && !isValidPeakHour(patch.startHour)) {
     throw new Error('peakStartHour must be an integer between 0 and 23');
   }
@@ -635,13 +635,13 @@ const KEY_SELECTION_KEY = 'key_selection_strategy';
 const VALID_KEY_SELECTIONS: KeySelectionStrategy[] = ['auto', 'least-remaining'];
 export const DEFAULT_KEY_SELECTION: KeySelectionStrategy = 'auto';
 
-export async function getKeySelectionStrategy(): KeySelectionStrategy {
+export async function getKeySelectionStrategy(): Promise<KeySelectionStrategy> {
   const raw = await getSetting(KEY_SELECTION_KEY);
   return (raw && VALID_KEY_SELECTIONS.includes(raw as KeySelectionStrategy))
     ? (raw as KeySelectionStrategy)
     : DEFAULT_KEY_SELECTION;
 }
-export async function setKeySelectionStrategy(strategy: KeySelectionStrategy): void {
+export async function setKeySelectionStrategy(strategy: KeySelectionStrategy): Promise<void> {
   if (!VALID_KEY_SELECTIONS.includes(strategy)) {
     throw new Error(`Unknown key selection strategy: ${strategy}`);
   }
@@ -653,7 +653,7 @@ export async function setKeySelectionStrategy(strategy: KeySelectionStrategy): v
 // to 1) so the dashboard percentages read cleanly; combineScore would tolerate
 // any non-negative vector regardless. Falls back to the balanced preset until
 // the user has saved their own.
-export async function getCustomWeights(): RoutingWeights {
+export async function getCustomWeights(): Promise<RoutingWeights> {
   const raw = await getSetting(CUSTOM_WEIGHTS_KEY);
   if (raw) {
     try {
@@ -668,7 +668,7 @@ export async function getCustomWeights(): RoutingWeights {
   }
   return { ...BANDIT_PRESETS.balanced };
 }
-export async function setCustomWeights(weights: RoutingWeights): void {
+export async function setCustomWeights(weights: RoutingWeights): Promise<void> {
   const { reliability, speed, intelligence } = weights;
   if (![reliability, speed, intelligence].every(v => Number.isFinite(v) && v >= 0)) {
     throw new Error('Custom weights must be non-negative numbers');
@@ -709,7 +709,7 @@ export const COMMUNITY_PRIOR_MAX_SAMPLES = 50;
  *  how it entered (fresh set, legacy stored blob, hand-edited settings row).
  *  Invalid entries (negative, all-zero, no ':') are dropped; oversized ones
  *  are rescaled preserving the success/failure ratio (980/20 → 49/1). */
-async function sanitizeCommunityPriors(priors: unknown): CommunityPriorMap {
+async function sanitizeCommunityPriors(priors: unknown): Promise<CommunityPriorMap> {
   const clean: CommunityPriorMap = {};
   if (!priors || typeof priors !== 'object') return clean;
   for (const [key, v] of Object.entries(priors as Record<string, { successes: number; failures: number }>)) {
@@ -751,15 +751,15 @@ async function communityPriorState(): { map: CommunityPriorMap; enabled: boolean
   communityPriorCacheTime = now;
   return communityPriorCache;
 }
-async function invalidateCommunityPriorCache(): void {
+async function invalidateCommunityPriorCache(): Promise<void> {
   communityPriorCache = null;
 }
 
 /** Whether stored community priors are folded into the posterior. Default off. */
-export async function getCommunityPriorEnabled(): boolean {
+export async function getCommunityPriorEnabled(): Promise<boolean> {
   return communityPriorState().enabled;
 }
-export async function setCommunityPriorEnabled(enabled: boolean): void {
+export async function setCommunityPriorEnabled(enabled: boolean): Promise<void> {
   await setSetting(COMMUNITY_PRIOR_ENABLED_KEY, enabled ? '1' : '0');
   invalidateCommunityPriorCache();
 }
@@ -781,7 +781,7 @@ async function activeCommunityPrior(platform: string, modelId: string, endpointS
 
 /** Replace the whole community-prior map (e.g. after an aggregation fetch).
  *  Invalid entries are dropped and oversized ones capped, never stored raw. */
-export async function setCommunityPriors(priors: CommunityPriorMap): number {
+export async function setCommunityPriors(priors: CommunityPriorMap): Promise<number> {
   const clean = sanitizeCommunityPriors(priors);
   await setSetting(COMMUNITY_PRIOR_KEY, JSON.stringify(clean));
   invalidateCommunityPriorCache();
@@ -804,12 +804,12 @@ async function weightsWithPeak(strategy: RoutingStrategy): { weights: RoutingWei
 /** The strategy THIS request routes with. Under 'decision' (#1354) that is the
  *  preset the decision model picked for the request, else Balanced; every
  *  other strategy is used as set. */
-export async function effectiveRoutingStrategy(): RoutingStrategy {
+export async function effectiveRoutingStrategy(): Promise<RoutingStrategy> {
   const strategy = getRoutingStrategy();
   if (strategy !== 'decision') return strategy;
   return getClientContext().routingStrategy ?? 'balanced';
 }
-async function weightsFor(strategy: RoutingStrategy): RoutingWeights | null {
+async function weightsFor(strategy: RoutingStrategy): Promise<RoutingWeights | null> {
   return weightsWithPeak(strategy).weights;
 }
 
@@ -864,7 +864,7 @@ let statsCache: Map<string, ModelStats> | null = null;
 let keyStatsCache: Map<string, KeyStats> | null = null; // "platform:model_id:key_id"
 let statsCacheTime = 0;
 
-async function decayWeight(ageDays: number): number {
+async function decayWeight(ageDays: number): Promise<number> {
   return Math.pow(0.5, Math.max(0, ageDays) / HALF_LIFE_DAYS);
 }
 
@@ -881,12 +881,12 @@ const IS_TIMEOUT_SQL = `(status != 'success' AND (${
 }))`;
 
 /** api_keys.id → endpoint scope, for every custom credential on record (#651). */
-async function customEndpointScopes(db: Db): Map<number, string> {
+async function customEndpointScopes(db: Db): Promise<Map<number, string>> {
   const rows = await db.prepare("SELECT id, base_url FROM api_keys WHERE platform = 'custom'")
     .all() as { id: number; base_url: string | null }[];
   return new Map(rows.map(r => [r.id, endpointScopeForBaseUrl(r.base_url)]));
 }
-export async function refreshStatsCache(db: Db, force = false): void {
+export async function refreshStatsCache(db: Db, force = false): Promise<void> {
   if (!force && statsCache && Date.now() - statsCacheTime < CACHE_TTL_MS) return;
 
   // Re-read the community priors alongside the stats they season, so a forced
@@ -1052,7 +1052,7 @@ const SPEED_RANK_WRITE_INTERVAL_MS = 10 * 60 * 1000;
 let speedRankWriteTime = 0;
 
 /** Test hook: forget when the last writeback ran so the next refresh does one. */
-export async function resetSpeedRankWriteback(): void {
+export async function resetSpeedRankWriteback(): Promise<void> {
   speedRankWriteTime = 0;
 }
 
@@ -1062,7 +1062,7 @@ export async function resetSpeedRankWriteback(): void {
  * Reads the stats cache as-is — callers refresh it first (refreshStatsCache
  * calls this from its own tail).
  */
-export async function writeObservedSpeedRanks(db: Db): number {
+export async function writeObservedSpeedRanks(db: Db): Promise<number> {
   if (!statsCache || statsCache.size === 0) return 0;
 
   const pinned = modelsWithOverriddenField(db, 'speedRank');
@@ -1109,7 +1109,7 @@ interface ScoredEntry {
 // capacity. `monthlyUsedTokens` is already summed across all keys, so budget
 // must scale to match or the headroom guardrail damps a multi-key model to the
 // floor after just one account's worth of tokens.
-async function usableKeyCountsByPlatform(db: Db): Map<string, number> {
+async function usableKeyCountsByPlatform(db: Db): Promise<Map<string, number>> {
   // Per-request GROUP BY on api_keys; only changes on key writes. Real-time
   // correctness is backed by selectKeyForModel's live per-key checks — a stale
   // count can at worst walk one extra candidate, never route to a dead key.
@@ -1135,7 +1135,7 @@ async function scoreChainEntry(
   sampled: boolean,
   keyCounts: Map<string, number>,
   headroomCfg: HeadroomThresholds,
-): ScoredEntry {
+): Promise<ScoredEntry> {
   const stats = statsCache?.get(modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope));
   const successes = stats?.successes ?? 0;
   const failures = stats?.failures ?? 0;
@@ -1202,7 +1202,7 @@ const speed = speedScore(stats?.tokPerSec ?? 0, stats?.avgTtfbMs ?? null);
  * empty the whole chain, the filter is skipped entirely — better a possibly-flaky
  * model than no model at all. #filter.
  */
-export async function applyReliabilityFloor(chain: ChainRow[]): ChainRow[] {
+export async function applyReliabilityFloor(chain: ChainRow[]): Promise<ChainRow[]> {
   const floor = getMinReliabilityFloor();
   if (floor === undefined) return chain;
 
@@ -1239,7 +1239,7 @@ const rel = expectedReliability(
  * faithful reflection of the user's picked strategy, not a re-sampled draw each
  * request. Priority mode is deterministic either way.
  */
-async function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true, task?: 'code' | 'chat'): ChainRow[] {
+async function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled = true, task?: 'code' | 'chat'): Promise<ChainRow[]> {
   // Tier first, always: it is the one ordering input that score must not be able
   // to override (see ChainRow.match_tier). Zero for every chain built anywhere
   // else, so this is a no-op outside slug-fallback resolution.
@@ -1402,7 +1402,7 @@ let rows: ChainRow[];
   chainCache = { db, profileId, rows, at: Date.now(), cacheKey } as any;
   return rows.slice();
 }
-async function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
+async function getChainByProfileName(db: Db, name: string): Promise<ChainRow[] | null> {
   const profile = await db.prepare("SELECT id FROM profiles WHERE LOWER(name) = ?").get(name.toLowerCase()) as { id: number } | undefined;
   if (!profile) return null;
 
@@ -1420,7 +1420,7 @@ async function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
     ORDER BY pm.priority ASC
   `).all(profile.id) as ChainRow[];
 }
-async function getChainByGlobalSort(db: Db, globalAxis: string): ChainRow[] {
+async function getChainByGlobalSort(db: Db, globalAxis: string): Promise<ChainRow[]> {
   // A global sort ignores the chain's ORDER, not its enable flags: a model the
   // operator switched off — in the catalog or just for auto routing — stays off
   // here too (#634). Models with no chain row yet (fresh catalog rows) default
@@ -1454,7 +1454,7 @@ async function getChainByGlobalSort(db: Db, globalAxis: string): ChainRow[] {
  * it. Only when a profile is active — a legacy install with none keeps the
  * ordinary "all models exhausted" exhaustion path.
  */
-async function activeChainOrThrow(db: Db): ChainRow[] {
+async function activeChainOrThrow(db: Db): Promise<ChainRow[]> {
   const chain = await getActiveChain(db);
   if (chain.some(entry => entry.enabled)) return chain;
 
@@ -1469,7 +1469,7 @@ async function activeChainOrThrow(db: Db): ChainRow[] {
   err.status = 400;
   throw err;
 }
-export async function resolveRoutingChain(modelString: string | undefined): ResolvedChain {
+export async function resolveRoutingChain(modelString: string | undefined): Promise<ResolvedChain> {
   const db = getDb();
 
   if (!modelString || modelString.toLowerCase() === 'auto') {
@@ -1529,7 +1529,7 @@ const KEY_SCORE_WEIGHTS = { reliability: 0.75, speed: 0.25 };
  * speed is deterministic. Returns null when NO key has recorded data, telling
  * the caller to keep the legacy round-robin rotation (no signal → no ranking).
  */
-async function orderKeysByScore(entry: ChainRow, keys: KeyRow[]): KeyRow[] | null {
+async function orderKeysByScore(entry: ChainRow, keys: KeyRow[]): Promise<KeyRow[] | null> {
   if (keys.length < 2 || !keyStatsCache) return null;
   const prefix = `${modelStatsKey(entry.platform, entry.model_id, entry.endpoint_scope)}:`;
   if (!keys.some(k => keyStatsCache!.has(prefix + k.id))) return null;
@@ -1564,7 +1564,7 @@ const UNKNOWN_QUOTA_HEADROOM = 0.5;
  * reports the same number, and reordering on it would only churn the rotation
  * for nothing (#919).
  */
-async function quotaWeightingApplies(entry: ChainRow): boolean {
+async function quotaWeightingApplies(entry: ChainRow): Promise<boolean> {
   if (getKeySelectionStrategy() !== 'least-remaining') return false;
   return !inferQuotaPoolKey(entry.platform as Platform, entry.model_id).endsWith('::account');
 }
@@ -1581,7 +1581,7 @@ async function quotaWeightingApplies(entry: ChainRow): boolean {
  * Every gate, the custom-endpoint filter and the skip tally stay in the one
  * walk that follows.
  */
-async function orderKeysByRemainingQuota(entry: ChainRow, ordered: KeyRow[]): KeyRow[] {
+async function orderKeysByRemainingQuota(entry: ChainRow, ordered: KeyRow[]): Promise<KeyRow[]> {
   const headroom = getKeyQuotaHeadroom(entry.platform as Platform);
   if (headroom.size === 0) return ordered;
   // Hoisted out of the comparator: sort calls it O(n log n) times, and the
@@ -1607,14 +1607,14 @@ async function orderKeysByRemainingQuota(entry: ChainRow, ordered: KeyRow[]): Ke
 // wire. ponytail: unbounded Map; a keys page refresh prunes nothing, but one
 // entry is ~64 bytes and key counts are human-scale.
 const decryptCache = new Map<number, { ct: string; plain: string }>();
-async function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): string {
+async function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: string): Promise<string> {
   const hit = decryptCache.get(keyId);
   if (hit && hit.ct === ct) return hit.plain;
   const plain = decrypt(ct, iv, authTag);
   decryptCache.set(keyId, { ct, plain });
   return plain;
 }
-async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[]): RouteResult | null {
+async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[]): Promise<RouteResult | null> {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
 
@@ -1846,7 +1846,7 @@ export async function hasOtherUsableKey(modelDbId: number, excludingKeyId: numbe
  * model from an `exhausted` one (#1100), so the listing cannot claim a model
  * the router would immediately skip.
  */
-export async function hasUsableKeyForModel(modelDbId: number): boolean {
+export async function hasUsableKeyForModel(modelDbId: number): Promise<boolean> {
   // Key ids are AUTOINCREMENT and start at 1, so -1 excludes nothing.
   return hasOtherUsableKey(modelDbId, -1);
 }
@@ -1882,7 +1882,7 @@ export async function routableKeyIdsForModel(modelDbId: number, userId?: string)
 /**
  * Fetch a single enabled model's chain row by its db id.
  */
-async function getModelChainRow(db: Db, modelDbId: number): ChainRow | undefined {
+async function getModelChainRow(db: Db, modelDbId: number): Promise<ChainRow | undefined> {
   return await db.prepare(`
     SELECT m.id as model_db_id, 0 as priority, 1 as enabled,
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
@@ -1918,7 +1918,7 @@ export const CONTEXT_WINDOW_SAFETY_FACTOR = 1.25;
  * comparison /v1/models publishes and the soft-preference fallback tier.
  * The operator's min-context-window floor applies here too: the fallback tier
  * must not reintroduce a model the floor excluded from the main chain. */
-export async function fitsContextWindowStrict(contextWindow: number | null | undefined, estimatedTokens: number): boolean {
+export async function fitsContextWindowStrict(contextWindow: number | null | undefined, estimatedTokens: number): Promise<boolean> {
   if (!passesContextWindowFloor(contextWindow)) return false;
   return contextWindow == null || estimatedTokens <= contextWindow;
 }
@@ -1930,7 +1930,7 @@ export async function fitsContextWindowStrict(contextWindow: number | null | und
  * the operator's min-context-window floor (lib/min-context-window.ts): a model
  * below the configured preset is excluded from every chain, while an unknown
  * window (null) always passes. */
-export async function fitsContextWindow(_platform: string, contextWindow: number | null | undefined, estimatedTokens: number, exactOutputReserve = 0): boolean {
+export async function fitsContextWindow(_platform: string, contextWindow: number | null | undefined, estimatedTokens: number, exactOutputReserve = 0): Promise<boolean> {
   if (!passesContextWindowFloor(contextWindow)) return false;
   if (contextWindow == null) return true;
   // Raw advertised comparison first — the margin can only shrink eligibility.
@@ -1948,7 +1948,7 @@ export async function fitsContextWindow(_platform: string, contextWindow: number
  * silently collapsed onto whatever else is available. `skipKeys` lets a slot
  * exclude keys it already failed on this request.
  */
-export async function routePinnedModel(modelDbId: number, estimatedTokens = 1000, skipKeys?: Set<string>): RouteResult | null {
+export async function routePinnedModel(modelDbId: number, estimatedTokens = 1000, skipKeys?: Set<string>): Promise<RouteResult | null> {
   const db = getDb();
   const entry = getModelChainRow(db, modelDbId);
   if (!entry) return null;
@@ -1960,7 +1960,7 @@ export async function routePinnedModel(modelDbId: number, estimatedTokens = 1000
   if (!rowFitsRequestSize(entry, estimatedTokens)) return null;
   return selectKeyForModel(entry, estimatedTokens, skipKeys);
 }
-async function rowFitsRequestSize(entry: ChainRow, estimatedTokens: number): boolean {
+async function rowFitsRequestSize(entry: ChainRow, estimatedTokens: number): Promise<boolean> {
   if (!fitsContextWindowStrict(entry.context_window, estimatedTokens)) return false;
   return entry.tpm_limit == null || estimatedTokens <= entry.tpm_limit;
 }
@@ -1971,7 +1971,7 @@ async function rowFitsRequestSize(entry: ChainRow, estimatedTokens: number): boo
  * the request is too big" (permanent for this request) from "no key is free
  * right now" (transient). An unknown model is not a size problem.
  */
-export async function pinnedModelFitsRequestSize(modelDbId: number, estimatedTokens: number): boolean {
+export async function pinnedModelFitsRequestSize(modelDbId: number, estimatedTokens: number): Promise<boolean> {
   const entry = getModelChainRow(getDb(), modelDbId);
   return !entry || rowFitsRequestSize(entry, estimatedTokens);
 }
@@ -1999,7 +1999,7 @@ export async function resolveModelGroupCandidates(
    * which is what every other caller wants.
    */
   demotedDbIds?: ReadonlySet<number>,
-): ChainRow[] {
+): Promise<ChainRow[]> {
   const db = getDb();
   const strategy = effectiveRoutingStrategy();
   if (strategy !== 'priority') refreshStatsCache(db);
@@ -2151,7 +2151,7 @@ export async function getOrderedFusionChain(estimatedTokens: number, exactOutput
  * row; dedupes a model id that exists on multiple platforms by intelligence
  * rank, matching how /v1/models picks a representative row.
  */
-export async function resolveFusionCandidate(modelId: string): FusionCandidate | null {
+export async function resolveFusionCandidate(modelId: string): Promise<FusionCandidate | null> {
   const db = getDb();
   const rows = db.prepare(`
     SELECT m.id as model_db_id, m.platform, m.model_id, m.display_name,
@@ -2589,7 +2589,7 @@ export async function getRoutingScores(): { strategy: RoutingStrategy; keySelect
  * Pass the same chain the request will route over (the prefetched auto chain);
  * omit it to check the active chain, which is what routeRequest would use.
  */
-export async function resolveStickyPreference(stickyModelDbId: number | undefined, chain?: ChainRow[]): number | undefined {
+export async function resolveStickyPreference(stickyModelDbId: number | undefined, chain?: ChainRow[]): Promise<number | undefined> {
   if (stickyModelDbId == null) return undefined;
   const rows = chain ?? await getActiveChain(getDb(), userId);
   return rows.some(entry => entry.model_db_id === stickyModelDbId && entry.enabled)
@@ -2600,7 +2600,7 @@ export async function resolveStickyPreference(stickyModelDbId: number | undefine
 // Whether at least one vision-capable model is enabled in the fallback chain.
 // Used to give image requests a clear "enable a vision model" error instead of
 // the generic exhaustion message when none is configured (#118, #125).
-export async function hasEnabledVisionModel(): boolean {
+export async function hasEnabledVisionModel(): Promise<boolean> {
   const db = getDb();
   return (await getActiveChain(db)).some(entry => entry.enabled === 1 && entry.supports_vision === 1);
 }
@@ -2642,7 +2642,7 @@ export async function visionModelAvailability(): { enabledInChain: number; routa
 // Whether at least one tool-capable model is enabled in the fallback chain.
 // Same role as hasEnabledVisionModel: a clear up-front error for tool-bearing
 // requests beats routing them to a model that mangles the tool call.
-export async function hasEnabledToolsModel(): boolean {
+export async function hasEnabledToolsModel(): Promise<boolean> {
   const db = getDb();
   return (await getActiveChain(db)).some(entry => entry.enabled === 1 && entry.supports_tools === 1);
 }

@@ -52,7 +52,7 @@ const METADATA_ADDRESSES = new Set([
 // spelling (compressed, uncompressed, zero-padded) matches.
 const AWS_IMDS_V6 = [0xfd00, 0x0ec2, 0, 0, 0, 0, 0, 0x0254];
 
-async function classifyIpv4(ip: string): AddressClass {
+async function classifyIpv4(ip: string): Promise<AddressClass> {
   const octets = ip.split('.').map(Number);
   const [a, b] = octets;
   if (METADATA_ADDRESSES.has(ip)) return 'metadata';
@@ -73,7 +73,7 @@ async function classifyIpv4(ip: string): AddressClass {
  * compression, an embedded dotted-IPv4 tail (::ffff:169.254.169.254), and
  * zone ids. Returns null for anything that isn't a well-formed address.
  */
-async function expandIpv6(ip: string): number[] | null {
+async function expandIpv6(ip: string): Promise<number[] | null> {
   let s = ip.toLowerCase();
   const zone = s.indexOf('%');
   if (zone !== -1) s = s.slice(0, zone);
@@ -96,7 +96,7 @@ const halves = s.split('::');
   if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
   return groups.map((g) => parseInt(g, 16));
 }
-async function classifyIpv6(ip: string): AddressClass {
+async function classifyIpv6(ip: string): Promise<AddressClass> {
   const hextets = expandIpv6(ip);
   // net.isIP already vetted the input, so this branch is unreachable in
   // practice — but an unparseable address must not classify as public.
@@ -128,7 +128,7 @@ async function classifyIpv6(ip: string): AddressClass {
   if ((h0 & 0xfe00) === 0xfc00) return 'private'; // fc00::/7 (ULA)
   return 'public';
 }
-export async function classifyIp(ip: string): AddressClass {
+export async function classifyIp(ip: string): Promise<AddressClass> {
   const version = net.isIP(ip);
   if (version === 4) return classifyIpv4(ip);
   if (version === 6) return classifyIpv6(ip);
@@ -145,7 +145,7 @@ export async function classifyIp(ip: string): AddressClass {
  * bracketed (`[::1]`), and the FQDN form carries a trailing dot (`localhost.`
  * — a real, resolvable spelling that must not slip past as a public name).
  */
-export async function isLoopbackOrPrivateHostname(hostname: string): boolean {
+export async function isLoopbackOrPrivateHostname(hostname: string): Promise<boolean> {
   const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   if (net.isIP(host)) {
@@ -167,7 +167,7 @@ export async function isLoopbackOrPrivateHostname(hostname: string): boolean {
  * (LAN mDNS names included) is pragmatically treated as NON-local — the worst
  * case there is the pre-existing conservative bench, never a wrong exemption.
  */
-export async function isLoopbackOrPrivateUrl(rawUrl: string | null | undefined): boolean {
+export async function isLoopbackOrPrivateUrl(rawUrl: string | null | undefined): Promise<boolean> {
   if (!rawUrl) return false;
   let url: URL;
   try {
@@ -198,7 +198,7 @@ async function defaultResolve(hostname: string): Promise<string[]> {
   const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
   return records.map(r => r.address);
 }
-async function blockPrivateEnabled(): boolean {
+async function blockPrivateEnabled(): Promise<boolean> {
   return /^(1|true|yes)$/i.test(process.env.FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS ?? '');
 }
 

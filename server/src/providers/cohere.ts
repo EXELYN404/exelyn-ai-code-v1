@@ -20,7 +20,7 @@ const API_BASE = 'https://api.cohere.ai/compatibility/v1';
 // OpenAI-compatible. (Multi-fork-validated: SeanPedersen, andersmmg, chirag127.)
 const COHERE_UNSUPPORTED_SCHEMA_KEYS = new Set(['additionalProperties', '$schema']);
 
-async function sanitizeCohereTools(tools?: ChatToolDefinition[]): ChatToolDefinition[] | undefined {
+async function sanitizeCohereTools(tools?: ChatToolDefinition[]): Promise<ChatToolDefinition[] | undefined> {
   if (!tools || tools.length === 0) return tools;
   return tools.map((t) =>
     t.function?.parameters

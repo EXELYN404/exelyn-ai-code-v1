@@ -26,7 +26,7 @@ const DEFAULT_MIN_SPACING_MS = 1000;
  *  fleets on providers that dislike frequent key checks
  *  want a slower pass; a fresh install being shaken out wants a faster one.
  *  Read once at module load — the scheduler re-arms from the same constant. */
-async function getCheckIntervalMs(): number {
+async function getCheckIntervalMs(): Promise<number> {
   const n = positiveIntEnv(process.env.HEALTH_CHECK_INTERVAL_MS, DEFAULT_CHECK_INTERVAL_MS);
   return n < MIN_CHECK_INTERVAL_MS ? DEFAULT_CHECK_INTERVAL_MS : n;
 }
@@ -62,17 +62,17 @@ export const HEALTH_PASS_TIME_BUDGET_MS = CHECK_INTERVAL_MS / 2;
 
 /** Parallel key probes per health pass. Tunable because the right number depends
  *  on how many keys share one provider; 0 or a bad value falls back to the default. */
-async function getHealthCheckConcurrency(): number {
+async function getHealthCheckConcurrency(): Promise<number> {
   return positiveIntEnv(process.env.HEALTH_CHECK_CONCURRENCY, DEFAULT_HEALTH_CHECK_CONCURRENCY);
 }
 
 /** Minimum gap between two probes aimed at the SAME provider (per platform +
  *  base_url). Tunable for operators who know their provider tolerates more or
  *  want to be gentler still; 0 or a bad value falls back to the default. */
-async function getMinSpacingMs(): number {
+async function getMinSpacingMs(): Promise<number> {
   return positiveIntEnv(process.env.HEALTH_CHECK_MIN_SPACING_MS, DEFAULT_MIN_SPACING_MS);
 }
-async function positiveIntEnv(raw: string | undefined, fallback: number): number {
+async function positiveIntEnv(raw: string | undefined, fallback: number): Promise<number> {
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
     if (Number.isInteger(n) && n > 0) return n;
@@ -105,20 +105,20 @@ const failureCount = new Map<number, number>();
 export const SUGGESTED_TRANSPORT_PARK_AFTER = 6;
 
 /** Streak length that parks a key, or 0 when parking is off (the default). */
-export async function getTransportParkAfter(): number {
+export async function getTransportParkAfter(): Promise<number> {
   return positiveIntEnv(process.env.HEALTH_TRANSPORT_PARK_AFTER, 0);
 }
 const transportFailures = new Map<number, number>();
 
 /** Test seam: drop transport-parking state. */
-export async function clearTransportFailureState(): void {
+export async function clearTransportFailureState(): Promise<void> {
   transportFailures.clear();
 }
 
 /** Increment and apply the park rule. A 429 never reaches here — the caller
  *  treats it as proof the provider is reachable. Returns true when this call
  *  parked the key (status written to 'error'). */
-async function recordTransportFailure(keyId: number, platform: string | undefined): boolean {
+async function recordTransportFailure(keyId: number, platform: string | undefined): Promise<boolean> {
   const parkAfter = getTransportParkAfter();
   if (parkAfter === 0) return false;
   const count = (transportFailures.get(keyId) ?? 0) + 1;
@@ -158,21 +158,21 @@ const DEFAULT_VALIDATION_RATE_LIMIT_SKIP_MS = 60 * 60 * 1000;
 
 /** How long a 429ed key stays out of the scheduled pass. Tunable like the
  *  other pacing knobs; 0 or a bad value falls back to the default. */
-async function getValidationRateLimitSkipMs(): number {
+async function getValidationRateLimitSkipMs(): Promise<number> {
   return positiveIntEnv(process.env.HEALTH_CHECK_RATE_LIMIT_SKIP_MS, DEFAULT_VALIDATION_RATE_LIMIT_SKIP_MS);
 }
 
 /** Record that validating this key was just rate-limited. Exported for tests;
  *  production calls it from checkKeyHealth's 429 path. */
-export async function recordValidationRateLimited(keyId: number, atMs = Date.now()): void {
+export async function recordValidationRateLimited(keyId: number, atMs = Date.now()): Promise<void> {
   validationRateLimitedAt.set(keyId, atMs);
 }
 
 /** Test seam: drop all validation-429 pacing state. */
-export async function clearValidationRateLimitState(): void {
+export async function clearValidationRateLimitState(): Promise<void> {
   validationRateLimitedAt.clear();
 }
-async function recordInvalidFailure(keyId: number, platform?: string): void {
+async function recordInvalidFailure(keyId: number, platform?: string): Promise<void> {
   const count = (failureCount.get(keyId) ?? 0) + 1;
   failureCount.set(keyId, count);
 
@@ -203,7 +203,7 @@ async function recordInvalidFailure(keyId: number, platform?: string): void {
  */
 export const QUOTA_POLL_INTERVAL_MS = 15 * 60 * 1000;
 
-async function quotaPollDue(keyId: number, now = Date.now()): boolean {
+async function quotaPollDue(keyId: number, now = Date.now()): Promise<boolean> {
   const row = getDb().prepare(`
     SELECT created_at AS seenAt FROM provider_quota_observations
      WHERE key_id = ? AND source = 'quota_api'
@@ -240,7 +240,7 @@ export async function pollKeyQuota(
  *  Uses the provider's own hasQuotaProbe getter: OpenAICompatProvider
  *  overrides fetchQuota for every instance, spec or not, so a method-identity
  *  check would claim quota support for specless platforms. */
-export async function supportsQuotaPolling(provider: BaseProvider): boolean {
+export async function supportsQuotaPolling(provider: BaseProvider): Promise<boolean> {
   return provider.hasQuotaProbe;
 }
 
@@ -442,7 +442,7 @@ const lastHealthyStampedAt = new Map<number, number>();
 const LAST_HEALTHY_STAMP_INTERVAL_MS = 60_000;
 
 /** Test seam: drop the stamp throttle so a test can observe consecutive writes. */
-export async function clearLastHealthyStampState(): void {
+export async function clearLastHealthyStampState(): Promise<void> {
   lastHealthyStampedAt.clear();
 }
 
@@ -457,7 +457,7 @@ export async function clearLastHealthyStampState(): void {
  * means a provider confirmed the credential is bad, and only a real validateKey
  * pass clears that.
  */
-export async function markKeyHealthyFromRequest(keyId: number): void {
+export async function markKeyHealthyFromRequest(keyId: number): Promise<void> {
   try {
     // #1493: a served request is the strongest "this key works" evidence there
     // is — stamp last_healthy_at regardless of current status. This is the only
@@ -527,7 +527,7 @@ export interface HealthPassResult {
 
 /** The provider a probe actually lands on: two openai-compat keys pointed at
  *  different base URLs are different hosts and need no spacing between them. */
-async function providerBucket(row: HealthKeyRow): string {
+async function providerBucket(row: HealthKeyRow): Promise<string> {
   return row.base_url ? `${row.platform}|${row.base_url}` : row.platform;
 }
 
@@ -678,13 +678,13 @@ const largestBucket = Math.max(0, ...perBucket.values());
 
 /** Delay until the next scheduled pass: the base interval ±20%, so restarts and
  *  co-deployed gateways don't stay phase-locked on the same providers. */
-export async function nextHealthCheckDelayMs(jitter: () => number = Math.random): number {
+export async function nextHealthCheckDelayMs(jitter: () => number = Math.random): Promise<number> {
   return Math.round(CHECK_INTERVAL_MS * (1 + (jitter() * 2 - 1) * CHECK_INTERVAL_JITTER));
 }
 let cancelHealthCheck: (() => void) | null = null;
 let healthCheckerRunning = false;
 
-export async function startHealthChecker(scheduler: Scheduler): void {
+export async function startHealthChecker(scheduler: Scheduler): Promise<void> {
   if (healthCheckerRunning) return;
   healthCheckerRunning = true;
   console.log(
@@ -705,7 +705,7 @@ export async function startHealthChecker(scheduler: Scheduler): void {
   };
   scheduleNext();
 }
-export async function stopHealthChecker(): void {
+export async function stopHealthChecker(): Promise<void> {
   healthCheckerRunning = false;
   if (cancelHealthCheck) {
     cancelHealthCheck();

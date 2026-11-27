@@ -146,7 +146,7 @@ const proxyUrlSchema = z.string().max(KEY_PROXY_URL_MAX).refine(isValidKeyProxyU
 // to a space, and it is trimmed and bounded like every other operator label
 // (groupLabel is trim().max(80)).
 const LABEL_MAX = 200;
-async function sanitizeLabel(label: string): string {
+async function sanitizeLabel(label: string): Promise<string> {
   // eslint-disable-next-line no-control-regex -- collapsing control chars is the point.
   return label.replace(/[\r\n\t\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, LABEL_MAX);
 }
@@ -199,7 +199,7 @@ const importKeySchema = z.object({
   })).max(200).optional(),
 });
 
-async function handleUploadError(err: any, res: Response, next: NextFunction): boolean {
+async function handleUploadError(err: any, res: Response, next: NextFunction): Promise<boolean> {
   if (!err) return false;
   if (err.code === 'LIMIT_FILE_SIZE') {
     res.status(413).json({ error: { message: 'File too large. Maximum size is 5MB' } });
@@ -284,7 +284,7 @@ export dialog shows a count before downloading, and computing that count from
  * placeholder — the endpoint IS the thing being backed up, and its base_url
  * restores it. Anything else needs a real secret to be worth a line.
  */
-export async function isExportableKey(row: { platform: string; baseUrl: string | null; key: string }): boolean {
+export async function isExportableKey(row: { platform: string; baseUrl: string | null; key: string }): Promise<boolean> {
   if (row.platform === 'custom') return Boolean(row.baseUrl);
   const v = row.key.trim();
   return v.length > 0 && v !== 'no-key';
@@ -295,7 +295,7 @@ export async function isExportableKey(row: { platform: string; baseUrl: string |
 // have a chat row, so counting `models` alone reported "no models" — and fired
 // the no-catalog notice — for them even on a fully synced Premium install
 // (#1327).
-async function enabledModelCount(platform: string): number {
+async function enabledModelCount(platform: string): Promise<number> {
   const db = getDb();
   const row = db.prepare(`
     SELECT (SELECT COUNT(*) FROM models           WHERE platform = ? AND enabled = 1)
@@ -308,7 +308,7 @@ async function enabledModelCount(platform: string): number {
 // The public API root the custom-provider workaround needs, or null when the
 // platform does not speak the OpenAI-compatible protocol that path speaks
 // (e.g. Speechify's own TTS API), in which case that advice is a dead end.
-async function openAICompatBaseUrl(platform: string): string | null {
+async function openAICompatBaseUrl(platform: string): Promise<string | null> {
   const provider = resolveProvider(platform as Platform);
   if (!(provider instanceof OpenAICompatProvider)) return null;
   return provider.modelsUrl.replace(/\/models\/?$/, '');
@@ -322,7 +322,7 @@ async function openAICompatBaseUrl(platform: string): string | null {
 // "with its base URL" without naming it — even for providers with no such
 // endpoint. The notice now matches the install's actual catalog tier, names
 // the base URL, and only offers the custom-provider route where it works.
-async function noModelsNotice(platform: string): string | undefined {
+async function noModelsNotice(platform: string): Promise<string | undefined> {
   if (enabledModelCount(platform) > 0) return undefined;
   // Search keys have engines, not models (#1174): a key whose engine is off
   // or not in this catalog gets told where engines live instead of the chat
@@ -617,7 +617,7 @@ const isLoopbackRemote = (req: Request): boolean => isLoopbackRequest(req);
 // re-auth for it — but ONLY for a request from this machine. The desktop app can
 // bind 0.0.0.0 through its LAN-access toggle, and a remote viewer on that LAN
 // still has to prove the password before it can lift a key.
-async function skipsReauth(req: Request): boolean {
+async function skipsReauth(req: Request): Promise<boolean> {
   return process.env.FREEAPI_DESKTOP === '1' && isLoopbackRemote(req);
 }
 
@@ -626,7 +626,7 @@ async function skipsReauth(req: Request): boolean {
 // session cannot be used to test passwords until one works (#1885): the third
 // wrong password signs the session out. Returns true when the request may go on;
 // otherwise the response has been sent.
-async function passesReauth(req: Request, res: Response, action: string): boolean {
+async function passesReauth(req: Request, res: Response, action: string): Promise<boolean> {
   if (skipsReauth(req)) return true;
   const user = (req as any).user as SessionUser;
   // #2008: OIDC sessions can step-up re-authenticate with the IdP (prompt=login,
@@ -998,7 +998,7 @@ interface CustomEndpointRef {
  * of the custom-endpoint machinery addresses an endpoint. Throws a
  * `{ status, message }` for a reference that names nothing usable.
  */
-async function resolveEndpointRef(ref: { keyId?: number; baseUrl?: string }): CustomEndpointRef {
+async function resolveEndpointRef(ref: { keyId?: number; baseUrl?: string }): Promise<CustomEndpointRef> {
   const db = getDb();
   const requestedBaseUrl = ref.baseUrl === undefined ? undefined : normalizeBaseUrl(ref.baseUrl);
 
@@ -1231,7 +1231,7 @@ interface BuiltinKeyRow {
   proxy_iv?: string | null;
   proxy_auth_tag?: string | null;
 }
-async function builtinKeyRow(keyId: number): BuiltinKeyRow | undefined {
+async function builtinKeyRow(keyId: number): Promise<BuiltinKeyRow | undefined> {
   const row = getDb().prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
       FROM api_keys WHERE id = ?

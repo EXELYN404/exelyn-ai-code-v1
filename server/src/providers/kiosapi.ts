@@ -16,12 +16,12 @@ const FREE_ROUTES: Readonly<Record<string, string>> = {
   'aisingapore/sea-lion-27b': '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
 };
 const upstreamError = (message: string) => Object.assign(new Error(`KiosAPI ${message}`), { status: 502 });
-async function requireFree(model: string): void {
+async function requireFree(model: string): Promise<void> {
   if (!Object.hasOwn(FREE_ROUTES, model)) {
     throw providerRequestError('KiosAPI requires a verified free model route', 'model');
   }
 }
-async function checkIdentity(requested: string, returned: unknown): void {
+async function checkIdentity(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested && returned !== FREE_ROUTES[requested]) {
     throw upstreamError('returned a different or missing model identity');
   }

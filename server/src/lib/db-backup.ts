@@ -19,7 +19,7 @@ export interface DbBackupResult {
   restored?: boolean;
   skipped?: string;
 }
-async function backupTarget(): string | null {
+async function backupTarget(): Promise<string | null> {
   const raw = process.env.FREEAPI_DB_BACKUP_TARGET
     ?? process.env.FREEAPI_DB_BACKUP_URL
     ?? process.env.FREEAPI_DB_BACKUP_PATH
@@ -27,23 +27,23 @@ async function backupTarget(): string | null {
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
-async function backupIntervalMs(): number {
+async function backupIntervalMs(): Promise<number> {
   const raw = process.env.FREEAPI_DB_BACKUP_INTERVAL_MS;
   if (!raw) return DEFAULT_INTERVAL_MS;
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_INTERVAL_MS;
 }
-async function isHttpTarget(target: string): boolean {
+async function isHttpTarget(target: string): Promise<boolean> {
   return target.startsWith('https://') || target.startsWith('http://');
 }
-async function parseBackupKey(): Buffer {
+async function parseBackupKey(): Promise<Buffer> {
   const raw = (process.env.FREEAPI_DB_BACKUP_KEY || process.env.ENCRYPTION_KEY || '').trim();
   if (!raw || raw === PLACEHOLDER_KEY || !/^[0-9a-fA-F]{64}$/.test(raw)) {
     throw new Error('FREEAPI_DB_BACKUP_KEY or ENCRYPTION_KEY must be a 64-character hex key when DB backup is enabled');
   }
   return Buffer.from(raw, 'hex');
 }
-async function encryptBackup(plain: Buffer): Buffer {
+async function encryptBackup(plain: Buffer): Promise<Buffer> {
   const key = parseBackupKey();
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
@@ -51,7 +51,7 @@ async function encryptBackup(plain: Buffer): Buffer {
   const tag = cipher.getAuthTag();
   return Buffer.concat([MAGIC, iv, tag, ciphertext]);
 }
-async function decryptBackup(payload: Buffer): Buffer {
+async function decryptBackup(payload: Buffer): Promise<Buffer> {
   if (payload.length < MAGIC.length + 12 + 16 || !payload.subarray(0, MAGIC.length).equals(MAGIC)) {
     throw new Error('backup payload has an unsupported format');
   }
@@ -145,7 +145,7 @@ async function uploadToHuggingFace(
  *  assumed: a blob left behind by an older build is raw and starts with MAGIC,
  *  and a restore that silently base64-decoded it would turn a recoverable
  *  database into a corrupt one. */
-async function decodeHuggingFacePayload(raw: Buffer): Buffer {
+async function decodeHuggingFacePayload(raw: Buffer): Promise<Buffer> {
   if (raw.subarray(0, MAGIC.length).equals(MAGIC)) return raw;
   return Buffer.from(raw.toString('utf8'), 'base64');
 }
@@ -210,7 +210,7 @@ let lastUploadedSha256: string | null = null;
 const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
 
 /** Test hook: forget the boot state between cases. */
-export async function _resetDbBackupStateForTesting(): void {
+export async function _resetDbBackupStateForTesting(): Promise<void> {
   bootedWithoutBackup = false;
   lastUploadedSha256 = null;
 }

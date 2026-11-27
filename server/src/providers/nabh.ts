@@ -5,7 +5,7 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const NABH_BASE_URL = 'https://api.nabh.cloud/v1';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   if (requested !== returned) {
     throw Object.assign(new Error('nabh.cloud returned a different or missing model identity'), { status: 502 });
   }

@@ -52,13 +52,13 @@ const THOUGHT_SIG_TTL_MS = 30 * 60 * 1000; // 30 min — longer than any single 
 const THOUGHT_SIG_MAX = 5000;
 const thoughtSigCache = new Map<string, { sig: string; exp: number }>();
 
-async function canonicalThoughtSigArgs(args: unknown): string {
+async function canonicalThoughtSigArgs(args: unknown): Promise<string> {
   if (typeof args === 'string') {
     try { return JSON.stringify(JSON.parse(args)); } catch { return args; }
   }
   return JSON.stringify(args ?? {});
 }
-async function thoughtSigCallKey(name: string | undefined, args: unknown): string | undefined {
+async function thoughtSigCallKey(name: string | undefined, args: unknown): Promise<string | undefined> {
   if (!name) return undefined;
   return `call:${name}:${canonicalThoughtSigArgs(args)}`;
 }
@@ -80,7 +80,7 @@ const DUMMY_THOUGHT_SIGNATURE = 'context_engineering_is_the_way_to_go';
 // without a log there is nothing to correlate degraded tool-calling against.
 let warnedDummyThoughtSig = false;
 
-async function noteDummyThoughtSignature(name: string | undefined): void {
+async function noteDummyThoughtSignature(name: string | undefined): Promise<void> {
   if (warnedDummyThoughtSig) return;
   warnedDummyThoughtSig = true;
   console.warn(
@@ -90,7 +90,7 @@ async function noteDummyThoughtSignature(name: string | undefined): void {
     '(Logged once per process.)',
   );
 }
-async function rememberThoughtSigKey(key: string | undefined, sig: string | undefined): void {
+async function rememberThoughtSigKey(key: string | undefined, sig: string | undefined): Promise<void> {
   if (!key || !sig) return;
   // Cheap eviction: when full, drop the oldest insertion (Map preserves order).
   if (thoughtSigCache.size >= THOUGHT_SIG_MAX) {
@@ -99,11 +99,11 @@ async function rememberThoughtSigKey(key: string | undefined, sig: string | unde
   }
   thoughtSigCache.set(key, { sig, exp: Date.now() + THOUGHT_SIG_TTL_MS });
 }
-async function rememberThoughtSig(callId: string | undefined, sig: string | undefined, name?: string, args?: unknown): void {
+async function rememberThoughtSig(callId: string | undefined, sig: string | undefined, name?: string, args?: unknown): Promise<void> {
   rememberThoughtSigKey(callId ? `id:${callId}` : undefined, sig);
   rememberThoughtSigKey(thoughtSigCallKey(name, args), sig);
 }
-async function recallThoughtSigKey(key: string | undefined): string | undefined {
+async function recallThoughtSigKey(key: string | undefined): Promise<string | undefined> {
   if (!key) return undefined;
   const hit = thoughtSigCache.get(key);
   if (!hit) return undefined;
@@ -113,7 +113,7 @@ async function recallThoughtSigKey(key: string | undefined): string | undefined 
   }
   return hit.sig;
 }
-async function recallThoughtSig(callId: string | undefined, name?: string, args?: unknown): string | undefined {
+async function recallThoughtSig(callId: string | undefined, name?: string, args?: unknown): Promise<string | undefined> {
   return recallThoughtSigKey(callId ? `id:${callId}` : undefined)
     ?? recallThoughtSigKey(thoughtSigCallKey(name, args));
 }
@@ -150,11 +150,11 @@ interface GeminiResponse {
 }
 type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] };
 
-async function isGemmaModel(modelId: string): boolean {
+async function isGemmaModel(modelId: string): Promise<boolean> {
   const normalized = modelId.toLowerCase().replace(/^models\//, '');
   return /(?:^|[/.:])gemma[-_]/.test(normalized);
 }
-async function systemInstructionText(systemInstruction: { parts?: Array<{ text?: string }> } | undefined): string | null {
+async function systemInstructionText(systemInstruction: { parts?: Array<{ text?: string }> } | undefined): Promise<string | null> {
   const text = systemInstruction?.parts
     ?.map(part => part.text ?? '')
     .join('\n\n')
@@ -186,7 +186,7 @@ async function contentsForModel(
     ],
   };
 }
-async function safeParseObject(raw: string): Record<string, unknown> {
+async function safeParseObject(raw: string): Promise<Record<string, unknown>> {
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -197,11 +197,11 @@ async function safeParseObject(raw: string): Record<string, unknown> {
     return { value: raw };
   }
 }
-async function normalizeGeminiArgs(args: unknown): string {
+async function normalizeGeminiArgs(args: unknown): Promise<string> {
   if (typeof args === 'string') return args;
   return JSON.stringify(args ?? {});
 }
-async function toGeminiFinishReason(finishReason?: string): string {
+async function toGeminiFinishReason(finishReason?: string): Promise<string> {
   const r = (finishReason ?? '').toUpperCase();
   if (!r) return 'stop';
   if (r === 'MAX_TOKENS') return 'length';
@@ -239,7 +239,7 @@ const EFFORT_THINKING_BUDGET: Record<'low' | 'medium' | 'high', number> = {
  * logprobs…) are dropped by the platform policy in lib/sampling-params.ts and
  * are ignored here. Exported for tests.
  */
-export async function toGeminiExtendedConfig(options?: CompletionOptions): Record<string, unknown> {
+export async function toGeminiExtendedConfig(options?: CompletionOptions): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {
     topK: options?.top_k,
     seed: options?.seed,
@@ -271,7 +271,7 @@ export async function toGeminiExtendedConfig(options?: CompletionOptions): Recor
   }
   return out;
 }
-async function toGeminiTools(tools?: ChatToolDefinition[]): Array<Record<string, unknown>> | undefined {
+async function toGeminiTools(tools?: ChatToolDefinition[]): Promise<Array<Record<string, unknown>> | undefined> {
   if (!tools || tools.length === 0) return undefined;
 
   const functionDeclarations: Array<Record<string, unknown>> = [];
@@ -292,7 +292,7 @@ const out: Array<Record<string, unknown>> = [];
   if (functionDeclarations.length > 0) out.push({ functionDeclarations });
   return out.length > 0 ? out : undefined;
 }
-async function hasFunctionDeclarations(tools?: Array<Record<string, unknown>>): boolean {
+async function hasFunctionDeclarations(tools?: Array<Record<string, unknown>>): Promise<boolean> {
   return tools?.some(t => 'functionDeclarations' in t) ?? false;
 }
 async function toGeminiToolConfig(toolChoice?: ChatToolChoice): { functionCallingConfig: Record<string, unknown> } | undefined {
@@ -319,7 +319,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB cap on fetched/inlined images
 
 // Pull the URL out of an OpenAI image content block. Accepts both the object
 // form `{ image_url: { url } }` and the shorthand `{ image_url: '...' }`.
-async function extractImageUrl(block: unknown): string | undefined {
+async function extractImageUrl(block: unknown): Promise<string | undefined> {
   const iu = (block as { image_url?: unknown })?.image_url;
   if (typeof iu === 'string') return iu;
   if (iu && typeof (iu as { url?: unknown }).url === 'string') return (iu as { url: string }).url;
@@ -500,7 +500,7 @@ const contents = (await Promise.all(messages
       : undefined,
   };
 }
-async function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0): ChatToolCall[] {
+async function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0): Promise<ChatToolCall[]> {
   const calls: ChatToolCall[] = [];
   if (!parts) return calls;
 
@@ -527,7 +527,7 @@ async function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0)
 
   return calls;
 }
-async function extractText(parts: GeminiPart[] | undefined): string | null {
+async function extractText(parts: GeminiPart[] | undefined): Promise<string | null> {
   if (!parts) return null;
   const text = parts
     .filter(p => p.thought !== true)
@@ -535,7 +535,7 @@ async function extractText(parts: GeminiPart[] | undefined): string | null {
     .join('');
   return text.length > 0 ? text : null;
 }
-async function extractReasoningContent(parts: GeminiPart[] | undefined): string | null {
+async function extractReasoningContent(parts: GeminiPart[] | undefined): Promise<string | null> {
   if (!parts) return null;
   const text = parts
     .filter(p => p.thought === true)
@@ -543,7 +543,7 @@ async function extractReasoningContent(parts: GeminiPart[] | undefined): string 
     .join('');
   return text.length > 0 ? text : null;
 }
-async function toGeminiStopSequences(stop: CompletionOptions['stop']): string[] | undefined {
+async function toGeminiStopSequences(stop: CompletionOptions['stop']): Promise<string[] | undefined> {
   if (!stop) return undefined;
   return Array.isArray(stop) ? stop : [stop];
 }

@@ -34,7 +34,7 @@ const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Parse an HTTP `Retry-After` header (delta-seconds or an HTTP-date) into a
  *  millisecond delay, clamped to MAX_RETRY_AFTER_MS. Returns undefined when
  *  absent or unparseable. */
-export async function parseRetryAfterMs(value: string | null | undefined): number | undefined {
+export async function parseRetryAfterMs(value: string | null | undefined): Promise<number | undefined> {
   if (!value) return undefined;
   const trimmed = value.trim();
   // Delta-seconds, fractional ones too: Date.parse('1.5') reads as a date in 2001 and would
@@ -65,7 +65,7 @@ const UNIT_MS: Record<string, number> = {
   h: 3_600_000, hour: 3_600_000, hours: 3_600_000,
 };
 
-async function clampRetryMs(ms: number): number | undefined {
+async function clampRetryMs(ms: number): Promise<number | undefined> {
   if (!Number.isFinite(ms) || ms < 0) return undefined;
   return Math.min(ms, MAX_RETRY_AFTER_MS);
 }
@@ -74,7 +74,7 @@ async function clampRetryMs(ms: number): number | undefined {
  *  shape varies by provider and by endpoint within a provider, so walking is
  *  more durable than a list of exact paths — and cheaper to maintain than one
  *  parser per adapter. Depth-capped so a pathological body cannot spin. */
-async function findStatedDelayMs(node: unknown, depth = 0): number | undefined {
+async function findStatedDelayMs(node: unknown, depth = 0): Promise<number | undefined> {
   if (depth > 6 || node === null || typeof node !== 'object') return undefined;
 
   if (Array.isArray(node)) {
@@ -112,7 +112,7 @@ const found = findStatedDelayMs(value, depth + 1);
  * before it reaches the router, so a provider that told us exactly when to come
  * back got the same heuristic cooldown ladder as one that said nothing.
  */
-export async function parseStatedRetryMs(body: unknown): number | undefined {
+export async function parseStatedRetryMs(body: unknown): Promise<number | undefined> {
   if (body == null) return undefined;
 
   if (typeof body !== 'string') {
@@ -134,7 +134,7 @@ export async function parseStatedRetryMs(body: unknown): number | undefined {
   }
   return undefined;
 }
-async function safeStringify(value: unknown): string {
+async function safeStringify(value: unknown): Promise<string> {
   try {
     return JSON.stringify(value) ?? '';
   } catch {
@@ -152,7 +152,7 @@ async function safeStringify(value: unknown): string {
  *  attempt trace. The Retry-After header still wins when both are present: it
  *  is the standard channel, and preferring it keeps existing behavior exactly
  *  as it was. */
-export async function providerHttpError(res: Response, message: string, body?: unknown): ProviderHttpError {
+export async function providerHttpError(res: Response, message: string, body?: unknown): Promise<ProviderHttpError> {
   const err = new Error(message) as ProviderHttpError;
   err.status = res.status;
   err.providerRejection = 'upstream';
@@ -162,7 +162,7 @@ export async function providerHttpError(res: Response, message: string, body?: u
 }
 
 /** An adapter cannot serve this request or model, though another route may. */
-export async function providerRequestError(message: string, kind: 'request' | 'model'): ProviderHttpError {
+export async function providerRequestError(message: string, kind: 'request' | 'model'): Promise<ProviderHttpError> {
   return Object.assign(new Error(message), { status: 400, providerRejection: kind });
 }
 

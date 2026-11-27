@@ -3,7 +3,7 @@ import type { CompletionOptions } from './base.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   // Explicit auto routing may choose a model; a named model may not silently
   // substitute another one. Live Sep 10 probes returned MiniMax M2.5 for
   // eleven unrelated free IDs. Keep those routes out of the catalog and fail

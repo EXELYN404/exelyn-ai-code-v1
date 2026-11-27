@@ -4,7 +4,7 @@ import { OpenAICompatProvider } from './openai-compat.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const SILVR_BASE_URL = 'https://api.silvrai.net/v1';
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw Object.assign(new Error('SilvR returned a different or missing model identity'), { status: 502 });
 }
 

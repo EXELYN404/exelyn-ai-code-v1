@@ -67,7 +67,7 @@ const PROBE_MAX_TOKENS = 64;
 
 /** Per-pass probe budget. Tunable; 0 or a bad value falls back to the default
  *  (mirrors HEALTH_CHECK_CONCURRENCY / COOLDOWN_PROBE_MAX_PER_PASS). */
-async function getMaxProbesPerPass(): number {
+async function getMaxProbesPerPass(): Promise<number> {
   const raw = process.env.MODEL_PROBE_MAX_PER_PASS;
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -103,7 +103,7 @@ export interface ProbePassResult {
 interface ProbeCandidateRow extends ProbeCandidate {
   lastProbedAt: string | null;
 }
-export async function selectProbeCandidates(db: Db, limit: number, now = Date.now()): ProbeCandidateRow[] {
+export async function selectProbeCandidates(db: Db, limit: number, now = Date.now()): Promise<ProbeCandidateRow[]> {
   const rows = db.prepare(`
     SELECT m.id AS modelDbId, m.platform, m.model_id AS modelId, m.endpoint_scope AS endpointScope,
            k.id AS keyId, COALESCE(p.last_probed_at, '') AS lastProbedAt
@@ -191,7 +191,7 @@ export async function probeModel(candidate: ProbeCandidate, deps: ModelProbeRequ
 
 // ── Recording ────────────────────────────────────────────────────────────────
 
-export async function recordProbeResult(db: Db, candidate: ProbeCandidate, outcome: ProbeOutcome, probedAt = new Date()): void {
+export async function recordProbeResult(db: Db, candidate: ProbeCandidate, outcome: ProbeOutcome, probedAt = new Date()): Promise<void> {
   if (outcome.status === 'error') {
     // Inconclusive: do not overwrite the last real verdict, but keep the
     // diagnostic and refresh the timestamp so pacing/backoff can see it.
@@ -236,7 +236,7 @@ interface CandidateProbeState {
 // backoff is fine because first-sighting staggering re-spaces probes anyway).
 const probeState = new Map<string, CandidateProbeState>();
 
-async function stateKey(candidate: ProbeCandidate): string {
+async function stateKey(candidate: ProbeCandidate): Promise<string> {
   return `${candidate.platform}:${candidate.modelId}:${candidate.endpointScope}:${candidate.keyId}`;
 }
 export interface ProbePassOptions extends ModelProbeRequestDeps {
@@ -312,7 +312,7 @@ async function runGuardedPass(): Promise<ProbePassResult> {
 }
 let cancelProbeJob: (() => void) | null = null;
 
-export async function startModelProbe(scheduler: Scheduler): void {
+export async function startModelProbe(scheduler: Scheduler): Promise<void> {
   if (cancelProbeJob) return;
   if (process.env.MODEL_PROBE_ENABLED !== '1') return;
   console.log(`[ModelProbe] starting proactive model probes (every ${MODEL_PROBE_INTERVAL_MS / 60_000}m, max ${getMaxProbesPerPass()}/pass)`);
@@ -324,7 +324,7 @@ export async function startModelProbe(scheduler: Scheduler): void {
     { name: 'model-probe' },
   );
 }
-export async function stopModelProbe(): void {
+export async function stopModelProbe(): Promise<void> {
   if (cancelProbeJob) {
     cancelProbeJob();
     cancelProbeJob = null;
@@ -332,6 +332,6 @@ export async function stopModelProbe(): void {
 }
 
 /** Test seam: drop all probe pacing state. */
-export async function resetModelProbeState(): void {
+export async function resetModelProbeState(): Promise<void> {
   probeState.clear();
 }

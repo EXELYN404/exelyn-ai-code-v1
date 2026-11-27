@@ -54,7 +54,7 @@ export const anthropicRouter = Router();
 
 const AUTO_MODEL_ID = 'auto';
 
-async function isAutoModel(modelId: string | undefined): boolean {
+async function isAutoModel(modelId: string | undefined): Promise<boolean> {
   if (!modelId) return true;
   const lower = modelId.toLowerCase();
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
@@ -130,7 +130,7 @@ type AnthropicRequest = z.infer<typeof messagesSchema>;
 // bands (minimum budget 1024; multi-10k budgets for hard problems).
 export async function effortFromAnthropicThinking(
   thinking: { type?: string; budget_tokens?: number } | null | undefined,
-): ReasoningEffort | undefined {
+): Promise<ReasoningEffort | undefined> {
   if (!thinking) return undefined;
   const type = thinking.type?.trim().toLowerCase();
   if (type === 'disabled' || type === 'off' || type === 'none') return 'none';
@@ -184,7 +184,7 @@ export interface AnthropicCompatMetadata {
 export async function extractAnthropicCompat(
   body: Record<string, unknown>,
   headers: Record<string, string | string[] | undefined>,
-): AnthropicCompatMetadata {
+): Promise<AnthropicCompatMetadata> {
   const out: AnthropicCompatMetadata = {};
   if (body.safeguards !== undefined) out.safeguards = body.safeguards;
   const beta = headers['anthropic-beta'];
@@ -199,7 +199,7 @@ export async function extractAnthropicCompat(
 export const AUTO_MODE_SAFEGUARD_TYPE = 'dangerous_tool_use';
 
 /** True when the request asks the server to run auto mode's tool-call review. */
-export async function requestsAutoModeReview(compat: AnthropicCompatMetadata | undefined): boolean {
+export async function requestsAutoModeReview(compat: AnthropicCompatMetadata | undefined): Promise<boolean> {
   const safeguards = compat?.safeguards;
   return Array.isArray(safeguards) && safeguards.some(
     (entry) => typeof entry === 'object' && entry !== null
@@ -223,7 +223,7 @@ export async function requestsAutoModeReview(compat: AnthropicCompatMetadata | u
 export async function safeguardResultsFor(
   compat: AnthropicCompatMetadata | undefined,
   upstream: unknown,
-): unknown {
+): Promise<unknown> {
   if (upstream !== undefined) return upstream;
   if (!requestsAutoModeReview(compat)) return undefined;
   return [{ type: AUTO_MODE_SAFEGUARD_TYPE, status: { type: 'unsupported' } }];
@@ -231,7 +231,7 @@ export async function safeguardResultsFor(
 async function withSafeguardResults(value: unknown): { safeguard_results?: unknown } {
   return value === undefined ? {} : { safeguard_results: value };
 }
-async function sendError(res: Response, status: number, errorType: string, message: string): void {
+async function sendError(res: Response, status: number, errorType: string, message: string): Promise<void> {
   res.status(status).json({ type: 'error', error: { type: errorType, message } });
 }
 
@@ -241,7 +241,7 @@ async function sendError(res: Response, status: number, errorType: string, messa
 // surface stays wire-correct: auth/upstream failures → 'api_error', pool
 // unavailability → 'overloaded_error', context exhaustion → Anthropic's 413
 // 'request_too_large', model-gone → 'not_found_error'.
-async function anthropicErrorType(body: ExhaustionBody): string {
+async function anthropicErrorType(body: ExhaustionBody): Promise<string> {
   if (body.kind === 'auth' || body.kind === 'upstream') return 'api_error';
   if (body.kind === 'unavailable') return 'overloaded_error';
   if (body.kind === 'context_too_large') return 'request_too_large';
@@ -253,7 +253,7 @@ async function anthropicErrorType(body: ExhaustionBody): string {
 // machine-readable extras (`code`, `retryAtMs`) alongside Anthropic's standard
 // type/message and stamping the matching Retry-After header. Extra keys on the
 // error object are ignored by Anthropic SDKs, so this stays wire-compatible.
-async function sendExhaustion(res: Response, body: ExhaustionBody): void {
+async function sendExhaustion(res: Response, body: ExhaustionBody): Promise<void> {
   setExhaustionHeaders(res, body);
   res.status(body.status).json({
     type: 'error',
@@ -265,7 +265,7 @@ async function sendExhaustion(res: Response, body: ExhaustionBody): void {
     },
   });
 }
-async function newMessageId(): string {
+async function newMessageId(): Promise<string> {
   return `msg_${crypto.randomBytes(12).toString('hex')}`;
 }
 
@@ -274,7 +274,7 @@ async function newMessageId(): string {
 // before; a client-profile key (sk-cp-*) authenticates inference only and
 // carries its server-enforced system prompt. A disabled/unknown profile fails
 // like a bad key so a revoked client learns nothing extra.
-async function authenticate(req: Request, res: Response): ResolvedAuth | null {
+async function authenticate(req: Request, res: Response): Promise<ResolvedAuth | null> {
   const token = extractApiToken(req);
   const auth = await resolveAuth(token);
   if (!auth) {
@@ -285,7 +285,7 @@ async function authenticate(req: Request, res: Response): ResolvedAuth | null {
 }
 
 // ── Request translation: Anthropic → internal (OpenAI-shaped) ───────────────
-async function flattenSystem(system: AnthropicRequest['system']): string {
+async function flattenSystem(system: AnthropicRequest['system']): Promise<string> {
   if (!system) return '';
   if (typeof system === 'string') return system;
   return system
@@ -296,7 +296,7 @@ async function flattenSystem(system: AnthropicRequest['system']): string {
 
 // An Anthropic tool_result's content is a string or an array of blocks; flatten
 // to text for the internal `tool` message (we don't forward tool images).
-async function flattenToolResult(content: unknown): string {
+async function flattenToolResult(content: unknown): Promise<string> {
   if (content == null) return '';
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return JSON.stringify(content);
@@ -312,7 +312,7 @@ async function flattenToolResult(content: unknown): string {
 
 // Anthropic image block → OpenAI `image_url` block, so vision models keep
 // working through the same routing path the OpenAI route uses.
-async function imageBlockToUrl(block: any): string | null {
+async function imageBlockToUrl(block: any): Promise<string | null> {
   const src = block?.source;
   if (!src || typeof src !== 'object') return null;
   if (src.type === 'base64' && src.media_type && src.data) {
@@ -321,7 +321,7 @@ async function imageBlockToUrl(block: any): string | null {
   if (src.type === 'url' && typeof src.url === 'string') return src.url;
   return null;
 }
-async function convertToolChoice(choice: AnthropicRequest['tool_choice']): ChatToolChoice | undefined {
+async function convertToolChoice(choice: AnthropicRequest['tool_choice']): Promise<ChatToolChoice | undefined> {
   if (!choice) return undefined;
   switch (choice.type) {
     case 'auto': return 'auto';
@@ -341,7 +341,7 @@ interface ConvertedRequest {
    *  the caller must be told, not served — see the rejection below. */
   documentRejections: string[];
 }
-async function convertRequest(input: AnthropicRequest): ConvertedRequest {
+async function convertRequest(input: AnthropicRequest): Promise<ConvertedRequest> {
   const messages: ChatMessage[] = [];
   const documentRejections: string[] = [];
   let hasImage = false;
@@ -458,16 +458,16 @@ const tools: ChatToolDefinition[] | undefined = input.tools?.map(t => ({
 const MODEL_CREATED_AT = '2026-01-01T00:00:00Z';
 
 // ── Response translation: internal → Anthropic ──────────────────────────────
-async function mapStopReason(finishReason: string | null | undefined, hadToolCalls: boolean): AnthropicStopReason {
+async function mapStopReason(finishReason: string | null | undefined, hadToolCalls: boolean): Promise<AnthropicStopReason> {
   if (hadToolCalls || finishReason === 'tool_calls') return 'tool_use';
   if (finishReason === 'length') return 'max_tokens';
   if (finishReason === 'stop' || finishReason === 'content_filter' || finishReason == null) return 'end_turn';
   return 'end_turn';
 }
-async function parseToolInput(raw: string): unknown {
+async function parseToolInput(raw: string): Promise<unknown> {
   try { return JSON.parse(raw); } catch { return {}; }
 }
-async function toAnthropicContent(message: ChatMessage | undefined): AnthropicResponseBlock[] {
+async function toAnthropicContent(message: ChatMessage | undefined): Promise<AnthropicResponseBlock[]> {
   const blocks: AnthropicResponseBlock[] = [];
   // Reasoning output (native provider reasoning_content, or extracted from an
   // inline <think> block by lib/think-tags.ts) → Anthropic thinking block,
@@ -492,7 +492,7 @@ const text = contentToString(message?.content ?? '');
 }
 
 // ── SSE helpers ─────────────────────────────────────────────────────────────
-async function writeSse(res: Response, event: string, data: unknown): void {
+async function writeSse(res: Response, event: string, data: unknown): Promise<void> {
   res.write(`event: ${event}\n`);
   res.write(`data: ${JSON.stringify(data)}\n\n`);
 }
@@ -504,7 +504,7 @@ async function writeSse(res: Response, event: string, data: unknown): void {
 async function rescuedToToolCalls(
   calls: Array<{ name: string; arguments: string }>,
   schemas: Map<string, unknown>,
-): ChatToolCall[] {
+): Promise<ChatToolCall[]> {
   return calls.map((c, i) => ({
     id: `toolu_${crypto.randomBytes(8).toString('hex')}_rescued_${i + 1}`,
     type: 'function' as const,

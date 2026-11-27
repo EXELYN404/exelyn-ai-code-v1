@@ -55,7 +55,7 @@ export const proxyRouter = Router();
 // `model` entirely.
 const AUTO_MODEL_ID = 'auto';
 
-async function isAutoModel(modelId: string | undefined): boolean {
+async function isAutoModel(modelId: string | undefined): Promise<boolean> {
   if (!modelId) return true;
   const lower = modelId.toLowerCase();
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
@@ -84,7 +84,7 @@ async function requireInferenceAuth(req: Request, res: Response): Promise<Resolv
 // Extract the unified API key from an incoming request. Accepts both the
 // OpenAI Bearer, Anthropic x-api-key, and Gemini x-goog-api-key headers.
 // Query credentials remain scoped to the Gemini router.
-export async function extractApiToken(req: Request): string | undefined {
+export async function extractApiToken(req: Request): Promise<string | undefined> {
   const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, '').trim();
   if (bearer) return bearer;
 
@@ -96,7 +96,7 @@ export async function extractApiToken(req: Request): string | undefined {
   const googleKey = Array.isArray(googleHeader) ? googleHeader[0] : googleHeader;
   return googleKey?.trim() || undefined;
 }
-async function quotaContextForRoute(route: RouteResult, endpoint: string): QuotaObservationContext {
+async function quotaContextForRoute(route: RouteResult, endpoint: string): Promise<QuotaObservationContext> {
   return {
     platform: route.platform as Platform,
     keyId: route.keyId,
@@ -106,13 +106,13 @@ async function quotaContextForRoute(route: RouteResult, endpoint: string): Quota
     origin: 'proxy',
   };
 }
-export async function getRequestGroupId(req: Request): string {
+export async function getRequestGroupId(req: Request): Promise<string> {
   const raw = req.headers['x-request-id'];
   const value = Array.isArray(raw) ? raw[0] : raw;
   const trimmed = value?.trim();
   return trimmed || crypto.randomUUID();
 }
-async function shortRequestId(requestId: string): string {
+async function shortRequestId(requestId: string): Promise<string> {
   return requestId.replace(/-/g, '').slice(0, 6);
 }
 
@@ -125,7 +125,7 @@ async function shortRequestId(requestId: string): string {
  * `unknown`; a non-object entry (corrupt) is passed through untouched rather
  * than spread into indexed characters.
  */
-async function withExecutionId(body: unknown, executionId: string): unknown {
+async function withExecutionId(body: unknown, executionId: string): Promise<unknown> {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   return { ...(body as Record<string, unknown>), execution_id: executionId };
 }
@@ -221,7 +221,7 @@ export async function clearReasoningMemory() {
   reasoningMemory.clear();
   stickySessionMap.clear();
 }
-async function rememberedReasoningFor(sessionKey: string, modelKey: string): string | undefined {
+async function rememberedReasoningFor(sessionKey: string, modelKey: string): Promise<string | undefined> {
   if (!sessionKey) return undefined;
   const entry = reasoningMemory.get(sessionKey);
   if (!entry) return undefined;
@@ -237,7 +237,7 @@ async function rememberedReasoningFor(sessionKey: string, modelKey: string): str
 // it changes anything — the caller's `messages` are what handoff recording,
 // logging, compression and the response cache already saw, and must not move
 // under them. Returns the input untouched when there is nothing to restore.
-async function restoreSessionReasoning(messages: ChatMessage[], reasoning: string, platform: string): ChatMessage[] {
+async function restoreSessionReasoning(messages: ChatMessage[], reasoning: string, platform: string): Promise<ChatMessage[]> {
   // Older assistant turns get "" — DeepSeek requires the field on every
   // assistant message, and an empty string satisfies it (see opencode issue
   // #24104). Only for platforms that actually enforce that; elsewhere just the
@@ -266,7 +266,7 @@ async function restoreSessionReasoning(messages: ChatMessage[], reasoning: strin
  * conversation (#1889). The first user turn is snapshotted as text so an
  * in-place rewrite of its content cannot change the key either.
  */
-export async function sessionIdentityMessages(messages: ChatMessage[]): ChatMessage[] {
+export async function sessionIdentityMessages(messages: ChatMessage[]): Promise<ChatMessage[]> {
   const out = messages.slice();
   const firstUserIndex = out.findIndex(message => message.role === 'user');
   if (firstUserIndex !== -1) {
@@ -275,7 +275,7 @@ export async function sessionIdentityMessages(messages: ChatMessage[]): ChatMess
   }
   return out;
 }
-async function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): string {
+async function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): Promise<string> {
   if (sessionIdHeader) {
     return strategyKey ? `hdr:${sessionIdHeader}::${strategyKey}` : `hdr:${sessionIdHeader}`;
   }
@@ -292,11 +292,11 @@ const firstUser = messages.find(m => m.role === 'user');
 // header or the first user message, which two callers can share, so prefix it
 // with the caller's credential: a client-profile key must never read state that
 // another profile's (or the unified key's) traffic wrote.
-async function callerScopedSessionKey(auth: ResolvedAuth, sessionKey: string): string {
+async function callerScopedSessionKey(auth: ResolvedAuth, sessionKey: string): Promise<string> {
   if (!sessionKey) return '';
   return auth.kind === 'profile' ? `profile:${auth.profileId}:${sessionKey}` : `unified:${sessionKey}`;
 }
-export async function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): number | undefined {
+export async function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): Promise<number | undefined> {
   const hasAssistant = messages.some(m => m.role === 'assistant');
   if (!hasAssistant) return undefined;
 
@@ -417,7 +417,7 @@ const entry = buildCatalogEntries().find(m => m.id === id);
 // The `?available=` / `?execution_status=` filters narrow only the catalog
 // rows — `auto`, `fusion` and the named chains are router entries, not models
 // with keys of their own.
-async function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus'] } = {}): Array<Record<string, unknown>> {
+async function buildCatalogEntries(filters: { onlyAvailable?: boolean; executionStatus?: NormalizedModel['executionStatus'] } = {}): Promise<Array<Record<string, unknown>>> {
   const { models: allListed, autoContextWindow } = buildModelListing();
   const listed = filters.onlyAvailable ? allListed.filter(m => m.available === 1) : allListed;
 
@@ -778,7 +778,7 @@ const toolChoiceSchema = z.union([
 
 const stopSchema = z.union([z.string(), z.array(z.string()).min(1).max(64)]);
 
-export async function providerSafeStop(stop: string | string[] | undefined): string | string[] | undefined {
+export async function providerSafeStop(stop: string | string[] | undefined): Promise<string | string[] | undefined> {
   if (!Array.isArray(stop)) return stop;
   return stop.slice(0, 4);
 }
@@ -829,7 +829,7 @@ export { isRetryableError, isPaymentRequiredError, isModelNotFoundError, isModel
 // `choices`. Indexing `chunk.choices[0]` on those throws "Cannot read
 // properties of undefined (reading '0')", which — once the SSE stream has
 // started — aborts the response mid-flight with no chance to fall back.
-export async function streamChunkText(chunk: any): string {
+export async function streamChunkText(chunk: any): Promise<string> {
   return chunk?.choices?.[0]?.delta?.content ?? '';
 }
 
@@ -839,7 +839,7 @@ export async function streamChunkText(chunk: any): string {
 // `reasoning` (Ollama-style) before the first visible answer token; both
 // spellings must count for ttfb and output-token estimates. Same shape
 // tolerance as streamChunkText. (#764)
-export async function streamReasoningText(chunk: any): string {
+export async function streamReasoningText(chunk: any): Promise<string> {
   const delta = chunk?.choices?.[0]?.delta;
   const r = delta?.reasoning_content ?? delta?.reasoning;
   return typeof r === 'string' ? r : '';
@@ -1118,7 +1118,7 @@ async function inferenceBudgetCode(error: { code?: string; retryAfterMs?: number
   else if (error.code === 'quota_exceeded') res.setHeader('Retry-After', secondsUntilNextMonth());
   return error.code ? { code: error.code } : {};
 }
-async function mediaErrorType(status: number): string {
+async function mediaErrorType(status: number): Promise<string> {
   if (status === 400 || status === 413) return 'invalid_request_error';
   if (status === 401) return 'authentication_error';
   if (status === 429) return 'rate_limit_error';
@@ -1264,7 +1264,7 @@ const transcriptionUpload = multer({
 
 const TRANSCRIPTION_FORMATS = new Set(['json', 'text', 'verbose_json', 'srt', 'vtt']);
 
-async function transcriptionBadRequest(res: Response, message: string, code?: string): void {
+async function transcriptionBadRequest(res: Response, message: string, code?: string): Promise<void> {
   res.status(400).json({ error: { message, type: 'invalid_request_error', ...(code ? { code } : {}) } });
 }
 
@@ -1374,7 +1374,7 @@ const CompletionBody = z.object({
   stream: z.boolean().optional(),
 });
 
-async function completionPromptToMessages(prompt: string, suffix?: string): ChatMessage[] {
+async function completionPromptToMessages(prompt: string, suffix?: string): Promise<ChatMessage[]> {
   const hasSuffix = suffix !== undefined && suffix.length > 0;
   return [
     {
@@ -1393,7 +1393,7 @@ async function completionPromptToMessages(prompt: string, suffix?: string): Chat
     },
   ];
 }
-async function completionTextFromChat(result: any): string {
+async function completionTextFromChat(result: any): Promise<string> {
   return contentToString(result?.choices?.[0]?.message?.content ?? '');
 }
 
@@ -1401,12 +1401,12 @@ async function completionTextFromChat(result: any): string {
 // thinking to the completed message as `reasoning_content` or `reasoning`.
 // Included in the chars/4 output estimate so analytics and the rate-limit
 // ledger aren't undercounted for thinking models. (#764)
-export async function completionReasoningText(result: any): string {
+export async function completionReasoningText(result: any): Promise<string> {
   const msg = result?.choices?.[0]?.message;
   const r = msg?.reasoning_content ?? msg?.reasoning;
   return typeof r === 'string' ? r : '';
 }
-async function completionIdFromChat(id: string | undefined): string {
+async function completionIdFromChat(id: string | undefined): Promise<string> {
   if (!id) return `cmpl-${Date.now()}`;
   return id.startsWith('cmpl-') ? id : `cmpl-${id}`;
 }

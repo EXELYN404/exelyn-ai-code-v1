@@ -13,7 +13,7 @@ const MODELSCOPE_BASE_URL = 'https://api-inference.modelscope.cn/v1';
 // the cache only delays proactive detection, never hides a live failure.
 const DEFAULT_VALIDATE_CACHE_MS = 24 * 60 * 60 * 1000;
 
-async function modelscopeValidateCacheMs(): number {
+async function modelscopeValidateCacheMs(): Promise<number> {
   const raw = process.env.MODELSCOPE_VALIDATE_CACHE_MS;
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);

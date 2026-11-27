@@ -21,7 +21,7 @@ async function main(): Promise<void> {
     createMigrationFile();
     return;
   }
-const db = connectDb();
+const db = await connectDb();
 
   switch (command) {
     case 'up':
@@ -34,7 +34,7 @@ const db = connectDb();
       await runFresh(db);
       return;
     case 'status':
-      printStatus(db);
+      await printStatus(db);
       return;
     default:
       console.error('Usage: tsx src/db/migrate/cli.ts <up|down|fresh|status|create>');
@@ -47,18 +47,18 @@ async function runFresh(db: Db): Promise<void> {
     process.exit(1);
   }
 
-  dropAllUserTables(db);
+  await dropAllUserTables(db);
   await runMigrations(db, 'up');
 }
-async function printStatus(db: Db): void {
-  const statuses = getMigrationStatuses(db);
+async function printStatus(db: Db): Promise<void> {
+  const statuses = await getMigrationStatuses(db);
   console.table(statuses.map(status => ({
     filename: status.filename,
     status: status.status,
     applied_at: status.appliedAt ?? '',
   })));
 }
-async function createMigrationFile(): void {
+async function createMigrationFile(): Promise<void> {
   const rawName = getMigrationName();
   if (!rawName) {
     console.error('Error: --name is required. Usage: npm run db:migration:create --name=<description>');
@@ -94,7 +94,7 @@ const now = new Date();
   updateDefaultMigrationRegistry(filename);
   console.log(`Created ${relativeOutputPath}`);
 }
-async function updateDefaultMigrationRegistry(filename: string): void {
+async function updateDefaultMigrationRegistry(filename: string): Promise<void> {
   if (!fs.existsSync(DEFAULTS_PATH)) {
     console.error(`Error: migration registry not found at ${toPosixPath(DEFAULTS_PATH)}`);
     process.exit(1);
@@ -128,14 +128,14 @@ const withEntry = withImport.replace(
 
   fs.writeFileSync(DEFAULTS_PATH, withEntry);
 }
-async function getMigrationName(): string | undefined {
+async function getMigrationName(): Promise<string | undefined> {
   const argvName = process.argv
     .map(arg => arg.match(/^--name=(.+)$/)?.[1]?.trim())
     .find((name): name is string => Boolean(name));
 
   return argvName || process.env.npm_config_name?.trim();
 }
-async function sanitiseMigrationName(name: string): string {
+async function sanitiseMigrationName(name: string): Promise<string> {
   return name
     .toLowerCase()
     .replace(/[ -]+/g, '_')
@@ -143,7 +143,7 @@ async function sanitiseMigrationName(name: string): string {
     .replace(/_+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
-async function formatTimestamp(date: Date): string {
+async function formatTimestamp(date: Date): Promise<string> {
   return [
     date.getUTCFullYear(),
     pad(date.getUTCMonth() + 1),
@@ -154,20 +154,20 @@ async function formatTimestamp(date: Date): string {
     pad(date.getUTCSeconds()),
   ].join('');
 }
-async function formatDate(date: Date): string {
+async function formatDate(date: Date): Promise<string> {
   return [
     date.getUTCFullYear(),
     pad(date.getUTCMonth() + 1),
     pad(date.getUTCDate()),
   ].join('-');
 }
-async function pad(value: number): string {
+async function pad(value: number): Promise<string> {
   return String(value).padStart(2, '0');
 }
-async function toMigrationBindingName(filename: string): string {
+async function toMigrationBindingName(filename: string): Promise<string> {
   return `migration${filename.replace(/\.ts$/, '').replace(/[^a-zA-Z0-9_]/g, '_')}`;
 }
-async function dropAllUserTables(db: Db): void {
+async function dropAllUserTables(db: Db): Promise<void> {
   const tables = db.prepare(`
     SELECT name
       FROM sqlite_master
@@ -188,10 +188,10 @@ async function dropAllUserTables(db: Db): void {
     db.pragma('foreign_keys = ON');
   }
 }
-async function quoteIdentifier(identifier: string): string {
+async function quoteIdentifier(identifier: string): Promise<string> {
   return `"${identifier.replaceAll('"', '""')}"`;
 }
-async function toPosixPath(value: string): string {
+async function toPosixPath(value: string): Promise<string> {
   return value.replaceAll(path.sep, '/');
 }
 

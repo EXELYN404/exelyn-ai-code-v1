@@ -5,7 +5,7 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const BLOCKRUN_BASE_URL = 'https://api.blockrun.ai/v1';
 
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   // Free capacity can silently substitute a different model with HTTP 200.
   // Reject before returning/yielding so the router can try another route.
   if (returned !== requested) {

@@ -53,13 +53,13 @@ export interface DecisionRoutingSettings {
   /** 0..1: below this top probability the request routes as Balanced. */
   minProbability: number;
 }
-export async function getDecisionRoutingSettings(): DecisionRoutingSettings {
+export async function getDecisionRoutingSettings(): Promise<DecisionRoutingSettings> {
   const model = getSetting(DECISION_MODEL_KEY)?.trim() || 'auto';
   const raw = getSetting(MIN_PROBABILITY_KEY);
   const n = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
   return { model, minProbability: Number.isFinite(n) && n >= 0 && n <= 1 ? n : DEFAULT_MIN_PROBABILITY };
 }
-export async function setDecisionRoutingSettings(patch: Partial<DecisionRoutingSettings>): void {
+export async function setDecisionRoutingSettings(patch: Partial<DecisionRoutingSettings>): Promise<void> {
   if (patch.model !== undefined) {
     const model = patch.model.trim();
     if (!model) throw new Error('decision model must be a model id or "auto"');
@@ -86,7 +86,7 @@ export interface DecisionPick {
 // ── Per-turn cache ──────────────────────────────────────────────────────────
 const cache = new Map<string, { pick: DecisionPick; at: number }>();
 
-async function cacheGet(key: string): DecisionPick | undefined {
+async function cacheGet(key: string): Promise<DecisionPick | undefined> {
   const hit = cache.get(key);
   if (!hit) return undefined;
   if (Date.now() - hit.at > CACHE_TTL_MS) {
@@ -95,11 +95,11 @@ async function cacheGet(key: string): DecisionPick | undefined {
   }
   return hit.pick;
 }
-async function cachePut(key: string, pick: DecisionPick): void {
+async function cachePut(key: string, pick: DecisionPick): Promise<void> {
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(key, { pick, at: Date.now() });
 }
-export async function resetDecisionRoutingCache(): void {
+export async function resetDecisionRoutingCache(): Promise<void> {
   cache.clear();
   stats.counts = { smartest: 0, fastest: 0, balanced: 0, reliable: 0 };
   stats.fallbacks = {};
@@ -114,7 +114,7 @@ const stats: {
   recent: Array<DecisionPick & { at: number }>;
 } = { counts: { smartest: 0, fastest: 0, balanced: 0, reliable: 0 }, fallbacks: {}, recent: [] };
 
-async function record(pick: DecisionPick): void {
+async function record(pick: DecisionPick): Promise<void> {
   stats.counts[pick.strategy]++;
   if (pick.source !== 'decision' && pick.source !== 'cache') {
     stats.fallbacks[pick.source] = (stats.fallbacks[pick.source] ?? 0) + 1;
@@ -127,7 +127,7 @@ export async function getDecisionRoutingStats() {
 }
 
 // ── What the decision model reads ───────────────────────────────────────────
-async function contentText(content: ChatContent): string {
+async function contentText(content: ChatContent): Promise<string> {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   return content
@@ -139,7 +139,7 @@ async function contentText(content: ChatContent): string {
 /** The system prompt's opening plus the latest user message, bounded so a huge
  *  conversation never turns into a huge decision prompt. Empty when there is
  *  no user text to judge (nothing to decide on: route as Balanced). */
-export async function decisionStateFor(messages: readonly ChatMessage[]): string {
+export async function decisionStateFor(messages: readonly ChatMessage[]): Promise<string> {
   const system = messages.filter(m => m.role === 'system').map(m => contentText(m.content)).join('\n').trim();
   let user = '';
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -154,7 +154,7 @@ export async function decisionStateFor(messages: readonly ChatMessage[]): string
   parts.push(`Request: ${user.slice(0, USER_CHARS)}`);
   return parts.join('\n\n');
 }
-async function topProbability(answer: unknown, chosen: string): number | undefined {
+async function topProbability(answer: unknown, chosen: string): Promise<number | undefined> {
   const probs = (answer as { probabilities?: unknown } | null)?.probabilities;
   if (!probs || typeof probs !== 'object') return undefined;
   const p = (probs as Record<string, unknown>)[chosen];
@@ -230,7 +230,7 @@ export async function applyDecisionRouting(
 }
 
 /** Header value: the preset, plus why when it is a fallback. */
-export async function routingStrategyHeader(pick: DecisionPick): string {
+export async function routingStrategyHeader(pick: DecisionPick): Promise<string> {
   return pick.source === 'decision' || pick.source === 'cache' ? pick.strategy : `${pick.strategy}; fallback=${pick.source}`;
 }
 

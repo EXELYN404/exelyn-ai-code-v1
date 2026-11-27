@@ -35,7 +35,7 @@ const MOONSHOT_HOST_SUFFIXES = ['moonshot.ai', 'moonshot.cn', 'kimi.com'];
  * Ollama, ... — so the flag is gated on the endpoint host, never on the model
  * id. Returns false for anything that does not parse as a URL. (#1038)
  */
-export async function isMoonshotEndpoint(baseUrl: string): boolean {
+export async function isMoonshotEndpoint(baseUrl: string): Promise<boolean> {
   let host: string;
   try {
     host = new URL(baseUrl).hostname.toLowerCase();
@@ -56,7 +56,7 @@ const OPENCODE_HOST_SUFFIXES = ['opencode.ai'];
  * silently fails over on every completion (#1639). Gated on the endpoint host,
  * the same way isMoonshotEndpoint gates the `partial` flag.
  */
-export async function isOpencodeEndpoint(baseUrl: string): boolean {
+export async function isOpencodeEndpoint(baseUrl: string): Promise<boolean> {
   let host: string;
   try {
     host = new URL(baseUrl).hostname.toLowerCase();
@@ -73,7 +73,7 @@ export async function isOpencodeEndpoint(baseUrl: string): boolean {
  * boundaries, so the key is the stablest identity available — one session id
  * per credential, deterministic across restarts, never persisted anywhere.
  */
-async function stableSessionUuid(apiKey: string): string {
+async function stableSessionUuid(apiKey: string): Promise<string> {
   const hex = createHash('sha256').update(apiKey).digest('hex').slice(0, 32);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
@@ -87,7 +87,7 @@ async function stableSessionUuid(apiKey: string): string {
  * requires the credits phrase AND a top-up/quest/Pollinations marker — so a
  * genuine reply that merely discusses credits does not trip it.
  */
-export async function inBandCreditsError(text: string | null | undefined): string | null {
+export async function inBandCreditsError(text: string | null | undefined): Promise<string | null> {
   if (!text) return null;
   const t = text.toLowerCase();
   const mentionsCredits = t.includes('enough credits') || t.includes('insufficient credit');
@@ -107,7 +107,7 @@ export async function inBandCreditsError(text: string | null | undefined): strin
  * same call. Returns null when the request does not pin a function present in
  * tools, so a retry never changes what the client asked for. (#1548)
  */
-async function pinnedToolChoiceRetry(options?: CompletionOptions): CompletionOptions | null {
+async function pinnedToolChoiceRetry(options?: CompletionOptions): Promise<CompletionOptions | null> {
   const choice = options?.tool_choice;
   if (!choice || typeof choice === 'string') return null;
   const tools = options?.tools?.filter(t => t.function.name === choice.function.name);
@@ -124,7 +124,7 @@ async function pinnedToolChoiceRetry(options?: CompletionOptions): CompletionOpt
  */
 const MAX_COMPLETION_TOKENS_MODEL_RE = /^(?:gpt-5|o[134])(?:$|[-._:@])/;
 
-export async function usesMaxCompletionTokens(modelId: string): boolean {
+export async function usesMaxCompletionTokens(modelId: string): Promise<boolean> {
   const leaf = modelId.trim().toLowerCase().split('/').pop() ?? '';
   return MAX_COMPLETION_TOKENS_MODEL_RE.test(leaf);
 }
@@ -138,7 +138,7 @@ export async function isMaxTokensUnsupportedError(
   status: number,
   errBody: unknown,
   fallbackText = '',
-): boolean {
+): Promise<boolean> {
   if (status !== 400) return false;
   const e = (errBody as { error?: { code?: unknown; param?: unknown; message?: unknown }; detail?: unknown; title?: unknown } | null)?.error;
   const code = typeof e?.code === 'string' ? e.code.toLowerCase() : '';
@@ -855,7 +855,7 @@ export async function inBandErrorEnvelope(data: unknown): { status: number; mess
     : 502;
   return { status, message: e.message };
 }
-async function normalizeChoices(data: ChatCompletionResponse): void {
+async function normalizeChoices(data: ChatCompletionResponse): Promise<void> {
   for (const choice of data.choices ?? []) {
     const msg = choice.message as ChatMessage & {
       reasoning_content?: string;

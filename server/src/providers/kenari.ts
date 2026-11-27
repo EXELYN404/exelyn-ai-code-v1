@@ -5,15 +5,15 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const KENARI_BASE_URL = 'https://kenari.id/v1';
 
-async function upstreamError(message: string): Error {
+async function upstreamError(message: string): Promise<Error> {
   return Object.assign(new Error(`Kenari ${message}`), { status: 502 });
 }
-export async function requireKenariFreeModel(modelId: string): void {
+export async function requireKenariFreeModel(modelId: string): Promise<void> {
   if (!modelId.endsWith(':free')) {
     throw providerRequestError('Kenari requires an explicit :free model route', 'model');
   }
 }
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }
 

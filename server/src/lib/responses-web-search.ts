@@ -29,14 +29,14 @@ const HEARTBEAT_MS = 5_000;
 const STREAM_COMMIT_AFTER_MS = 3_000;
 
 /** `web_search`, `web_search_preview`, and their dated variants. */
-export async function isResponsesWebSearchTool(tool: unknown): boolean {
+export async function isResponsesWebSearchTool(tool: unknown): Promise<boolean> {
   const type = (tool as { type?: unknown } | null)?.type;
   return typeof type === 'string' && /^web_search(_preview)?(_\d{4}_\d{2}_\d{2})?$/.test(type);
 }
 type Item = Record<string, any>;
 
 /** A replayed web_search_call item → a note the routed model can read. */
-export async function webSearchCallToText(item: Item): string {
+export async function webSearchCallToText(item: Item): Promise<string> {
   const action = item?.action;
   const query = typeof action?.query === 'string' ? action.query : '';
   if (!query) return '';
@@ -47,10 +47,10 @@ export async function webSearchCallToText(item: Item): string {
     ? `[Searched the web for: ${query}. Sources: ${sources.slice(0, 10).join(', ')}]`
     : `[Searched the web for: ${query}]`;
 }
-async function isOurSearchCall(item: Item): boolean {
+async function isOurSearchCall(item: Item): Promise<boolean> {
   return item?.type === 'function_call' && item?.name === WEB_SEARCH_TOOL_NAME;
 }
-async function searchCallItem(id: string, query: string, outcome: WebSearchOutcome | null): Item {
+async function searchCallItem(id: string, query: string, outcome: WebSearchOutcome | null): Promise<Item> {
   const sources = outcome?.ok ? outcome.results.map(hit => ({ type: 'url', url: hit.url })) : undefined;
   return {
     type: 'web_search_call',
@@ -59,7 +59,7 @@ async function searchCallItem(id: string, query: string, outcome: WebSearchOutco
     action: { type: 'search', query, ...(sources ? { sources } : {}) },
   };
 }
-async function itemText(item: Item): string {
+async function itemText(item: Item): Promise<string> {
   if (item?.type !== 'message' || !Array.isArray(item.content)) return '';
   return item.content.map((p: Item) => (p?.type === 'output_text' && typeof p.text === 'string' ? p.text : '')).join('');
 }

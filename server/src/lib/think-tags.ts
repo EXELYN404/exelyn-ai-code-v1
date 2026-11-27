@@ -39,7 +39,7 @@ export interface ThinkSplit {
 }
 
 /** Length of the longest suffix of `s` that is a strict prefix of `tag`. */
-async function partialTagSuffix(s: string, tag: string): number {
+async function partialTagSuffix(s: string, tag: string): Promise<number> {
   const max = Math.min(s.length, tag.length - 1);
   for (let len = max; len > 0; len--) {
     if (s.endsWith(tag.slice(0, len))) return len;
@@ -128,7 +128,7 @@ export class ThinkTagStreamFilter {
 
 /** Non-streaming split of a complete message body. Returns the original text
  *  as `content` (reasoning: '') when the message doesn't open with `<think>`. */
-export async function splitThinkTag(text: string): ThinkSplit {
+export async function splitThinkTag(text: string): Promise<ThinkSplit> {
   const filter = new ThinkTagStreamFilter();
   const main = filter.push(text);
   const tail = filter.flush();
@@ -141,7 +141,7 @@ export async function splitThinkTag(text: string): ThinkSplit {
  * (appending when the provider already set one). No-op for messages without
  * an opening tag, so no-knob/no-tag responses are byte-identical.
  */
-export async function extractThinkFromMessage(msg: { content?: unknown; reasoning_content?: string }): void {
+export async function extractThinkFromMessage(msg: { content?: unknown; reasoning_content?: string }): Promise<void> {
   if (typeof msg.content !== 'string' || !msg.content.includes(OPEN_TAG)) return;
   const { content, reasoning } = splitThinkTag(msg.content);
   if (reasoning.length === 0) return;

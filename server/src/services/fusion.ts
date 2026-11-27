@@ -27,7 +27,7 @@ import { routeOutputBudget } from '../lib/output-cap.js';
 // `auto` is a virtual id the router intercepts (see routes/proxy.ts).
 export const FUSION_MODEL_ID = 'fusion';
 
-export async function isFusionModel(modelId: string | undefined): boolean {
+export async function isFusionModel(modelId: string | undefined): Promise<boolean> {
   if (!modelId) return false;
   const lower = modelId.toLowerCase();
   return lower === FUSION_MODEL_ID || lower.startsWith(`${FUSION_MODEL_ID}:`);
@@ -61,13 +61,13 @@ const MAX_JUDGE_ATTEMPTS = 6;
 const DEFAULT_TOOL_CALL_TIMEOUT_MS = 12_000;
 const MAX_TOOL_CALL_TIMEOUT_MS = 120_000;
 
-async function intSetting(key: string, fallback: number): number {
+async function intSetting(key: string, fallback: number): Promise<number> {
   const raw = getSetting(key);
   if (!raw) return fallback;
   const n = parseInt(raw, 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
-async function toolCallTimeoutMs(): number {
+async function toolCallTimeoutMs(): Promise<number> {
   return Math.min(
     intSetting('fusion_tool_timeout_ms', DEFAULT_TOOL_CALL_TIMEOUT_MS),
     MAX_TOOL_CALL_TIMEOUT_MS,
@@ -96,10 +96,10 @@ async function withToolCallDeadline(options: CompletionOptions): { options: Comp
     cancel: () => clearTimeout(timer),
   };
 }
-async function panelDefaultK(): number {
+async function panelDefaultK(): Promise<number> {
   return Math.min(intSetting('fusion_default_k', DEFAULT_PANEL_K), panelMaxK());
 }
-async function panelMaxK(): number {
+async function panelMaxK(): Promise<number> {
   return Math.min(intSetting('fusion_max_k', HARD_MAX_PANEL_K), HARD_MAX_PANEL_K);
 }
 export const fusionConfigSchema = z.object({
@@ -120,7 +120,7 @@ export const fusionConfigSchema = z.object({
 
 export type FusionConfig = z.infer<typeof fusionConfigSchema>;
 
-export async function getFusionMaxK(): number {
+export async function getFusionMaxK(): Promise<number> {
   return panelMaxK();
 }
 
@@ -143,10 +143,10 @@ export const savedFusionConfigSchema = z.object({
 
 export type SavedFusionConfig = z.infer<typeof savedFusionConfigSchema>;
 
-async function defaultSavedConfig(): SavedFusionConfig {
+async function defaultSavedConfig(): Promise<SavedFusionConfig> {
   return { mode: 'auto', models: [], judge: null, k: panelDefaultK(), strategy: 'synthesize', expose_panel: false };
 }
-export async function getSavedFusionConfig(): SavedFusionConfig {
+export async function getSavedFusionConfig(): Promise<SavedFusionConfig> {
   const raw = getSetting(SAVED_FUSION_KEY);
   if (raw) {
     try {
@@ -156,7 +156,7 @@ export async function getSavedFusionConfig(): SavedFusionConfig {
   }
   return defaultSavedConfig();
 }
-export async function setSavedFusionConfig(input: SavedFusionConfig): SavedFusionConfig {
+export async function setSavedFusionConfig(input: SavedFusionConfig): Promise<SavedFusionConfig> {
   const maxK = panelMaxK();
   const normalized: SavedFusionConfig = {
     mode: input.mode,
@@ -170,7 +170,7 @@ export async function setSavedFusionConfig(input: SavedFusionConfig): SavedFusio
   setSetting(SAVED_FUSION_KEY, JSON.stringify(normalized));
   return normalized;
 }
-export async function pruneUnavailableSavedFusionConfig(): SavedFusionConfig {
+export async function pruneUnavailableSavedFusionConfig(): Promise<SavedFusionConfig> {
   const raw = getSetting(SAVED_FUSION_KEY);
   if (!raw) return getSavedFusionConfig();
 
@@ -194,7 +194,7 @@ export async function pruneUnavailableSavedFusionConfig(): SavedFusionConfig {
  * 'explicit' — in 'auto' mode the saved `models` are ignored so the panel is
  * picked fresh off the Fallback Chain.
  */
-export async function resolveEffectiveConfig(req: FusionConfig): FusionConfig {
+export async function resolveEffectiveConfig(req: FusionConfig): Promise<FusionConfig> {
   const saved = getSavedFusionConfig();
   const models = (req.models && req.models.length > 0)
     ? req.models
@@ -238,7 +238,7 @@ interface CallOutcome {
   error?: string;
   failure?: CallFailure;
 }
-async function classifyCallFailure(err: any): CallFailure {
+async function classifyCallFailure(err: any): Promise<CallFailure> {
   if (isContextTooLargeError(err)) return 'context_too_large';
   if (isRateLimitSignal(err) || isPaymentRequiredError(err) || isDailyQuotaExhaustedError(err)) return 'rate_limited';
   return 'error';
@@ -246,7 +246,7 @@ async function classifyCallFailure(err: any): CallFailure {
 
 // A model too small for this request stays too small for it on every key, so
 // once one attempt says so the call's failure is context_too_large for good.
-async function mergeCallFailure(current: CallFailure | undefined, next: CallFailure): CallFailure {
+async function mergeCallFailure(current: CallFailure | undefined, next: CallFailure): Promise<CallFailure> {
   return current === 'context_too_large' ? current : next;
 }
 
@@ -255,14 +255,14 @@ async function mergeCallFailure(current: CallFailure | undefined, next: CallFail
 // model for this request and learn the ceiling the provider reported so the
 // router sizes it out before the next oversized dispatch, but never cool it
 // down or penalize it (#1479).
-async function noteContextTooLarge(route: RouteResult, err: any, skipModels: Set<number>): void {
+async function noteContextTooLarge(route: RouteResult, err: any, skipModels: Set<number>): Promise<void> {
   learnLimitFromError(route.modelDbId, err);
   learnContextWindowFromError(route.modelDbId, err);
   skipModels.add(route.modelDbId);
 }
 const ZERO_USAGE: TokenUsage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
 
-async function addUsage(a: TokenUsage, b: TokenUsage | undefined): TokenUsage {
+async function addUsage(a: TokenUsage, b: TokenUsage | undefined): Promise<TokenUsage> {
   if (!b) return a;
   return {
     prompt_tokens: a.prompt_tokens + (b.prompt_tokens ?? 0),
@@ -507,7 +507,7 @@ const out = Math.ceil(text.length / 4);
  * id naming drifts constantly, so we only want a good-enough signal to avoid
  * stacking the panel with the same model served under two providers.
  */
-export async function familyKey(modelId: string): string {
+export async function familyKey(modelId: string): Promise<string> {
   return modelId.toLowerCase().replace(/^.*\//, '').replace(/:.*$/, '');
 }
 
@@ -528,7 +528,7 @@ export async function familyKey(modelId: string): string {
  *     redundant copy sinks to the refill tail rather than being dropped.
  * Pure function of its input (unit-tested directly).
  */
-export async function diversifyChain(ordered: FusionCandidate[]): FusionCandidate[] {
+export async function diversifyChain(ordered: FusionCandidate[]): Promise<FusionCandidate[]> {
   // Pass 1 — provider diversity first, strategy order within.
   const seenPlatform = new Set<string>();
   const platformFirst: FusionCandidate[] = [];
@@ -609,7 +609,7 @@ const JUDGE_SYSTEM_PROMPT =
   'Then REWRITE it all from scratch, in your own words, as one clear, well-structured, self-contained answer that makes complete sense by itself. ' +
   'Do not mention that other answers exist, do not refer to "Response 1/2/3", do not compare the responses, and do not describe your process — just deliver the final, authoritative answer directly to the user.';
 
-export async function buildJudgeMessages(original: ChatMessage[], answers: PanelAnswer[], stripImages = false): ChatMessage[] {
+export async function buildJudgeMessages(original: ChatMessage[], answers: PanelAnswer[], stripImages = false): Promise<ChatMessage[]> {
   const ok = answers.filter(a => a.status === 'ok' && a.content);
   const panelBlock = ok
     .map((a, i) => `--- Response ${i + 1} ---\n${a.content}`)
@@ -650,7 +650,7 @@ export class FusionError extends Error {
     this.code = code;
   }
 }
-async function contextTooLargeError(estimatedTokens: number, trail = ''): FusionError {
+async function contextTooLargeError(estimatedTokens: number, trail = ''): Promise<FusionError> {
   return new FusionError(
     `fusion: the request (~${estimatedTokens} tokens) is too large for every panel model's context window or token limit. ` +
       'Retrying will not help: reduce the prompt/history size, or send it to a larger-context model instead of fusion.' +
@@ -669,7 +669,7 @@ async function contextTooLargeError(estimatedTokens: number, trail = ''): Fusion
  *   - any slot rate-limited → 429: that model may answer once it recovers;
  *   - otherwise (timeouts, 5xx, bad responses) → 502: the upstreams failed.
  */
-async function emptyPanelError(answers: PanelAnswer[], estimatedTokens: number): FusionError {
+async function emptyPanelError(answers: PanelAnswer[], estimatedTokens: number): Promise<FusionError> {
   const failures = answers.map(a => a.failure ?? 'error');
   const trail = ` Panel: ${answers.map(a => `${a.modelId} (${truncateReason(a.error)})`).join('; ')}.`;
   if (failures.length > 0 && failures.every(f => f === 'context_too_large')) {
@@ -686,7 +686,7 @@ async function emptyPanelError(answers: PanelAnswer[], estimatedTokens: number):
     502,
   );
 }
-async function truncateReason(reason: string | undefined): string {
+async function truncateReason(reason: string | undefined): Promise<string> {
   const text = reason ?? 'failed';
   return text.length > 200 ? `${text.slice(0, 197)}...` : text;
 }

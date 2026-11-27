@@ -23,7 +23,7 @@ const VALIDATION_MODEL = '__freellmapi_key_validation__';
 export const LLMTR_VALIDATION_MIN_GAP_MS = 2_000;
 export const LLMTR_VALIDATION_GAP_ENV = 'LLMTR_VALIDATION_MIN_GAP_MS';
 
-async function validationMinGapMs(): number {
+async function validationMinGapMs(): Promise<number> {
   const raw = process.env[LLMTR_VALIDATION_GAP_ENV];
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -42,7 +42,7 @@ export interface LlmtrProviderOptions {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   if (returned !== requested) {
     throw Object.assign(new Error('LLMTR returned a different or missing model identity'), { status: 502 });
   }

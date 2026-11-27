@@ -102,7 +102,7 @@ const customEmbeddingSchema = z.object({
   tpdLimit: z.number().int().positive().nullable().optional(),
 });
 
-async function decryptExistingKey(row: { encrypted_key: string; iv: string; auth_tag: string } | undefined): string | null {
+async function decryptExistingKey(row: { encrypted_key: string; iv: string; auth_tag: string } | undefined): Promise<string | null> {
   if (!row) return null;
   try {
     return decrypt(row.encrypted_key, row.iv, row.auth_tag);

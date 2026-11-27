@@ -87,7 +87,7 @@ export interface InboundChatWire {
   finishStream(res: Response, result: InboundChatResult): void;
   sendStreamError?(res: Response, message: string): void;
 }
-async function hasImages(messages: ChatMessage[]): boolean {
+async function hasImages(messages: ChatMessage[]): Promise<boolean> {
   return messages.some(message =>
     Array.isArray(message.content)
     && message.content.some(block =>
@@ -98,7 +98,7 @@ interface ResolvedPin {
   strictChain?: ChainRow[];
   pinnedLabel: string | null;
 }
-async function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): ResolvedPin {
+async function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): Promise<ResolvedPin> {
   const requested = model?.trim();
   const auto = !requested || requested.toLowerCase() === 'auto' || requested.toLowerCase().startsWith('auto:');
   if (auto) {
@@ -145,7 +145,7 @@ async function sendExhaustion(
   wire: InboundChatWire,
   exhaustion: ExhaustionBody,
   attempts: AttemptRecord[],
-): void {
+): Promise<void> {
   setFallbackHeaders(res, attempts.length, attempts);
   setExhaustionHeaders(res, exhaustion);
   wire.sendError(res, exhaustion.status, exhaustion.message, exhaustion.code);

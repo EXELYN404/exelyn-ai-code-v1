@@ -3,7 +3,7 @@ import { providerHttpError, type CompletionOptions, type KeyValidationResult } f
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   // Catalog routes carry a `:free` suffix that the response omits, and the
   // `lucidityai/synth-2.5-*:free` routes legitimately report the gateway's
   // own `synth-2.5-preview`. Anything else (including the `open/*` routes

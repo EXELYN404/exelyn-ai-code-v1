@@ -98,7 +98,7 @@ const modelFailureTimestamps = new Map<number, number[]>(); // model_db_id → t
  *  holds ≥ MODEL_FAILURE_THRESHOLD failures, bench the model on EVERY key that
  *  can route to it so the model sinks out of routing until upstream heals, then
  *  reset the counter (one bench per streak). */
-async function noteModelFailure(route: RouteResult, now: number): void {
+async function noteModelFailure(route: RouteResult, now: number): Promise<void> {
   const window = (modelFailureTimestamps.get(route.modelDbId) ?? [])
     .filter(t => now - t < MODEL_FAILURE_WINDOW_MS);
   window.push(now);
@@ -124,7 +124,7 @@ async function noteModelFailure(route: RouteResult, now: number): void {
 
 /** A served request is the strongest counter-evidence: clear the failure
  *  window so a recovered model is not benched for a stale streak. */
-async function clearModelFailure(route: RouteResult): void {
+async function clearModelFailure(route: RouteResult): Promise<void> {
   modelFailureTimestamps.delete(route.modelDbId);
 }
 
@@ -142,7 +142,7 @@ async function benchKeyAcrossPlatform(
   source: CooldownSource,
   state: FallbackState,
   reason: string,
-): void {
+): Promise<void> {
   let modelIds: string[] = [];
   try {
     modelIds = (getDb().prepare(
@@ -194,7 +194,7 @@ export const REASONING_HOLD_MAX_MS = 15_000;
 export const HEDGE_BENCH_MIN_SILENT_FRACTION = 0.75;
 export const FALLBACK_TIME_BUDGET_SETTING = 'fallback_time_budget_ms';
 
-export async function getFallbackTimeBudgetMs(): number {
+export async function getFallbackTimeBudgetMs(): Promise<number> {
   let stored: string | undefined;
   try {
     stored = getSetting(FALLBACK_TIME_BUDGET_SETTING);
@@ -240,7 +240,7 @@ export const DEFAULT_ATTEMPT_SILENT_MS = 60_000;
 export const STANDARD_FIRST_BYTE_PATIENCE_MS = 60_000;
 export const ATTEMPT_SILENT_SETTING = 'fallback_attempt_silent_ms';
 
-export async function getAttemptSilentMs(): number {
+export async function getAttemptSilentMs(): Promise<number> {
   let stored: string | undefined;
   try {
     stored = getSetting(ATTEMPT_SILENT_SETTING);
@@ -296,14 +296,14 @@ export interface FallbackState {
 }
 
 /** Total for the next dispatch. Input-only observations still need output space. */
-export async function fallbackRoutingTokens(state: FallbackState, estimatedTotal: number, outputReserve: number): number {
+export async function fallbackRoutingTokens(state: FallbackState, estimatedTotal: number, outputReserve: number): Promise<number> {
   return Math.max(
     estimatedTotal,
     state.observedTotalTokens ?? 0,
     state.observedInputTokens == null ? 0 : state.observedInputTokens + Math.max(0, outputReserve),
   );
 }
-export async function newFallbackState(): FallbackState {
+export async function newFallbackState(): Promise<FallbackState> {
   return { skipKeys: new Set<string>(), skipModels: new Set<number>(), skipPlatforms: new Set<string>(), modelNotFoundPlatforms: new Map() };
 }
 
@@ -317,7 +317,7 @@ export const MODEL_NOT_FOUND_PLATFORM_LIMIT = 3;
 // Milliseconds until the next UTC midnight — when most providers' daily free
 // allocations reset. Floored at one minute so a hit seconds before midnight
 // still records a real bench instead of a no-op.
-export async function msUntilNextUtcMidnight(now = Date.now()): number {
+export async function msUntilNextUtcMidnight(now = Date.now()): Promise<number> {
   const d = new Date(now);
   const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
   return Math.max(next - now, 60_000);
@@ -325,7 +325,7 @@ export async function msUntilNextUtcMidnight(now = Date.now()): number {
 
 /** Gemini daily quotas reset at midnight Pacific, including DST transitions.
  * https://ai.google.dev/gemini-api/docs/rate-limits */
-export async function msUntilNextPacificMidnight(now = Date.now()): number {
+export async function msUntilNextPacificMidnight(now = Date.now()): Promise<number> {
   return Math.max(pacificMidnight(now, 1) - now, 60_000);
 }
 
@@ -348,7 +348,7 @@ export async function msUntilNextPacificMidnight(now = Date.now()): number {
  *   - anything else → the transient/daily escalation ladder, honoring the
  *     provider's Retry-After as a floor (getCooldownDurationForLimit).
  */
-export async function cooldownForError(route: RouteResult, err: any): number {
+export async function cooldownForError(route: RouteResult, err: any): Promise<number> {
   return cooldownDecisionForError(route, err).durationMs;
 }
 
@@ -368,11 +368,11 @@ export const APINEX_CHECKIN_MESSAGE =
   'EXELYN AI will retry after a short cooldown, or you can resume the APINex key in the Keys dashboard after visiting.';
 
 /** HTTP 402 on APINex Free can mean a missing website check-in, not empty credits. */
-export async function isApinexCheckinRequired(platform: string, err: any): boolean {
+export async function isApinexCheckinRequired(platform: string, err: any): Promise<boolean> {
   return platform === 'apinex' && err?.status === 402 &&
     /daily check-?in required/i.test(String(err?.message ?? ''));
 }
-export async function cooldownDecisionForError(route: RouteResult, err: any): CooldownDecision {
+export async function cooldownDecisionForError(route: RouteResult, err: any): Promise<CooldownDecision> {
   // Account-wide check-in gate. Persist its provenance, keep the existing
   // cross-model bench, but re-attempt on real client traffic after 15 minutes.
   // Never clear a proven 402 merely because /balance validated the key.
@@ -416,7 +416,7 @@ export const TRUNCATION_STREAK_LIMIT = 3;
 // a single truncation 90s.
 export const TRUNCATION_BENCH_MS = 5 * 60 * 1000;
 const truncationStreaks = new Map<string, number>(); // "platform:modelId:keyId"
-export async function resetTruncationStreaks(): void {
+export async function resetTruncationStreaks(): Promise<void> {
   truncationStreaks.clear();
 }
 
@@ -431,7 +431,7 @@ export async function resetTruncationStreaks(): void {
 // they are model behavior for THIS request's response_format, not key health.
 export const EMPTY_COMPLETION_STREAK_LIMIT = 3;
 const emptyCompletionStreaks = new Map<string, number>(); // "platform:modelId:keyId"
-export async function resetEmptyCompletionStreaks(): void {
+export async function resetEmptyCompletionStreaks(): Promise<void> {
   emptyCompletionStreaks.clear();
 }
 
@@ -439,14 +439,14 @@ export async function resetEmptyCompletionStreaks(): void {
  *  case, so without this a case inherits the previous one's failure counts and
  *  trips the threshold early — clearing `rate_limit_cooldowns` alone does not
  *  reach it. */
-export async function resetModelFailureWindows(): void {
+export async function resetModelFailureWindows(): Promise<void> {
   modelFailureTimestamps.clear();
 }
 
 /** Operator clear (#952): drop every model's failure window and report how many
  *  models were mid-streak. The benches those streaks produced are ordinary
  *  cooldown rows and go with clearAllCooldowns. */
-export async function clearModelFailureWindows(): number {
+export async function clearModelFailureWindows(): Promise<number> {
   const count = modelFailureTimestamps.size;
   modelFailureTimestamps.clear();
   return count;
@@ -456,7 +456,7 @@ export async function clearModelFailureWindows(): number {
 // skipBench exemption still holds. Called exactly once per retryable failure,
 // from recordRetryableFailure; the loop reuses its returned decision for the
 // breaker so the two consumers can never disagree.
-async function consumeSkipBenchExemption(route: RouteResult, err: any): boolean {
+async function consumeSkipBenchExemption(route: RouteResult, err: any): Promise<boolean> {
   const key = `${route.platform}:${route.modelId}:${route.keyId}`;
   if (err?.skipBench !== true) {
     // A normally-penalized failure breaks the streak: the cooldown ladder is
@@ -499,7 +499,7 @@ async function consumeSkipBenchExemption(route: RouteResult, err: any): boolean 
  *
  * Callers add the just-failed key to skipKeys via this function (do not pre-add).
  */
-export async function recordRetryableFailure(route: RouteResult, err: any, state: FallbackState, now: number = Date.now()): boolean {
+export async function recordRetryableFailure(route: RouteResult, err: any, state: FallbackState, now: number = Date.now()): Promise<boolean> {
   // `skipModelForRequest: true` = the failure is MODEL behavior, not key
   // state (ignored response_format, JSON truncated at max_tokens): a sibling
   // key would reproduce it exactly, so rule out the whole model for this
@@ -740,7 +740,7 @@ export const AUTH_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 const REVALIDATION_DEDUPE_MS = 30_000;
 const lastRevalidation = new Map<number, number>();
 
-async function triggerKeyRevalidation(platform: string, keyId: number): void {
+async function triggerKeyRevalidation(platform: string, keyId: number): Promise<void> {
   const now = Date.now();
   const last = lastRevalidation.get(keyId) ?? 0;
   if (now - last < REVALIDATION_DEDUPE_MS) return;
@@ -757,7 +757,7 @@ async function triggerKeyRevalidation(platform: string, keyId: number): void {
  * immediate revalidation. Deliberately NO model penalty and NO limit-learning —
  * a bad key says nothing about the model's health.
  */
-export async function recordAuthFailure(route: RouteResult, state: FallbackState): void {
+export async function recordAuthFailure(route: RouteResult, state: FallbackState): Promise<void> {
   state.skipKeys.add(`${route.platform}:${route.modelId}:${route.keyId}`);
   setCooldown(route.platform, route.modelId, route.keyId, AUTH_FAILURE_COOLDOWN_MS);
   triggerKeyRevalidation(route.platform, route.keyId);
@@ -769,7 +769,7 @@ export async function recordAuthFailure(route: RouteResult, state: FallbackState
  * clear the model's 429 penalty. `rateLimitTokens` is whatever the surface metered
  * (the provider's usage.total_tokens for non-stream, an estimate for stream).
  */
-export async function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: number, state?: FallbackState): void {
+export async function recordUpstreamSuccess(route: RouteResult, rateLimitTokens: number, state?: FallbackState): Promise<void> {
   // A tool-carrying request that was served proves two things (#1230): this
   // model does handle tools, and the request itself was well-formed, so the
   // models that answered it with a 400 earlier in this chain are the ones at
@@ -825,7 +825,7 @@ export interface AttemptRecord {
   keyOrdinal: number;
   errorClass: AttemptErrorClass;
 }
-export async function classifyAttemptError(err: any): AttemptErrorClass {
+export async function classifyAttemptError(err: any): Promise<AttemptErrorClass> {
   if (isKeyAuthError(err)) return 'auth';
   if (isPaymentRequiredError(err)) return 'out_of_credits';
   if (isDailyQuotaExhaustedError(err)) return 'daily_quota_exhausted';
@@ -876,7 +876,7 @@ const DETAIL_HEADER_MAX_LENGTH = 2048;
 // hops still fit. The full text remains in request_attempts either way.
 const DETAIL_SUMMARY_MAX_LENGTH = 120;
 
-export async function isFallbackDetailHeaderEnabled(): boolean {
+export async function isFallbackDetailHeaderEnabled(): Promise<boolean> {
   let stored: string | undefined;
   try {
     stored = getSetting(EXPOSE_FALLBACK_DETAIL_SETTING);
@@ -901,7 +901,7 @@ export async function isFallbackDetailHeaderEnabled(): boolean {
  * is escaped, which keeps the value readable, and `safeHeaderValue` handles any
  * non-ASCII on the way out.
  */
-export async function formatAttemptDetail(records: AttemptTraceRecord[]): string {
+export async function formatAttemptDetail(records: AttemptTraceRecord[]): Promise<string> {
   const shown = records.slice(0, TRAIL_MAX_SHOWN).map(async r => {
     const parts = [
       `${r.platform}/${r.modelId}`,
@@ -916,7 +916,7 @@ export async function formatAttemptDetail(records: AttemptTraceRecord[]): string
   const extra = records.length - shown.length;
   return shown.join('; ') + (extra > 0 ? `; +${extra} more` : '');
 }
-export async function formatAttemptTrail(attempts: AttemptRecord[]): string {
+export async function formatAttemptTrail(attempts: AttemptRecord[]): Promise<string> {
   const shown = attempts
     .slice(0, TRAIL_MAX_SHOWN)
     .map(a => `${a.platform}/${a.modelId} key${a.keyOrdinal}: ${a.errorClass}`);
@@ -949,7 +949,7 @@ export async function setFallbackHeaders(
   res: { setHeader(name: string, value: string): void },
   failedAttempts: number,
   trail: AttemptRecord[] | undefined,
-): void {
+): Promise<void> {
   if (failedAttempts > 0) res.setHeader('X-Fallback-Attempts', String(failedAttempts));
   if (trail && trail.length > 0) {
     const value = trail
@@ -1011,7 +1011,7 @@ export async function setExhaustionHeaders(
   res: { setHeader(name: string, value: string): void },
   body: ExhaustionBody,
   now = Date.now(),
-): void {
+): Promise<void> {
   if (body.retryAtMs == null) return;
   res.setHeader('Retry-After', String(Math.max(0, Math.ceil((body.retryAtMs - now) / 1000))));
 }
@@ -1066,7 +1066,7 @@ const UNAVAILABLE_UNTIL_KNOWN_TIME: ReadonlySet<AttemptErrorClass> = new Set([
  * All bodies carry the attempt trail (what was tried, per attempt) and, where
  * meaningful, the soonest-cooldown-reset hint.
  */
-export async function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: ExhaustionContext): ExhaustionBody {
+export async function exhaustedRetryError(lastError: any, maxRetries?: number, ctx?: ExhaustionContext): Promise<ExhaustionBody> {
   const safeLastError = sanitizeProviderErrorMessage(lastError?.message);
   const attempts = ctx?.attempts ?? [];
   const trail = attempts.length > 0 ? ` Attempt trail: ${formatAttemptTrail(attempts)}.` : '';
@@ -1219,7 +1219,7 @@ export async function exhaustedRetryError(lastError: any, maxRetries?: number, c
 
 /** " (provider_bad_request ×5, out_of_credits ×3)" — the per-class tally of a
  *  mixed trail, most frequent first; empty when there is nothing to tally. */
-async function formatClassBreakdown(attempts: readonly AttemptRecord[]): string {
+async function formatClassBreakdown(attempts: readonly AttemptRecord[]): Promise<string> {
   if (attempts.length === 0) return '';
   const counts = new Map<AttemptErrorClass, number>();
   for (const a of attempts) counts.set(a.errorClass, (counts.get(a.errorClass) ?? 0) + 1);
@@ -1245,7 +1245,7 @@ async function formatClassBreakdown(attempts: readonly AttemptRecord[]): string 
 //     the router's status (429) with a generic routing_exhausted code.
 type RoutingDiagClass = 'config' | 'too_large' | 'time_bound' | 'monthly_budget' | 'no_vision' | 'other';
 
-async function classifyRoutingDiagLine(line: string): RoutingDiagClass {
+async function classifyRoutingDiagLine(line: string): Promise<RoutingDiagClass> {
   const l = line.toLowerCase();
   // First: a model id may itself contain 'rpm'/'tpm'-like substrings.
   if (l.endsWith(': no vision support')) return 'no_vision';
@@ -1275,7 +1275,7 @@ const TIME_BOUND_REASON = /cooldown|rpm|rpd|tpm|tpd|provider-daily-cap|provider-
  * router's own summary says which; a strict pin says why only one model's
  * providers were eligible.
  */
-export async function failoverDeadEndNote(routeErr: any, strictPinnedModel?: string): string {
+export async function failoverDeadEndNote(routeErr: any, strictPinnedModel?: string): Promise<string> {
   const raw = typeof routeErr?.message === 'string' ? routeErr.message.trim() : '';
   // Drop the router's generic advice: the trail before this note already
   // says what failed, and "add more API keys" is not the point here.
@@ -1290,7 +1290,7 @@ export async function failoverDeadEndNote(routeErr: any, strictPinnedModel?: str
     : '';
   return ` Failover stopped because no other route could take the request${reason}${pin}`;
 }
-export async function routingExhaustionBody(routeErr: any): ExhaustionBody {
+export async function routingExhaustionBody(routeErr: any): Promise<ExhaustionBody> {
   const diag: string[] = Array.isArray(routeErr?.diagnostics) ? routeErr.diagnostics : [];
   const message: string = routeErr?.message ?? 'No model available to route this request';
   const classes = diag.map(classifyRoutingDiagLine);
@@ -1391,7 +1391,7 @@ export async function routingExhaustionBody(routeErr: any): ExhaustionBody {
  *  routes/proxy.ts ever did, so /v1/messages, /v1/responses and the inbound
  *  wires logged nothing. The loop owns the format; surfaces only name
  *  themselves via FallbackHooks.logIdentity. */
-async function logRoutingExhaustion(routeErr: any, identity?: FallbackHooks['logIdentity']): void {
+async function logRoutingExhaustion(routeErr: any, identity?: FallbackHooks['logIdentity']): Promise<void> {
   const disposition: string[] = Array.isArray(routeErr?.diagnostics) ? routeErr.diagnostics : [];
   const surface = identity?.surface ?? 'unidentified surface';
   const req = identity?.requestId ? ` req=${identity.requestId.replace(/-/g, '').slice(0, 6)}` : '';

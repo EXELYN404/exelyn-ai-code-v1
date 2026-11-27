@@ -5,7 +5,7 @@ import type { QuotaObservationContext } from '../services/provider-quota.js';
 
 export const ZRO_BASE_URL = 'https://zro.moonmath.ai/v1';
 
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   // Zro documents only this namespace alias. Never accept a retired model
   // silently returning a different model, or strip arbitrary vendor prefixes.
   const bare = (id: string) => id.startsWith('zro/') ? id.slice(4) : id;

@@ -65,7 +65,7 @@ const DEFAULT_MAX_PROBES_PER_PASS = 3;
 
 /** Per-pass probe budget. Tunable for large key fleets; 0 or a bad value falls
  *  back to the default (mirrors HEALTH_CHECK_CONCURRENCY). */
-async function getMaxProbesPerPass(): number {
+async function getMaxProbesPerPass(): Promise<number> {
   const raw = process.env.COOLDOWN_PROBE_MAX_PER_PASS;
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -96,7 +96,7 @@ export interface ProbePassResult {
 }
 
 /** True when this cooldown has served enough of its bench to be worth probing. */
-async function isRipe(cooldown: ProbeableCooldown, now: number): boolean {
+async function isRipe(cooldown: ProbeableCooldown, now: number): Promise<boolean> {
   if (cooldown.expiresAtMs - now < MIN_REMAINING_MS) return false;
   // Rows persisted before the provenance migration have no start time; treat
   // them as old enough rather than never probing them.
@@ -194,7 +194,7 @@ async function runGuardedPass(): Promise<ProbePassResult> {
 }
 let cancelProbeJob: (() => void) | null = null;
 
-export async function startCooldownProbe(scheduler: Scheduler): void {
+export async function startCooldownProbe(scheduler: Scheduler): Promise<void> {
   if (cancelProbeJob) return;
   if (process.env.COOLDOWN_PROBE_DISABLED === '1') {
     console.log('[CooldownProbe] disabled via COOLDOWN_PROBE_DISABLED=1');
@@ -209,7 +209,7 @@ export async function startCooldownProbe(scheduler: Scheduler): void {
     { name: 'cooldown-probe' },
   );
 }
-export async function stopCooldownProbe(): void {
+export async function stopCooldownProbe(): Promise<void> {
   if (cancelProbeJob) {
     cancelProbeJob();
     cancelProbeJob = null;
@@ -217,6 +217,6 @@ export async function stopCooldownProbe(): void {
 }
 
 /** Test seam: drop all per-key probe pacing state. */
-export async function resetCooldownProbeState(): void {
+export async function resetCooldownProbeState(): Promise<void> {
   keyState.clear();
 }

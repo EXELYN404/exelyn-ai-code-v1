@@ -5,7 +5,7 @@ import { OpenAICompatProvider } from './openai-compat.js';
 
 export const INFERBASE_BASE_URL = 'https://api.inferbase.ai/v1';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   // Pin explicit catalog IDs, including :fp8/:turbo variants. Never silently
   // accept an auto-routed substitute as the requested model.
   if (returned !== requested) {

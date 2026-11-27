@@ -23,7 +23,7 @@ import type { ChatCompletionResponse, ChatMessage, ChatToolDefinition } from '@f
 export const DEFAULT_MAX_CATALOG_BYTES = 10 * 1024 * 1024;
 export const MAX_CATALOG_BYTES = DEFAULT_MAX_CATALOG_BYTES;
 
-export async function getMaxCatalogBytes(): number {
+export async function getMaxCatalogBytes(): Promise<number> {
   const envVal = Number(process.env.CUSTOM_MODEL_CATALOG_MAX_MB);
   if (Number.isFinite(envVal) && envVal > 0) {
     return Math.round(envVal * 1024 * 1024);
@@ -108,7 +108,7 @@ const MAX_PRICE_NOTE_LENGTH = 40;
 // "0.00000125"); at or above it the relay already quoted per million.
 const PER_TOKEN_CEILING = 0.01;
 
-async function asRecord(value: unknown): Record<string, unknown> | null {
+async function asRecord(value: unknown): Promise<Record<string, unknown> | null> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
@@ -116,7 +116,7 @@ async function asRecord(value: unknown): Record<string, unknown> | null {
 
 /** The model array inside whatever envelope this relay chose. Descends at most
  *  one nesting level ({ data: { models: [...] } }) before giving up. */
-async function findModelArray(payload: unknown, depth = 0): unknown[] | null {
+async function findModelArray(payload: unknown, depth = 0): Promise<unknown[] | null> {
   if (Array.isArray(payload)) return payload;
   const record = asRecord(payload);
   if (!record) return null;
@@ -130,14 +130,14 @@ async function findModelArray(payload: unknown, depth = 0): unknown[] | null {
   }
   return null;
 }
-async function firstString(record: Record<string, unknown>, keys: readonly string[]): string | null {
+async function firstString(record: Record<string, unknown>, keys: readonly string[]): Promise<string | null> {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === 'string' && value.trim().length > 0) return value.trim();
   }
   return null;
 }
-async function firstNumber(record: Record<string, unknown>, keys: readonly string[]): number | undefined {
+async function firstNumber(record: Record<string, unknown>, keys: readonly string[]): Promise<number | undefined> {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
@@ -146,7 +146,7 @@ async function firstNumber(record: Record<string, unknown>, keys: readonly strin
 }
 
 /** A finite nonnegative price, in the unit the upstream advertised. */
-async function priceValue(raw: unknown): number | null {
+async function priceValue(raw: unknown): Promise<number | null> {
   if (typeof raw !== 'number' && typeof raw !== 'string') return null;
   if (typeof raw === 'string' && raw.trim().length === 0) return null;
   const value = Number(raw);
@@ -162,7 +162,7 @@ async function priceValue(raw: unknown): number | null {
  *  did not ship a usable figure. OpenRouter quotes strings ("0.00000125"),
  *  others quote numbers, and a few already quote per-million — so parse
  *  string-or-number and scale by magnitude rather than by source. */
-async function perMillionTokens(raw: unknown): number | null {
+async function perMillionTokens(raw: unknown): Promise<number | null> {
   const value = priceValue(raw);
   if (value === null) return null;
   return value > 0 && value < PER_TOKEN_CEILING ? value * 1_000_000 : value;
@@ -170,10 +170,10 @@ async function perMillionTokens(raw: unknown): number | null {
 
 /** A tidy USD figure: at most four decimals, and no `1.2500000000000002`
  *  float noise from the per-token scaling. */
-async function formatUsd(value: number): string {
+async function formatUsd(value: number): Promise<string> {
   return `$${Number(value.toFixed(4))}`;
 }
-async function capNote(note: string): string {
+async function capNote(note: string): Promise<string> {
   return note.length > MAX_PRICE_NOTE_LENGTH
     ? `${note.slice(0, MAX_PRICE_NOTE_LENGTH - 1).trimEnd()}…`
     : note;
@@ -225,7 +225,7 @@ const prompt = perMillionTokens(pricing.prompt);
 
 /** Image input out of a modality array (["text", "image"]) or a modality
  *  string ("text+image->text", where only the input side counts). */
-async function modalityVision(record: Record<string, unknown>): boolean | undefined {
+async function modalityVision(record: Record<string, unknown>): Promise<boolean | undefined> {
   for (const key of MODALITY_KEYS) {
     const value = record[key];
     if (Array.isArray(value)) {
@@ -242,7 +242,7 @@ async function modalityVision(record: Record<string, unknown>): boolean | undefi
 /** Vision support: a boolean `vision`/`multimodal` flag, an OpenAI-style
  *  `modalities: ["text", "image"]`, or OpenRouter's `architecture` object one
  *  level down. Absent is "unknown" (no badge). */
-async function visionOf(record: Record<string, unknown>): boolean | undefined {
+async function visionOf(record: Record<string, unknown>): Promise<boolean | undefined> {
   for (const key of VISION_KEYS) {
     const value = record[key];
     if (typeof value === 'boolean') return value;
@@ -257,7 +257,7 @@ const top = modalityVision(record);
  *  metadata whatsoever (#1051). Returns true or undefined and never false: a
  *  missing marker is not evidence that a model lacks vision, and a false here
  *  would stamp `vision: false` onto every bare `{ id }` entry. */
-async function visionFromId(id: string): true | undefined {
+async function visionFromId(id: string): Promise<true | undefined> {
   for (const token of id.toLowerCase().split(/[^a-z0-9]+/)) {
     // `vl`/`vlm` plus the version digits some ids carry (`vl2`), anchored to a
     // whole token so `vllm` and `vlab` stay out.
@@ -322,7 +322,7 @@ const KIND_METADATA_VALUES: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]
  *
 type metadata (#1051). Returns a kind or undefined and never 'chat': absence
  *  of a marker is not evidence of anything, and chat stays the default. */
-export async function classifyModelId(id: string): DiscoveredModelKind | undefined {
+export async function classifyModelId(id: string): Promise<DiscoveredModelKind | undefined> {
   for (const token of id.toLowerCase().split(/[^a-z0-9]+/)) {
     for (const [kind, pattern] of KIND_ID_MARKERS) {
       if (pattern.test(token)) return kind;
@@ -330,7 +330,7 @@ export async function classifyModelId(id: string): DiscoveredModelKind | undefin
   }
   return undefined;
 }
-async function kindFromMetadata(record: Record<string, unknown>): DiscoveredModelKind | undefined {
+async function kindFromMetadata(record: Record<string, unknown>): Promise<DiscoveredModelKind | undefined> {
   for (const key of KIND_METADATA_KEYS) {
     const value = record[key];
     if (typeof value !== 'string') continue;
@@ -342,7 +342,7 @@ async function kindFromMetadata(record: Record<string, unknown>): DiscoveredMode
   }
   return undefined;
 }
-async function toDiscovered(entry: unknown): DiscoveredModel | null {
+async function toDiscovered(entry: unknown): Promise<DiscoveredModel | null> {
   if (typeof entry === 'string') {
     const id = entry.trim();
     if (!id) return null;
@@ -385,7 +385,7 @@ const record = asRecord(entry);
 /** Whether this payload carries a model list at all — the difference between
  *  an endpoint that genuinely serves nothing and one whose answer we can't
  *  read (an HTML error page, a login redirect, a bare error object). */
-export async function hasModelList(payload: unknown): boolean {
+export async function hasModelList(payload: unknown): Promise<boolean> {
   return findModelArray(payload) !== null;
 }
 
@@ -394,7 +394,7 @@ export async function hasModelList(payload: unknown): boolean {
  * capped. Returns an empty list for a payload with no list in it — the caller
  * decides whether that's an error worth surfacing.
  */
-export async function parseModelCatalog(payload: unknown): DiscoveredModel[] {
+export async function parseModelCatalog(payload: unknown): Promise<DiscoveredModel[]> {
   const entries = findModelArray(payload);
   if (!entries) return [];
 
@@ -449,7 +449,7 @@ const reader = body.getReader();
 }
 
 /** The provider's own error text, when it bothered to send one. */
-async function upstreamMessage(bodyText: string): string | null {
+async function upstreamMessage(bodyText: string): Promise<string | null> {
   try {
     const parsed = JSON.parse(bodyText) as Record<string, unknown>;
     const error = asRecord(parsed.error);
@@ -752,7 +752,7 @@ export async function probeModelCapabilities(
 /** Pull the assistant's text content out of a chat completion response, robust
  *  to the choice/message/content nesting relays ship. Returns the empty string
  *  when there is no text content (e.g. a pure tool_calls response). */
-async function textOfCompletion(res: ChatCompletionResponse): string {
+async function textOfCompletion(res: ChatCompletionResponse): Promise<string> {
   const choice = res.choices?.[0];
   if (!choice) return '';
   const message = choice.message;

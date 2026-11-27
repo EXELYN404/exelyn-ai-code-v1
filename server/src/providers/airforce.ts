@@ -3,7 +3,7 @@ import { providerHttpError, type CompletionOptions, type KeyValidationResult } f
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import { OpenAICompatProvider } from './openai-compat.js';
 
-async function checkModel(requested: string, returned: string): void {
+async function checkModel(requested: string, returned: string): Promise<void> {
   if (!returned || returned !== requested) {
     throw Object.assign(new Error('Api.Airforce returned a different or missing model identity'), { status: 502 });
   }

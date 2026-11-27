@@ -66,7 +66,7 @@ const PLATFORM_ORDER = ['openai', 'openrouter', 'nvidia'] as const;
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
-export async function listModerationModels(): ModerationModelRow[] {
+export async function listModerationModels(): Promise<ModerationModelRow[]> {
   const db = getDb();
   const rows: ModerationModelRow[] = [];
   for (const platform of PLATFORM_ORDER) {
@@ -98,11 +98,11 @@ export async function listModerationModels(): ModerationModelRow[] {
   }
   return rows;
 }
-async function getDefaultModel(): string | null {
+async function getDefaultModel(): Promise<string | null> {
   const models = listModerationModels();
   return models.length > 0 ? models[0].modelId : null;
 }
-export async function resolveModel(requestedModel: string | undefined): string | null {
+export async function resolveModel(requestedModel: string | undefined): Promise<string | null> {
   if (!requestedModel || requestedModel === 'text-moderation-stable' || requestedModel === 'text-moderation-latest') {
     return getDefaultModel();
   }
@@ -149,7 +149,7 @@ async function logModerationRequest(
   status: 'success' | 'error',
   latencyMs: number,
   error: string | null,
-): void {
+): Promise<void> {
   try {
     const client = getClientContext();
     getDb().prepare(`

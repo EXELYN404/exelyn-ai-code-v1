@@ -60,7 +60,7 @@ const LOOPBACK_RELAY_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1
 
 /** True for a hostname that cannot leave the local machine. `new URL()` keeps
  *  the brackets on an IPv6 literal, hence both spellings of ::1. */
-export async function isLoopbackRelayHostname(hostname: string): boolean {
+export async function isLoopbackRelayHostname(hostname: string): Promise<boolean> {
   const host = hostname.toLowerCase();
   return LOOPBACK_RELAY_HOSTNAMES.has(host) || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 }
@@ -68,7 +68,7 @@ export async function isLoopbackRelayHostname(hostname: string): boolean {
 /** Why a URL cannot serve as a Fetch Relay endpoint, or undefined when it can.
  *  Shared by the settings validator and the boot-time env guard so the
  *  dashboard and a headless install agree on what a usable relay looks like. */
-export async function fetchRelayUrlError(url: string): string | undefined {
+export async function fetchRelayUrlError(url: string): Promise<string | undefined> {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -81,7 +81,7 @@ export async function fetchRelayUrlError(url: string): string | undefined {
 }
 
 /** True when the URL names a SOCKS scheme (so it needs SocksProxyAgent, not undici). */
-export async function isSocksProxyUrl(url: string): boolean {
+export async function isSocksProxyUrl(url: string): Promise<boolean> {
   const colon = url.indexOf(':');
   if (colon < 0) return false;
   return (SOCKS_SCHEMES as readonly string[]).includes(url.slice(0, colon + 1).toLowerCase());
@@ -90,7 +90,7 @@ export async function isSocksProxyUrl(url: string): boolean {
 /** Reduce a proxy/relay URL to a safe connection hint. Relay paths commonly
  * act as bearer secrets, while query strings may contain target templates or
  * credentials, so neither is safe to print. */
-async function redactProxyUrl(url: string): string {
+async function redactProxyUrl(url: string): Promise<string> {
   try {
     const parsed = new URL(url);
     const credentials = parsed.username || parsed.password ? '***@' : '';
@@ -107,7 +107,7 @@ async function redactProxyUrl(url: string): string {
 const ENV_PROXY_FALLBACKS = ['ALL_PROXY', 'HTTPS_PROXY', 'HTTP_PROXY'] as const;
 
 /** Read an env var in either the upper- or lower-case spelling. */
-async function readEnv(name: string): string {
+async function readEnv(name: string): Promise<string> {
   return (process.env[name] ?? process.env[name.toLowerCase()] ?? '').trim();
 }
 
@@ -133,7 +133,7 @@ async function resolveProxySource(dbValue: string): { url: string; source: strin
  * throws, so without this the proxy was logged as invalid and every request
  * silently went direct (#1373).
  */
-export async function normalizeProxyUrl(url: string): string {
+export async function normalizeProxyUrl(url: string): Promise<string> {
   const trimmed = url.trim();
   if (!trimmed || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
   return `http://${trimmed}`;
@@ -249,7 +249,7 @@ async function parseGsettingsProxy(): { url: string; source: string } {
  * comma-separated: `localhost,.internal.corp,example.com,*`. A bare domain
  * also covers its subdomains, matching curl/git behaviour.
  */
-async function parseNoProxy(value: string): string[] {
+async function parseNoProxy(value: string): Promise<string[]> {
   return value
     .split(',')
     .map(s => s.trim().toLowerCase())
@@ -258,7 +258,7 @@ async function parseNoProxy(value: string): string[] {
 }
 
 /** True when NO_PROXY says this hostname must be reached directly. */
-async function noProxyMatches(hostname: string): boolean {
+async function noProxyMatches(hostname: string): Promise<boolean> {
   if (_noProxyRules.length === 0) return false;
   // Trailing dot (FQDN form) and IPv6 brackets are noise for matching.
   const host = hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
@@ -318,7 +318,7 @@ const perKeyCached = new Map<string, { dispatcher: unknown | undefined; isSocks:
 const PER_KEY_FAILURE_TTL_MS = 30_000;
 const PER_KEY_CACHE_MAX = 32;
 
-async function rememberPerKeyDispatcher(proxyUrl: string, entry: { dispatcher: unknown | undefined; isSocks: boolean; ts: number }): void {
+async function rememberPerKeyDispatcher(proxyUrl: string, entry: { dispatcher: unknown | undefined; isSocks: boolean; ts: number }): Promise<void> {
   // Delete-then-set so re-use moves an entry to the young end of the map and
   // eviction takes the genuinely least-recently-used URL.
   perKeyCached.delete(proxyUrl);
@@ -331,7 +331,7 @@ async function rememberPerKeyDispatcher(proxyUrl: string, entry: { dispatcher: u
 }
 
 /** Called once at startup (after initDb) and on PUT /api/settings/proxy. */
-export async function applyProxyUrl(dbValue: string): void {
+export async function applyProxyUrl(dbValue: string): Promise<void> {
   const { url, source } = resolveProxySource(dbValue);
   _proxyUrl = url;
   _proxyUrlSource = source;
@@ -364,7 +364,7 @@ export async function applyProxyUrl(dbValue: string): void {
  * plaintext relay to a remote host does work, but leaks the provider key and
  * the relay token it carries, so that one only earns a warning.
  */
-async function enforceRelayUrlPolicy(): void {
+async function enforceRelayUrlPolicy(): Promise<void> {
   if (_proxyMode !== 'fetch-relay' || !_proxyUrl) return;
   let protocol = '';
   try { protocol = new URL(_proxyUrl).protocol; } catch { /* handled below */ }
@@ -387,27 +387,27 @@ const error = fetchRelayUrlError(_proxyUrl);
  * outbound request goes direct until the user re-saves the setting (#949).
  * Safe to call more than once; it is idempotent.
  */
-export async function restoreProxySettings(): void {
+export async function restoreProxySettings(): Promise<void> {
   applyProxyUrl(getSetting('proxy_url') ?? '');
   applyProxyMode(getSetting('proxy_mode') ?? 'forward');
   applyFetchRelayToken(decodeFetchRelayToken(getSetting('fetch_relay_token') ?? ''));
   applyProxyEnabled(getSetting('proxy_enabled') !== '0'); // default: enabled
   applyProxyBypass(getSetting('proxy_bypass') ?? '');
 }
-export async function getProxyUrl(): string {
+export async function getProxyUrl(): Promise<string> {
   return _proxyUrl;
 }
 
 /** Set how the global proxy URL is used. An explicit PROXY_MODE wins. A legacy
  * PROXY_URL (or an ambient standard proxy variable) without PROXY_MODE always
  * stays a forward proxy, regardless of a saved dashboard mode. */
-export async function applyProxyMode(dbValue: string): void {
+export async function applyProxyMode(dbValue: string): Promise<void> {
   const envMode = readEnv('PROXY_MODE');
   const candidate = envMode || (_proxyUrlSource === 'dashboard' ? dbValue.trim() : 'forward');
   _proxyMode = candidate === 'fetch-relay' ? 'fetch-relay' : 'forward';
   enforceRelayUrlPolicy();
 }
-export async function getProxyMode(): ProxyMode {
+export async function getProxyMode(): Promise<ProxyMode> {
   return _proxyMode;
 }
 
@@ -415,20 +415,20 @@ export async function getProxyMode(): ProxyMode {
  * The environment wins so headless deployments never expose or overwrite it
  * through the dashboard. This token is separate from the provider's
  * Authorization header, which is preserved for the upstream request. */
-export async function applyFetchRelayToken(dbValue: string): void {
+export async function applyFetchRelayToken(dbValue: string): Promise<void> {
   _fetchRelayToken = readEnv('FETCH_RELAY_TOKEN') || dbValue.trim();
 }
-export async function getFetchRelayToken(): string {
+export async function getFetchRelayToken(): Promise<string> {
   return _fetchRelayToken;
 }
 
 /** Encrypt the dashboard-saved Relay credential at rest. The environment form
  * never enters the database. */
-export async function encodeFetchRelayToken(value: string): string {
+export async function encodeFetchRelayToken(value: string): Promise<string> {
   const trimmed = value.trim();
   return trimmed ? JSON.stringify(encrypt(trimmed)) : '';
 }
-async function decodeFetchRelayToken(value: string): string {
+async function decodeFetchRelayToken(value: string): Promise<string> {
   if (!value) return '';
   try {
     const parsed = JSON.parse(value) as { encrypted?: string; iv?: string; authTag?: string };
@@ -441,16 +441,16 @@ async function decodeFetchRelayToken(value: string): string {
 }
 
 /** Toggle the proxy on/off without losing the URL. */
-export async function applyProxyEnabled(enabled: boolean): void {
+export async function applyProxyEnabled(enabled: boolean): Promise<void> {
   _proxyEnabled = enabled;
   if (!enabled) console.log('[proxy] Disabled — requests go direct.');
 }
-export async function isProxyEnabled(): boolean {
+export async function isProxyEnabled(): Promise<boolean> {
   return _proxyEnabled;
 }
 
 /** Set which platforms bypass the proxy. Comma-separated string from DB. */
-export async function applyProxyBypass(platformsCsv: string): void {
+export async function applyProxyBypass(platformsCsv: string): Promise<void> {
   _bypassPlatforms = new Set(
     platformsCsv
       .split(',')
@@ -461,12 +461,12 @@ export async function applyProxyBypass(platformsCsv: string): void {
     console.log(`[proxy] Bypass for: ${[..._bypassPlatforms].join(', ')}`);
   }
 }
-export async function getProxyBypassPlatforms(): string[] {
+export async function getProxyBypassPlatforms(): Promise<string[]> {
   return [..._bypassPlatforms];
 }
 
 /** The NO_PROXY rules currently in effect (parsed from the env at apply time). */
-export async function getNoProxyRules(): string[] {
+export async function getNoProxyRules(): Promise<string[]> {
   return [..._noProxyRules];
 }
 
@@ -491,7 +491,7 @@ export async function getNoProxyRules(): string[] {
  * http://127.0.0.1:11434 sent through the SOCKS proxy resolves at the far end
  * and reaches the REMOTE host's Ollama.
  */
-async function shouldBypassProxy(url: string, platform?: string): boolean {
+async function shouldBypassProxy(url: string, platform?: string): Promise<boolean> {
   if (!_proxyEnabled) return true;
   if (platform && _bypassPlatforms.has(platform.toLowerCase())) return true;
 
@@ -571,7 +571,7 @@ async function abortError(
   type: ProxyRequestType,
   timeoutMs: number | undefined,
   elapsedMs?: number,
-): DOMException {
+): Promise<DOMException> {
   const tag = describeAbort(platform, type, timeoutMs);
   const timing = typeof elapsedMs === 'number' ? ` after ${elapsedMs}ms` : '';
   return new DOMException(`The operation was aborted (${tag})${timing}`, 'AbortError');
@@ -587,7 +587,7 @@ export async function describeAbort(
   platform: string | undefined,
   type: ProxyRequestType,
   timeoutMs: number | undefined,
-): string {
+): Promise<string> {
   const p = (platform && platform.trim()) || 'unknown';
   const t = type || 'unknown';
   if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
@@ -606,7 +606,7 @@ const seconds = Math.max(1, Math.round(timeoutMs / 1000));
  * says which it was. "fetch failed" stays as the prefix, which the
  * retry classifier matches on.
  */
-export async function describeFetchFailure(err: unknown, url: string, platform?: string): void {
+export async function describeFetchFailure(err: unknown, url: string, platform?: string): Promise<void> {
   if (!(err instanceof TypeError) || err.message !== 'fetch failed') return;
   let code = '';
   const seen = new Set<unknown>();
@@ -636,7 +636,7 @@ async function enrichAbort(
   platform: string | undefined,
   type: ProxyRequestType,
   timeoutMs: number | undefined,
-): Error {
+): Promise<Error> {
   if (!err || typeof err !== 'object') return err as Error;
   const e = err as Error & { name?: string; cause?: unknown };
   const isAbort = e.name === 'AbortError' || /aborted/i.test(e.message ?? '');
@@ -671,7 +671,7 @@ export async function socksHostnameLookup(
   hostname: string,
   _options: unknown,
   callback: (err: null, address: string, family: number) => void,
-): void {
+): Promise<void> {
   callback(null, hostname, 4);
 }
 async function socksFetch(
@@ -862,13 +862,13 @@ const response = await dispatchFetch(url, init, platform, requestType, timeoutMs
  * without a working proxy transport must fail rather than silently go direct.
  * This is independent of model failover (which the request router controls).
  */
-async function requiresOutboundProxy(platform?: string): boolean {
+async function requiresOutboundProxy(platform?: string): Promise<boolean> {
   if (!platform) return false;
   return readEnv('PROXY_REQUIRED_PLATFORMS')
     .split(',')
     .some(value => value.trim().toLowerCase() === platform.toLowerCase());
 }
-async function proxyRequiredError(platform: string | undefined, reason: string): Error {
+async function proxyRequiredError(platform: string | undefined, reason: string): Promise<Error> {
   return Object.assign(
     new Error(`Outbound proxy required for ${platform ?? 'unknown'}: ${reason}`),
     { code: 'PROXY_REQUIRED_UNAVAILABLE' },
@@ -1031,7 +1031,7 @@ const ProxyAgentCtor = await loadHttpProxyAgent();
  * it never triggers the lazy undici import) — "configured + enabled" is exactly
  * what the badge means.
  */
-export async function isProxyActive(): boolean {
+export async function isProxyActive(): Promise<boolean> {
   if (!_initialized) applyProxyUrl('');
   return _proxyEnabled && !!_proxyUrl;
 }
@@ -1040,7 +1040,7 @@ export async function isProxyActive(): boolean {
  *  sleep/wake recovery to drop pooled TCP connections that died while the
  *  host was suspended (undici keeps them warm and would hand a dead socket
  *  to the first post-wake request). */
-export async function flushProxyCache(): void {
+export async function flushProxyCache(): Promise<void> {
   // Outbound-proxy dispatcher (only in play when a proxy URL is configured).
   cached = null;
   // The default no-proxy path is bare fetch() on Node's GLOBAL undici

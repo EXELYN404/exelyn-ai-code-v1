@@ -29,7 +29,7 @@ const reader = response.body.getReader(), chunks: Buffer[] = [];
 }
 
 /** Check actual PCM chunks rather than trusting MIME, an ID3 tag or RIFF alone. */
-async function validWave(audio: Buffer): boolean {
+async function validWave(audio: Buffer): Promise<boolean> {
   if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') return false;
   let format: Buffer | undefined, data: Buffer | undefined;
   for (let offset = 12; offset + 8 <= audio.length;) {

@@ -192,7 +192,7 @@ const MISSING_KEY_HINTS: Record<string, string> = {
   pollinations: 'pollinations now requires an API key — get one at enter.pollinations.ai',
 };
 
-async function missingKeyWarning(input: z.infer<typeof keySchema>): string | null {
+async function missingKeyWarning(input: z.infer<typeof keySchema>): Promise<string | null> {
   const platform = input.platform.trim();
   if (platform === 'custom' || input.key?.trim()) return null;
   const provider = resolveProvider(platform as never);
@@ -200,7 +200,7 @@ async function missingKeyWarning(input: z.infer<typeof keySchema>): string | nul
   const hint = MISSING_KEY_HINTS[platform] ?? `${platform} requires an API key — add "key" to this entry or remove it`;
   return `${hint}; entry skipped`;
 }
-async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
+async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): Promise<number> {
   const platform = input.platform.trim();
   const enabled = input.enabled === false ? 0 : 1;
   const isCustom = platform === 'custom';
@@ -245,12 +245,12 @@ const inserted = db.prepare(`
   `).run(platform, label, key.encrypted, key.iv, key.authTag, enabled);
   return Number(inserted.lastInsertRowid);
 }
-async function normalizeModelEntry(entry: z.infer<typeof modelEntrySchema>): NormalizedCustomModel {
+async function normalizeModelEntry(entry: z.infer<typeof modelEntrySchema>): Promise<NormalizedCustomModel> {
   if (typeof entry === 'string') return { modelId: entry.trim(), displayName: entry.trim() };
   const modelId = entry.model.trim();
   return { ...entry, modelId, displayName: entry.displayName?.trim() || modelId };
 }
-async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, updateExisting = true): void {
+async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, updateExisting = true): Promise<void> {
   const existing = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
   if (existing) {
     if (updateExisting) {
@@ -267,7 +267,7 @@ const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_con
   // own fallback_config insert.
   ensureModelInProfiles(db, modelDbId);
 }
-async function registerCustomProvider(db: Db, input: z.infer<typeof customProviderSchema>): number {
+async function registerCustomProvider(db: Db, input: z.infer<typeof customProviderSchema>): Promise<number> {
   const keyId = upsertApiKey(db, {
     platform: 'custom',
     key: input.apiKey,
@@ -325,7 +325,7 @@ async function registerCustomProvider(db: Db, input: z.infer<typeof customProvid
   }
   return registered;
 }
-async function modelPatchFromInput(input: z.infer<typeof modelSchema>): ModelOverridePatch {
+async function modelPatchFromInput(input: z.infer<typeof modelSchema>): Promise<ModelOverridePatch> {
   const patch: ModelOverridePatch = {};
   for (const key of [
     'displayName', 'intelligenceRank', 'speedRank', 'sizeLabel',
@@ -360,7 +360,7 @@ async function resolveDeclaredModel(
   platform: string,
   modelId: string,
   endpoint: string | undefined,
-): DeclaredModelRow | undefined {
+): Promise<DeclaredModelRow | undefined> {
   const rows = db.prepare(
     'SELECT id, platform, model_id, key_id, source, endpoint_scope FROM models WHERE platform = ? AND model_id = ? ORDER BY id',
   ).all(platform, modelId) as DeclaredModelRow[];
@@ -386,7 +386,7 @@ async function resolveDeclaredModel(
   }
   return rows[0];
 }
-async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
+async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): Promise<void> {
   const platform = input.platform.trim();
   const modelId = input.modelId.trim();
   clearCatalogModelTombstone(db, 'chat', platform, modelId);
@@ -459,7 +459,7 @@ const patch = modelPatchFromInput(input);
   }
   ensureFallbackRow(db, existing.id, input.fallbackEnabled ?? input.enabled !== false, input.fallbackEnabled !== undefined);
 }
-async function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema>[]): number {
+async function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema>[]): Promise<number> {
   const update = db.prepare('UPDATE fallback_config SET priority = ?, enabled = ? WHERE model_db_id = ?');
   let changed = 0;
   entries.forEach(async (entry, i) => {
@@ -471,7 +471,7 @@ async function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema
   });
   return changed;
 }
-export async function applyDeclarativeConfig(input: unknown, source = 'inline'): DeclarativeConfigResult {
+export async function applyDeclarativeConfig(input: unknown, source = 'inline'): Promise<DeclarativeConfigResult> {
   const parsed = declarativeConfigSchema.safeParse(input);
   if (!parsed.success) {
     throw new Error(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
@@ -576,7 +576,7 @@ export async function activateConfiguredLicense(key: string): Promise<void> {
     console.warn(`[config] license activation failed: ${err instanceof Error ? err.message : err}`);
   }
 }
-export async function applyDeclarativeConfigFromEnv(): DeclarativeConfigResult {
+export async function applyDeclarativeConfigFromEnv(): Promise<DeclarativeConfigResult> {
   const loaded = readConfigFromEnv();
   if (!loaded) {
     return { applied: false, admin: false, license: false, keys: 0, customModels: 0, models: 0, fallback: 0, routing: false, warnings: [] };

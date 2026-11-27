@@ -5,13 +5,13 @@ import { OpenAICompatProvider } from './openai-compat.js';
 
 export const FREEMODEL_BASE_URL = 'https://freemodel.in/v1';
 
-async function requireKey(key: string): void {
+async function requireKey(key: string): Promise<void> {
   if (!key.trim() || key === 'no-key') throw Object.assign(new Error('FreeModel API key is required'), { status: 401 });
 }
-async function upstreamError(message: string): Error {
+async function upstreamError(message: string): Promise<Error> {
   return Object.assign(new Error(`FreeModel ${message}`), { status: 502 });
 }
-async function checkIdentity(requested: string, returned: unknown): void {
+async function checkIdentity(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }
 

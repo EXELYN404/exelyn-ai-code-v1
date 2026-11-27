@@ -72,7 +72,7 @@ const SETTING_APPLIED_JSON = 'catalog_applied_json';
 const SETTING_LAST_SYNC_MS = 'catalog_last_sync_ms';
 const SETTING_LAST_ERROR = 'catalog_last_error';
 
-export async function catalogBaseUrl(): string {
+export async function catalogBaseUrl(): Promise<string> {
   return (process.env.CATALOG_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/$/, '');
 }
 type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -87,10 +87,10 @@ let fallbackFetch: FetchLike | null = null;
  * activation always showed "HTTP 502" while the same URL opened fine in a
  * browser. Server and Docker installs never set this.
  */
-export async function setCatalogFallbackFetch(fn: FetchLike | null): void {
+export async function setCatalogFallbackFetch(fn: FetchLike | null): Promise<void> {
   fallbackFetch = fn;
 }
-async function describeFetchError(err: unknown): string {
+async function describeFetchError(err: unknown): Promise<string> {
   const e = err as { message?: string; cause?: { code?: string; message?: string } } | undefined;
   const cause = e?.cause?.code ?? e?.cause?.message;
   return cause ? `${e?.message ?? 'fetch failed'} (${cause})` : String(e?.message ?? err);
@@ -119,7 +119,7 @@ export async function catalogFetch(input: string | URL, init?: RequestInit): Pro
     return fetch(input, init);
   }
 }
-async function catalogPublicKey(): crypto.KeyObject {
+async function catalogPublicKey(): Promise<crypto.KeyObject> {
   const pem = process.env.CATALOG_PUBKEY ? process.env.CATALOG_PUBKEY.replace(/\\n/g, '\n') : PINNED_CATALOG_PUBKEY;
   return crypto.createPublicKey({ key: pem, format: 'pem' });
 }
@@ -300,7 +300,7 @@ export interface SyncResult {
  * check (e.g. `embeddings[3].dimensions is not a number`), capped so a
  * garbage body cannot turn the warning into a megabyte of log.
  */
-export async function catalogShapeProblems(value: unknown): string[] {
+export async function catalogShapeProblems(value: unknown): Promise<string[]> {
   const problems: string[] = [];
   const CAP = 8;
   const fail = async (msg: string) => {
@@ -438,7 +438,7 @@ export async function catalogShapeProblems(value: unknown): string[] {
 
 /** Minimal structural check — enough to fail loudly on a wrong/garbled body.
  *  catalogShapeProblems is the diagnostic twin; keep them in lockstep. */
-async function isCatalog(value: unknown): value is Catalog {
+async function isCatalog(value: unknown): Promise<value is Catalog> {
   return catalogShapeProblems(value).length === 0;
 }
 
@@ -472,7 +472,7 @@ export const DISCOVERED_MODEL_SOURCE = 'discovered';
 
 /** Every platform a catalog document manages: any row in any registry, plus
  *  the names-only managedPlatforms list. */
-async function catalogPlatforms(catalog: Catalog): Set<string> {
+async function catalogPlatforms(catalog: Catalog): Promise<Set<string>> {
   const platforms = new Set<string>();
   for (const m of catalog.models) platforms.add(m.platform);
   for (const m of catalog.embeddings ?? []) platforms.add(m.platform);
@@ -493,7 +493,7 @@ let appliedPlatformsCache: { raw: string; platforms: Set<string> } | null = null
  * limits, so the audited catalog, not an upstream /models list, decides what
  * those providers serve.
  */
-export async function appliedCatalogPlatforms(db: Db): Set<string> {
+export async function appliedCatalogPlatforms(db: Db): Promise<Set<string>> {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON) as { value: string } | undefined;
   const raw = row?.value ?? '';
   if (appliedPlatformsCache && appliedPlatformsCache.raw === raw) return appliedPlatformsCache.platforms;
@@ -507,7 +507,7 @@ export async function appliedCatalogPlatforms(db: Db): Set<string> {
   appliedPlatformsCache = { raw, platforms };
   return platforms;
 }
-export async function applyCatalog(db: Db, catalog: Catalog): NonNullable<SyncResult['counts']> {
+export async function applyCatalog(db: Db, catalog: Catalog): Promise<NonNullable<SyncResult['counts']>> {
   // One transaction for the whole apply (#1047): the body runs hundreds of
   // individual statements, and under WAL each one outside a transaction is its
   // own commit + fsync executed on the event loop. On slow storage that made
@@ -526,10 +526,10 @@ export async function applyCatalog(db: Db, catalog: Catalog): NonNullable<SyncRe
  * `syncCatalog`'s own same-as-applied guard, so for that path the check is
  * always true and nothing changes.
  */
-async function catalogBringsNewEvidence(catalog: Catalog): boolean {
+async function catalogBringsNewEvidence(catalog: Catalog): Promise<boolean> {
   return getSetting(SETTING_APPLIED_VERSION) !== catalog.version || getSetting(SETTING_APPLIED_TIER) !== catalog.tier;
 }
-async function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['counts']> {
+async function applyCatalogInner(db: Db, catalog: Catalog): Promise<NonNullable<SyncResult['counts']>> {
   const counts = { updated: 0, inserted: 0, removed: 0, skippedUnknownPlatform: 0, quirks: 0 };
   // Read once: the applied-version settings are only written after this
   // transaction returns, so they cannot change underneath the loop.
@@ -1290,7 +1290,7 @@ export async function refreshLicenseStatus(): Promise<LicenseStatus | null> {
     return getCachedLicenseStatus();
   }
 }
-export async function getCachedLicenseStatus(): LicenseStatus | null {
+export async function getCachedLicenseStatus(): Promise<LicenseStatus | null> {
   const raw = getSetting(SETTING_LICENSE_STATUS);
   if (!raw) return null;
   try {
@@ -1306,7 +1306,7 @@ export interface CatalogSyncState {
   lastSyncMs: number | null;
   lastError: string | null;
 }
-export async function getSyncState(): CatalogSyncState {
+export async function getSyncState(): Promise<CatalogSyncState> {
   return {
     baseUrl: catalogBaseUrl(),
     appliedVersion: getSetting(SETTING_APPLIED_VERSION) ?? null,
@@ -1355,7 +1355,7 @@ let cancelBootTimer: (() => void) | null = null;
 let cancelInterval: (() => void) | null = null;
 let cancelRetryTimer: (() => void) | null = null;
 
-export async function startCatalogSync(scheduler: Scheduler): void {
+export async function startCatalogSync(scheduler: Scheduler): Promise<void> {
   if (cancelInterval) return;
   if (process.env.CATALOG_SYNC_DISABLED === '1') {
     console.log('[catalog-sync] disabled via CATALOG_SYNC_DISABLED=1');
@@ -1382,7 +1382,7 @@ export async function startCatalogSync(scheduler: Scheduler): void {
   cancelInterval = scheduler.every(SYNC_INTERVAL_MS, run);
   console.log(`[catalog-sync] polling ${catalogBaseUrl()} every ${SYNC_INTERVAL_MS / 3600000}h`);
 }
-export async function stopCatalogSync(): void {
+export async function stopCatalogSync(): Promise<void> {
   if (cancelBootTimer) {
     cancelBootTimer();
     cancelBootTimer = null;

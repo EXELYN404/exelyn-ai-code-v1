@@ -58,7 +58,7 @@ export const BUILTIN_DISCOVERY_PLATFORMS: readonly Platform[] = ['longcat', 'sil
  *  to models that cost money. */
 export type BuiltinDiscoveryMode = 'auto' | 'manual' | 'off';
 
-export async function builtinDiscoveryMode(): BuiltinDiscoveryMode {
+export async function builtinDiscoveryMode(): Promise<BuiltinDiscoveryMode> {
   const raw = process.env.BUILTIN_MODEL_DISCOVERY?.trim().toLowerCase();
   if (raw === 'auto' || raw === 'off') return raw;
   if (raw === '0' || raw === 'false' || raw === 'disabled') return 'off';
@@ -74,7 +74,7 @@ export interface DiscoveryEligibility {
 }
 
 /** Whether `platform` may fill its model list from its own /models. */
-export async function builtinDiscoveryEligibility(db: Db, platform: string): DiscoveryEligibility {
+export async function builtinDiscoveryEligibility(db: Db, platform: string): Promise<DiscoveryEligibility> {
   if (builtinDiscoveryMode() === 'off') return { eligible: false, reason: 'disabled' };
   if (!(BUILTIN_DISCOVERY_PLATFORMS as readonly string[]).includes(platform)) {
     return { eligible: false, reason: 'not_allowlisted' };
@@ -86,12 +86,12 @@ const provider = getProvider(platform as Platform);
   }
   return { eligible: true, provider };
 }
-export async function isBuiltinDiscoveryEligible(db: Db, platform: string): boolean {
+export async function isBuiltinDiscoveryEligible(db: Db, platform: string): Promise<boolean> {
   return builtinDiscoveryEligibility(db, platform).eligible;
 }
 
 /** A human sentence for an ineligible platform, for route errors. */
-export async function ineligibleMessage(platform: string, reason: IneligibleReason | undefined): string {
+export async function ineligibleMessage(platform: string, reason: IneligibleReason | undefined): Promise<string> {
   switch (reason) {
     case 'disabled':
       return 'Model discovery for built-in providers is turned off (BUILTIN_MODEL_DISCOVERY=off).';
@@ -105,7 +105,7 @@ export async function ineligibleMessage(platform: string, reason: IneligibleReas
 // Catalog-owned rows for this platform in the local DB: chat rows the catalog
 // (or the bundled baseline) wrote, or any embedding / media row, which only
 // the catalog and the bundled baseline write for a built-in platform.
-async function hasCatalogOwnedRows(db: Db, platform: string): boolean {
+async function hasCatalogOwnedRows(db: Db, platform: string): Promise<boolean> {
   const row = db.prepare(`
     SELECT (SELECT COUNT(*) FROM models           WHERE platform = ? AND source = 'catalog')
          + (SELECT COUNT(*) FROM embedding_models WHERE platform = ?)
@@ -136,7 +136,7 @@ export async function discoverBuiltinModels(
 }
 
 /** Discovered model ids already present on this platform, in any provenance. */
-export async function registeredModelIds(db: Db, platform: string): Set<string> {
+export async function registeredModelIds(db: Db, platform: string): Promise<Set<string>> {
   return new Set(
     (db.prepare("SELECT model_id FROM models WHERE platform = ? AND endpoint_scope = ''").all(platform) as { model_id: string }[])
       .map(r => r.model_id),
@@ -167,7 +167,7 @@ export async function registerDiscoveredModels(
   platform: string,
   entries: DiscoveredEntry[],
   options: { explicit: boolean },
-): RegisterDiscoveredResult {
+): Promise<RegisterDiscoveredResult> {
   return db.transaction(async () => {
     const result: RegisterDiscoveredResult = { created: [], existing: [], tombstoned: [] };
     const seed = customModelSeed(db);
@@ -221,7 +221,7 @@ export async function registerDiscoveredModels(
 }
 
 /** Glob match where `*` matches any run of chars (incl. empty). */
-async function patternMatches(pattern: string, id: string): boolean {
+async function patternMatches(pattern: string, id: string): Promise<boolean> {
   const escaped = pattern.split('*').map(seg => seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`^${escaped.join('.*')}$`).test(id);
 }
@@ -256,7 +256,7 @@ export interface BuiltinDiscoveryResult {
   paidSkipped: number;
   failures: Array<{ platform: string; error: string }>;
 }
-async function usableKeys(db: Db, platform: string): KeyRow[] {
+async function usableKeys(db: Db, platform: string): Promise<KeyRow[]> {
   return db.prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
       FROM api_keys
@@ -347,7 +347,7 @@ export async function triggerBuiltinModelDiscovery(
 }
 
 /** Test hook: forget event throttling between cases. */
-export async function resetBuiltinDiscoveryThrottle(): void {
+export async function resetBuiltinDiscoveryThrottle(): Promise<void> {
   inFlight.clear();
   lastEventRunMs.clear();
 }

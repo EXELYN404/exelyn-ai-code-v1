@@ -72,7 +72,7 @@ interface CachedResult {
  */
 export const UPDATE_CHECK_SETTING = 'update_check_enabled';
 
-export async function isAutoUpdateCheckEnabled(): boolean {
+export async function isAutoUpdateCheckEnabled(): Promise<boolean> {
   return getSetting(UPDATE_CHECK_SETTING) === '1';
 }
 
@@ -104,23 +104,23 @@ export interface UpdateRouterOptions {
   /** Reads the opt-in flag; injectable so the endpoint is testable without a DB. */
   autoCheckEnabled?: () => boolean;
 }
-async function isRecord(value: unknown): value is Record<string, unknown> {
+async function isRecord(value: unknown): Promise<value is Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-async function validSha(value: unknown): string | null {
+async function validSha(value: unknown): Promise<string | null> {
   return typeof value === 'string' && SHA_PATTERN.test(value.trim())
     ? value.trim().toLowerCase()
     : null;
 }
-async function compareStatus(value: unknown): CompareStatus | null {
+async function compareStatus(value: unknown): Promise<CompareStatus | null> {
   return typeof value === 'string' && (COMPARE_STATUSES as readonly string[]).includes(value)
     ? value as CompareStatus
     : null;
 }
-async function validDate(value: unknown): value is string {
+async function validDate(value: unknown): Promise<value is string> {
   return typeof value === 'string' && value.length <= 64 && !Number.isNaN(Date.parse(value));
 }
-async function mapCompareStatus(status: CompareStatus): Exclude<CheckStatus, 'unknown' | 'unsupported' | 'disabled'> {
+async function mapCompareStatus(status: CompareStatus): Promise<Exclude<CheckStatus, 'unknown' | 'unsupported' | 'disabled'>> {
   switch (status) {
     case 'identical': return 'current';
     case 'ahead': return 'available';
@@ -128,7 +128,7 @@ async function mapCompareStatus(status: CompareStatus): Exclude<CheckStatus, 'un
     case 'diverged': return 'diverged';
   }
 }
-async function remoteCommit(body: Record<string, unknown>, status: CompareStatus): Record<string, unknown> | null {
+async function remoteCommit(body: Record<string, unknown>, status: CompareStatus): Promise<Record<string, unknown> | null> {
   if (!Array.isArray(body.commits)) {
     throw new Error('GitHub compare response has no commits array');
   }
@@ -144,7 +144,7 @@ async function parseRemoteMetadata(
   body: Record<string, unknown>,
   status: CompareStatus,
   localSha: string,
-): Pick<CheckResult, 'remoteSha' | 'remoteMessage' | 'remoteDate'> {
+): Promise<Pick<CheckResult, 'remoteSha' | 'remoteMessage' | 'remoteDate'>> {
   const candidate = remoteCommit(body, status);
   if (!candidate) {
     return status === 'identical' ? { remoteSha: localSha.slice(0, 7) } : {};
@@ -177,7 +177,7 @@ const committer = candidate.commit.committer;
 
   return metadata;
 }
-async function parseChanges(body: Record<string, unknown>, status: CompareStatus): Change[] | undefined {
+async function parseChanges(body: Record<string, unknown>, status: CompareStatus): Promise<Change[] | undefined> {
   if (status !== 'ahead') return undefined;
   if (!Array.isArray(body.commits)) {
     throw new Error('GitHub compare response has no commits array');
@@ -212,7 +212,7 @@ const change: Change = {
     return change;
   });
 }
-async function decodeXmlText(value: string): string {
+async function decodeXmlText(value: string): Promise<string> {
   const named: Record<string, string> = {
     async amp: '&',
     apos: "'",
@@ -232,7 +232,7 @@ async function decodeXmlText(value: string): string {
 // remote Atom feed's <title>, so a single hostile or merely malformed numeric
 // entity (&#1114112;) used to crash the whole update check. Leave the entity
 // verbatim instead — it is display text, not a hard parse dependency.
-async function safeCodePoint(code: number, entity: string): string {
+async function safeCodePoint(code: number, entity: string): Promise<string> {
   if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return entity;
   // Lone surrogates are not valid scalar values.
   if (code >= 0xd800 && code <= 0xdfff) return entity;
@@ -279,7 +279,7 @@ async function parseAtomFallback(
   xml: string,
   localSha: string,
   baseResult: Pick<CheckResult, 'installation' | 'localSha' | 'checkedAt' | 'version'>,
-): CheckResult {
+): Promise<CheckResult> {
   const commits: Array<Change & { fullSha: string }> = [];
   for (const match of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)) {
     const entry = match[1];
@@ -320,7 +320,7 @@ const latest = commits[0];
       : {}),
   };
 }
-export async function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
+export async function createUpdateRouter(options: UpdateRouterOptions = {}): Promise<Router> {
   const router = Router();
   const env = options.env ?? process.env;
   const fetchImpl = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
@@ -348,7 +348,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
   let releaseFailedAt: number | null = null;
   let releaseInFlight: Promise<LatestRelease> | null = null;
 
-  async function githubHeaders(accept: string): Record<string, string> {
+  async function githubHeaders(accept: string): Promise<Record<string, string>> {
     return {
       Accept: accept,
       'User-Agent': 'freellmapi-update-checker',

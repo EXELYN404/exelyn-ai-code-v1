@@ -10,12 +10,12 @@ const upstreamError = (message: string) => Object.assign(new Error(`JamAI ${mess
 /** The UI collects two fields; the existing encrypted credential stores both.
  * Export/import format: JAMAI_KEY=proj_…:jamai_pat_… . Never put either in a URL.
  * Model rows live only in the signed catalog, not application seeds. */
-export async function jamaiHeaders(credential: string): Record<string, string> {
+export async function jamaiHeaders(credential: string): Promise<Record<string, string>> {
   const match = /^(proj_[A-Za-z0-9_-]+):(jamai_pat_[A-Za-z0-9_-]+)$/.exec(credential.trim());
   if (!match) throw Object.assign(new Error('JamAI requires a project ID and PAT in project_id:PAT form'), { status: 401 });
   return { Authorization: `Bearer ${match[2]}`, 'X-PROJECT-ID': match[1], 'Content-Type': 'application/json' };
 }
-async function checkModel(requested: string, returned: unknown): void {
+async function checkModel(requested: string, returned: unknown): Promise<void> {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }
 export class JamaiProvider extends BaseProvider {

@@ -73,7 +73,7 @@ async function toolError(message: string) {
 
 // ── Tool implementations ─────────────────────────────────────────────────
 
-async function listModels(args: Record<string, unknown>): unknown {
+async function listModels(args: Record<string, unknown>): Promise<unknown> {
   const availableOnly = args.available_only !== false; // default true: agents want what they can use
   const { models, autoContextWindow } = buildModelListing();
   const rows = (availableOnly ? models.filter(m => m.available === 1) : models).map(m => ({
@@ -91,7 +91,7 @@ async function listModels(args: Record<string, unknown>): unknown {
     models: rows,
   };
 }
-async function providerHealth(): unknown {
+async function providerHealth(): Promise<unknown> {
   const db = getDb();
   const now = Date.now();
   const keys = db.prepare(`
@@ -126,7 +126,7 @@ async function providerHealth(): unknown {
   for (const m of availableModels) entry(m.platform).available_models = m.n;
   return Object.fromEntries([...byPlatform.entries()].sort(([a], [b]) => a.localeCompare(b)));
 }
-async function providerList(): unknown {
+async function providerList(): Promise<unknown> {
   const db = getDb();
   const keys = db.prepare(`
     SELECT platform, COUNT(*) AS n,
@@ -147,19 +147,19 @@ async function providerList(): unknown {
     error: k.error,
   }));
 }
-async function clearCacheTool(): unknown {
+async function clearCacheTool(): Promise<unknown> {
   const n = clearCache();
   return { cleared_entries: n };
 }
 
 // Forecasting which free pools are about to run dry is the single most useful
 // thing an agent can ask before committing to a long task on the free tier.
-async function quotaOutlook(): unknown {
+async function quotaOutlook(): Promise<unknown> {
   return getQuotaOutlook();
 }
 const USAGE_RANGES: Record<string, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
 
-async function usageSummary(args: Record<string, unknown>): unknown {
+async function usageSummary(args: Record<string, unknown>): Promise<unknown> {
   // Object.hasOwn: a prototype key ('constructor', 'toString') is truthy via
   // the prototype chain but multiplies to NaN below — fall back to 24h.
   const range = typeof args.range === 'string' && Object.hasOwn(USAGE_RANGES, args.range) ? args.range : '24h';
@@ -195,7 +195,7 @@ async function usageSummary(args: Record<string, unknown>): unknown {
     top_models: topModels,
   };
 }
-async function routingInfo(): unknown {
+async function routingInfo(): Promise<unknown> {
   const scores = getRoutingScores();
   return {
     strategy: scores.strategy,
@@ -210,7 +210,7 @@ async function routingInfo(): unknown {
 }
 const ROUTING_STRATEGIES = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision'] as const;
 
-async function setStrategy(args: Record<string, unknown>): unknown {
+async function setStrategy(args: Record<string, unknown>): Promise<unknown> {
   const strategy = args.strategy;
   if (typeof strategy !== 'string' || !(ROUTING_STRATEGIES as readonly string[]).includes(strategy)) {
     throw new Error(`strategy must be one of: ${ROUTING_STRATEGIES.join(', ')}`);
@@ -230,7 +230,7 @@ const askFreeLlmApiSchema = z.object({
   timeout_ms: z.number().int().min(1_000).max(MAX_MCP_INFERENCE_TIMEOUT_MS).optional(),
 }).strict();
 
-async function mcpDefaultModel(): string {
+async function mcpDefaultModel(): Promise<string> {
   const configured = process.env.MCP_INFERENCE_DEFAULT_MODEL?.trim();
   if (!configured) return 'auto';
   if (configured.length > 256) {
@@ -238,7 +238,7 @@ async function mcpDefaultModel(): string {
   }
   return configured;
 }
-async function mcpInferenceTimeoutMs(): number {
+async function mcpInferenceTimeoutMs(): Promise<number> {
   const raw = process.env.MCP_INFERENCE_TIMEOUT_MS?.trim();
   if (!raw) return DEFAULT_MCP_INFERENCE_TIMEOUT_MS;
   const parsed = Number(raw);
@@ -247,7 +247,7 @@ async function mcpInferenceTimeoutMs(): number {
   }
   return parsed;
 }
-async function loopbackChatCompletionsUrl(req: Request): string {
+async function loopbackChatCompletionsUrl(req: Request): Promise<string> {
   const port = req.socket.localPort;
   if (!port) throw new Error('Cannot determine the local EXELYN AI port for inference');
 
@@ -258,7 +258,7 @@ async function loopbackChatCompletionsUrl(req: Request): string {
   const host = address.includes(':') ? `[${address}]` : address;
   return `http://${host}:${port}/v1/chat/completions`;
 }
-async function assistantText(payload: any): string {
+async function assistantText(payload: any): Promise<string> {
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -350,7 +350,7 @@ const answer = assistantText(payload);
     res.off('close', abortOnDisconnect);
   }
 }
-async function healthcheck(): unknown {
+async function healthcheck(): Promise<unknown> {
   const { models } = buildModelListing();
   const availableModels = models.filter(model => model.available === 1).length;
   const providers = providerHealth() as Record<string, {
@@ -614,7 +614,7 @@ async function dispatchRpc(msg: JsonRpcRequest, id: number | string | null, req:
       return rpcError(id, -32601, `Method not found: ${msg.method}`);
   }
 }
-async function authenticate(req: Request, res: Response): boolean {
+async function authenticate(req: Request, res: Response): Promise<boolean> {
   const token = extractApiToken(req);
   const unifiedKey = getUnifiedApiKey();
   if (!token || !timingSafeStringEqual(token, unifiedKey)) {
@@ -637,7 +637,7 @@ async function authenticate(req: Request, res: Response): boolean {
 // installs start with it off.
 export const MCP_ENABLED_SETTING = 'enable_mcp';
 
-export async function isMcpServerEnabled(): boolean {
+export async function isMcpServerEnabled(): Promise<boolean> {
   return getSetting(MCP_ENABLED_SETTING) === '1';
 }
 

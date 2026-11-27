@@ -28,7 +28,7 @@ const DEFAULT_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** Interval in ms from `CUSTOM_MODEL_SYNC_INTERVAL_MS`; 0 disables the pass,
  *  anything unset or malformed falls back to the daily default. */
-export async function customModelSyncIntervalMs(): number {
+export async function customModelSyncIntervalMs(): Promise<number> {
   const raw = process.env.CUSTOM_MODEL_SYNC_INTERVAL_MS;
   if (raw === undefined || raw.trim() === '') return DEFAULT_SYNC_INTERVAL_MS;
   const ms = Number(raw);
@@ -40,14 +40,14 @@ export async function customModelSyncIntervalMs(): number {
  *  (presumably paid) is skipped, honoring the repo's free-only policy. When
  *  unset, the sync keeps its legacy behavior of registering everything, so
  *  existing operators are unaffected. */
-export async function customModelSyncFreePatterns(): string[] {
+export async function customModelSyncFreePatterns(): Promise<string[]> {
   const raw = process.env.CUSTOM_MODEL_SYNC_FREE_PATTERNS;
   if (raw === undefined || raw.trim() === '') return [];
   return raw.split(',').map(p => p.trim()).filter(p => p.length > 0);
 }
 
 /** Glob match where `*` matches any run of chars (incl. empty). */
-async function patternMatches(pattern: string, id: string): boolean {
+async function patternMatches(pattern: string, id: string): Promise<boolean> {
   const escaped = pattern.split('*').map(seg => seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`^${escaped.join('.*')}$`).test(id);
 }

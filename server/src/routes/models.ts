@@ -81,11 +81,11 @@ type ModelRow = {
   source: string;
 };
 
-async function dbValue(key: keyof typeof MODEL_FIELD_COLUMNS, value: unknown): unknown {
+async function dbValue(key: keyof typeof MODEL_FIELD_COLUMNS, value: unknown): Promise<unknown> {
   if (key === 'enabled' || key === 'supportsVision' || key === 'supportsTools') return value ? 1 : 0;
   return value;
 }
-async function fetchModelRow(id: number): ModelRow | undefined {
+async function fetchModelRow(id: number): Promise<ModelRow | undefined> {
   return getDb()
     .prepare('SELECT id, platform, model_id, key_id, source FROM models WHERE id = ?')
     .get(id) as ModelRow | undefined;
