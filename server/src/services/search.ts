@@ -118,7 +118,7 @@ interface SearchEngineRow {
   key_id: number | null;
   meta_json: string | null;
 }
-export async function parseSearchMeta(raw: string | null): Promise<SearchEngineMeta> {
+export function parseSearchMeta(raw: string | null): SearchEngineMeta {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as SearchEngineMeta;
@@ -620,7 +620,7 @@ export async function searchStatus(): Promise<SearchStatus> {
       : 'ready';
     return { engine: row.model_id, platform: row.platform, state };
   });
-  const inCatalog = new Set(allEngineRows().map(r => r.platform));
+  const inCatalog = new Set((await allEngineRows()).map((r: any) => r.platform));
   const missing = [...new Set(keys.map(k => k.platform))]
     .filter(p => isSearchPlatform(p) && !inCatalog.has(p))
     .sort((a, b) => Object.keys(SEARCH_PLATFORM_INFO).indexOf(a) - Object.keys(SEARCH_PLATFORM_INFO).indexOf(b));
@@ -804,14 +804,14 @@ export async function listSearchEngines(): Promise<SearchEngineView[]> {
   `).all(...SEARCH_ENGINE_PLATFORMS)) as { id: number; platform: string; enabled: number; status: string }[];
   const healthy = (k: { enabled: number; status: string }) => k.enabled === 1 && (k.status === 'healthy' || k.status === 'unknown');
   const monthCounts = new Map(
-    (db.prepare(`
+    ((await db.prepare(`
       SELECT platform, engine_id, COUNT(*) AS n FROM search_requests
        WHERE status = 'ok' AND created_at >= datetime('now', 'start of month')
        GROUP BY platform, engine_id
-    `).all() as { platform: string; engine_id: string; n: number }[]).map(r => [`${r.platform}:${r.engine_id}`, r.n]),
+    `).all()) as { platform: string; engine_id: string; n: number }[]).map((r: any) => [`${r.platform}:${r.engine_id}`, r.n]),
   );
 
-  return orderedEngines().map(async row => {
+  return Promise.all((await orderedEngines()).map(async row => {
     const meta = parseSearchMeta(row.meta_json);
     const keys = row.platform === 'custom'
       ? keyRows.filter(k => k.id === row.key_id)
@@ -835,7 +835,7 @@ export async function listSearchEngines(): Promise<SearchEngineView[]> {
       healthyKeyCount: keys.filter(healthy).length,
       searchesThisMonth: monthCounts.get(engineKey(row)) ?? 0,
     };
-  });
+  }));
 }
 
 /** Turn an engine on/off and/or move it to `priority` (0 = first/default).
@@ -843,18 +843,18 @@ export async function listSearchEngines(): Promise<SearchEngineView[]> {
  *  the local order. Returns false when the id is not a search engine. */
 export async function updateSearchEngine(id: number, patch: { enabled?: boolean; priority?: number }): Promise<boolean> {
   const db = getDb();
-  const ordered = orderedEngines();
-  const target = ordered.find(r => r.id === id);
+  const ordered = await orderedEngines();
+  const target = ordered.find((r: any) => r.id === id);
   if (!target) return false;
   if (patch.enabled !== undefined) {
     db.prepare('UPDATE media_models SET enabled = ? WHERE id = ?').run(patch.enabled ? 1 : 0, id);
   }
   if (patch.priority !== undefined) {
-    const rest = ordered.filter(r => r.id !== id);
+    const rest = ordered.filter((r: any) => r.id !== id);
     const index = Math.max(0, Math.min(Math.floor(patch.priority), rest.length));
     rest.splice(index, 0, target);
     const overrides: Record<string, number> = {};
-    rest.forEach(async (r, i) => { overrides[engineKey(r)] = i; });
+    rest.forEach((r: any, i: number) => { overrides[engineKey(r)] = i; });
     setSetting(PRIORITY_OVERRIDES_SETTING, JSON.stringify(overrides));
   }
   return true;
@@ -898,7 +898,7 @@ export async function searchAnalytics(range: SearchAnalyticsRange): Promise<Sear
     SELECT COUNT(*) AS n FROM search_requests WHERE status = 'ok' AND created_at >= datetime('now', 'start of day')
   `).get() as { n: number }).n;
 
-  const names = new Map(allEngineRows().map(r => [r.model_id, r.display_name]));
+  const names = new Map((await allEngineRows()).map((r: any) => [r.model_id, r.display_name]));
   const byEngine = (db.prepare(`
     SELECT engine_id, COUNT(*) AS n FROM search_requests
      ${where ? `${where} AND` : 'WHERE'} status = 'ok'
