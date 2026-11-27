@@ -262,7 +262,7 @@ async function partsToString(content: string | Array<{ type: string; text?: unkn
 // silently emptied. All-text content collapses back to a plain string (the
 // shape upstream chat providers and compression expect); an array comes back
 // only once a message actually carries an image.
-async function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): Promise<string | Array<> { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> {
+function partsToChatContent(content: string | Array<{ type: string; [k: string]: unknown }>): string | Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> {
   if (typeof content === 'string') return content;
   const blocks: Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail?: string } }> = [];
   for (const p of content) {

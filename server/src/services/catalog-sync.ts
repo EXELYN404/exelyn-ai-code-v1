@@ -438,7 +438,7 @@ export async function catalogShapeProblems(value: unknown): Promise<string[]> {
 
 /** Minimal structural check — enough to fail loudly on a wrong/garbled body.
  *  catalogShapeProblems is the diagnostic twin; keep them in lockstep. */
-async function isCatalog(value: unknown): Promise<value is Catalog> {
+function isCatalog(value: unknown): value is Catalog {
   return catalogShapeProblems(value).length === 0;
 }
 

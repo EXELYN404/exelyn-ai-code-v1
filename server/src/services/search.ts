@@ -156,7 +156,7 @@ async function allEngineRows(): Promise<SearchEngineRow[]> {
 
 /** Every search engine row in effective order (local reorder over catalog
  *  priority), each carrying its effective priority. */
-async function orderedEngines(): Promise<Array<SearchEngineRow &> { effectivePriority: number }> {
+async function orderedEngines(): Promise<Array<SearchEngineRow & { effectivePriority: number }>> {
   const overrides = readPriorityOverrides();
   return allEngineRows()
     .map(row => ({ ...row, effectivePriority: overrides[engineKey(row)] ?? row.priority }))

@@ -104,7 +104,7 @@ export interface UpdateRouterOptions {
   /** Reads the opt-in flag; injectable so the endpoint is testable without a DB. */
   autoCheckEnabled?: () => boolean;
 }
-async function isRecord(value: unknown): Promise<value is Record<string, unknown>> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 async function validSha(value: unknown): Promise<string | null> {
@@ -117,7 +117,7 @@ async function compareStatus(value: unknown): Promise<CompareStatus | null> {
     ? value as CompareStatus
     : null;
 }
-async function validDate(value: unknown): Promise<value is string> {
+function validDate(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 64 && !Number.isNaN(Date.parse(value));
 }
 async function mapCompareStatus(status: CompareStatus): Promise<Exclude<CheckStatus, 'unknown' | 'unsupported' | 'disabled'>> {

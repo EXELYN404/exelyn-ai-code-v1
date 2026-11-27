@@ -345,7 +345,7 @@ async function getPenalty(modelDbId: number): Promise<number> {
 /**
  * Get current penalties for all models (for the API/dashboard).
  */
-export async function getAllPenalties(): Promise<Array<> { modelDbId: number; count: number; penalty: number }> {
+export function getAllPenalties(): Array<{ modelDbId: number; count: number; penalty: number }> {
   const result: Array<{ modelDbId: number; count: number; penalty: number }> = [];
   for (const [modelDbId, entry] of rateLimitPenalties) {
     const penalty = getPenalty(modelDbId);
