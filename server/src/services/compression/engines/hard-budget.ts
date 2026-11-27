@@ -35,7 +35,7 @@ const hardBudgetEngine: CompressionEngine = {
       removed.set(candidate.messageIndex, set);
       currentChars -= candidate.length;
     }
-    let linesDropped = 0;
+let linesDropped = 0;
     for (const [messageIndex, indexes] of removed) {
       const message = output[messageIndex];
       const content = textContent(message)!;

@@ -70,7 +70,6 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, keyId: number, platform = PLATFORM): RouteResult {
   return {
     provider: {} as any,
@@ -198,7 +197,7 @@ describe('a 402 benches the key on every model of its platform', async () => {
 // ── 3. exhaustion ladder ─────────────────────────────────────────────────────
 
 const record = (classes: AttemptErrorClass[]): AttemptRecord[] =>
-  classes.map((errorClass, i) => ({ platform: 'fake', modelId: `m${i}`, async keyOrdinal: 1 + (i % 2), errorClass }));
+  classes.map((errorClass, i) => ({ platform: 'fake', modelId: `m${i}`, keyOrdinal: 1 + (i % 2), errorClass }));
 
 describe('exhaustedRetryError only blames the request when every attempt did', async () => {
   it("the reported trail (5× bad request + 3× out of credits) renders a 502, not 'rejected as invalid'", async () => {
@@ -206,7 +205,7 @@ describe('exhaustedRetryError only blames the request when every attempt did', a
       'provider_bad_request', 'provider_bad_request', 'provider_bad_request', 'out_of_credits',
       'provider_bad_request', 'out_of_credits', 'out_of_credits', 'provider_bad_request',
     ]);
-    const body = exhaustedRetryError(NAVY_STALE(), 20, { attempts, async timedOut: true, budgetMs: 45_000 });
+    const body = exhaustedRetryError(NAVY_STALE(), 20, { attempts, timedOut: true, budgetMs: 45_000 });
     expect(body.status).toBe(502);
     expect(body.kind).toBe('upstream');
     expect(body.code).toBe('upstream_failed');
@@ -263,11 +262,7 @@ describe('runFallbackLoop on the reported chain', async () => {
       async state: newFallbackState(),
       timeBudgetMs: 0,
       route: async () => { throw new Error('unused'); },
-      dispatch: async () => 'done',
-      async logFailure: async () => {},
-      async onFatal: async () => {},
-      async onRoutingExhausted: async () => {},
-      async onExhausted: async () => {},
+      dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async () => {}, onExhausted: async () => {},
       ...overrides,
     };
   }
@@ -290,7 +285,7 @@ describe('runFallbackLoop on the reported chain', async () => {
       routeFor(models[2], keyA),
       routeFor(models[2], keyB),
     ];
-    const route = async (): async RouteResult => {
+    const route = async (): RouteResult => {
       for (const c of candidates) {
         if (state.skipModels.has(c.modelDbId)) continue;
         if (state.skipKeys.has(`${c.platform}:${c.modelId}:${c.keyId}`)) continue;
@@ -299,7 +294,7 @@ describe('runFallbackLoop on the reported chain', async () => {
       }
       throw Object.assign(new Error('All models exhausted'), { status: 429 });
     };
-    const dispatch = vi.fn(async (async r: RouteResult) => {
+    const dispatch = vi.fn(async (r: RouteResult) => {
       dispatched.push(`${r.platform}/${r.modelId}/key${r.keyId === keyA ? 'A' : 'B'}`);
       if (r.platform === 'navy') throw NAVY_STALE(r.modelId);
       if (r.keyId === keyA) throw HF_402();

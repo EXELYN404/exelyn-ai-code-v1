@@ -35,8 +35,7 @@ async function seedKey(platform: string, opts: { lastCheckedAt?: string; status?
 async function fakeClock() {
   const state = { t: 0 };
   return {
-    now: () => state.t,
-    async sleep: async (ms: number) => { state.t += ms; },
+    now: () => state.t, sleep: async (ms: number) => { state.t += ms; },
   };
 }
 

@@ -11,7 +11,7 @@ import type { Platform } from '@freellmapi/shared/types.js';
 export const healthRouter = Router();
 
 // Get health status for all platforms
-healthRouter.get('/', async (async _req: Request, res: Response) => {
+healthRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
 
   const platforms = db.prepare(`
@@ -72,8 +72,7 @@ healthRouter.post('/check/:keyId', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-
-  const status = await checkKeyHealth(keyId);
+const status = await checkKeyHealth(keyId);
   res.json({ keyId, status });
 });
 
@@ -97,13 +96,13 @@ healthRouter.post('/quota/:keyId', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-  const db = getDb();
+const db = getDb();
   const row = db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId) as any;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
     return;
   }
-  const provider = resolveProvider(row.platform as Platform, row.base_url);
+const provider = resolveProvider(row.platform as Platform, row.base_url);
   if (!provider || !supportsQuotaPolling(provider)) {
     res.status(400).json({ error: { message: `${row.platform} has no provider-reported quota endpoint` } });
     return;
@@ -114,7 +113,7 @@ healthRouter.post('/quota/:keyId', async (req: Request, res: Response) => {
   const state = getQuotaStateForKeys().filter(
     q => q.keyId === keyId && q.source === 'quota_api',
   );
-  res.json({ keyId, recorded, async quotaStates: state });
+  res.json({ keyId, recorded, quotaStates: state });
 });
 
 // Run one proactive model-probe pass now (#1438 PR 1). The scheduled pass runs

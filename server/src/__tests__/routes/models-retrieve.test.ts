@@ -34,13 +34,12 @@ async function request(app: Express, method: string, path: string, body?: any, h
 
   return { status: res.status, body: json, raw: data };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
 
 describe('GET /v1/models/:id (models.retrieve)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

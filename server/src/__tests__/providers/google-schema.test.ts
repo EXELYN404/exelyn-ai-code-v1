@@ -120,7 +120,8 @@ describe('sanitizeForGemini', () => {
     expect(sanitizeForGemini(true)).toBe(true);
   });
 
-  it('strips examples / const / readOnly / writeOnly (Gemini rejects all with 400)', () => {
+  it('strips examples /
+const / readOnly / writeOnly (Gemini rejects all with 400)', () => {
     // These fields are emitted by Zod, Pydantic, and most JSON-Schema generators
     // (used by opencode, Continue, Cline tool definitions) but rejected by Google's
     // Gemini and Gemma 4 IT generateContent endpoint with "Invalid JSON payload
@@ -155,7 +156,7 @@ describe('sanitizeForGemini', () => {
     // "Invalid JSON payload received. Unknown name 'uniqueItems' at
     //  'tools[0].function_declarations[0].parameters.properties[2].value':
     //  Cannot find field."
-    const input = {
+const input = {
       type: 'object',
       properties: {
         files: {

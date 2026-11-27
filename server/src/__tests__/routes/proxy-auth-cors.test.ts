@@ -25,7 +25,7 @@ async function request(app: Express, method: string, path: string, body?: any, h
 }
 
 describe('Proxy authentication and CORS', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -36,8 +36,7 @@ describe('persisted key health diagnostics', async () => {
     `).run(id, encrypted.encrypted, encrypted.iv, encrypted.authTag, lastError);
     return id;
   }
-
-  async function row(id: number): { status: string; last_health_error: string | null } {
+async function row(id: number): { status: string; last_health_error: string | null } {
     return getDb().prepare('SELECT status, last_health_error FROM api_keys WHERE id = ?').get(id) as any;
   }
 

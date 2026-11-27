@@ -94,8 +94,7 @@ profilesRouter.post('/active', (req: Request, res: Response) => {
     res.json({ activeProfileId: null });
     return;
   }
-
-  const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(Number(profileId)) as any;
+const profile = db.prepare('SELECT id FROM profiles WHERE id = ?').get(Number(profileId)) as any;
   if (!profile) {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
@@ -117,8 +116,7 @@ profilesRouter.get('/:id/models', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-
-  const rows = db.prepare(`
+const rows = db.prepare(`
     SELECT pm.model_db_id, pm.priority, pm.enabled,
            m.platform, m.model_id, m.display_name, m.intelligence_rank,
            m.speed_rank, m.size_label, m.rpm_limit, m.rpd_limit,
@@ -145,8 +143,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const { name, emoji, color, sourceProfileId, empty } = parsed.data;
 
   // Check for case-insensitive duplicate profile names
@@ -155,8 +152,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
     res.status(409).json({ error: { message: `Profile with name '${name}' already exists` } });
     return;
   }
-
-  const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS mx FROM profiles').get() as { mx: number }).mx;
+const maxOrder = (db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS mx FROM profiles').get() as { mx: number }).mx;
 
   let layoutConfig: string | null = null;
   let autoSort: string | null = null;
@@ -167,8 +163,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
       autoSort = source.auto_sort;
     }
   }
-
-  const result = db.prepare(
+const result = db.prepare(
     'INSERT INTO profiles (name, emoji, color, type, sort_order, layout_config, auto_sort, auto_include_new_models) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
   ).run(name, emoji, color, 'custom', maxOrder + 1, layoutConfig, autoSort, empty ? 0 : 1);
 
@@ -192,8 +187,7 @@ profilesRouter.post('/', (req: Request, res: Response) => {
       copyFromDefault(db, profileId);
     }
   }
-
-  const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+const created = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
   res.status(201).json(created);
 });
 
@@ -215,14 +209,12 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-
-  const parsed = updateSchema.safeParse(req.body);
+const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const isProtected = profile.type === 'default' || profile.type === 'builtin';
+const isProtected = profile.type === 'default' || profile.type === 'builtin';
 
   // A chain's name is the address clients route with (auto:<name>), and the
   // built-in names are fixed in docs and client configs. Say so with a 403
@@ -241,8 +233,7 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
       return;
     }
   }
-
-  const updates: string[] = [];
+const updates: string[] = [];
   const values: any[] = [];
   for (const [key, value] of Object.entries(parsed.data)) {
     if (value !== undefined) {
@@ -269,8 +260,7 @@ profilesRouter.put('/:id', (req: Request, res: Response) => {
   if (parsed.data.auto_sort) {
     sortProfileModels(db, profileId, parsed.data.auto_sort);
   }
-
-  const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
+const updated = db.prepare('SELECT id, name, emoji, color, type, is_favorite, sort_order, auto_sort, routing_strategy, layout_config, auto_include_new_models, created_at FROM profiles WHERE id = ?').get(profileId);
   res.json(updated);
 });
 
@@ -289,14 +279,12 @@ profilesRouter.put('/:id/reorder', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-
-  const parsed = reorderSchema.safeParse(req.body);
+const parsed = reorderSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const transaction = db.transaction(() => {
+const transaction = db.transaction(() => {
     db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
     const insert = db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, ?)');
     for (const entry of parsed.data) {
@@ -317,8 +305,7 @@ profilesRouter.post('/:id/reset', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-
-  const baselineLayout = JSON.stringify({
+const baselineLayout = JSON.stringify({
     viewMode: "list",
     compactMode: false,
     limitsMode: false,
@@ -360,7 +347,7 @@ profilesRouter.delete('/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Cannot delete the default profile' } });
     return;
   }
-  const count = db.prepare('SELECT COUNT(*) as cnt FROM profiles').get() as { cnt: number };
+const count = db.prepare('SELECT COUNT(*) as cnt FROM profiles').get() as { cnt: number };
   if (count.cnt <= 1) {
     res.status(400).json({ error: { message: 'Cannot delete the last profile' } });
     return;
@@ -433,8 +420,7 @@ profilesRouter.post('/:id/sort/:preset', (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Profile not found' } });
     return;
   }
-
-  const preset = String(req.params.preset);
+const preset = String(req.params.preset);
   
   try {
     sortProfileModels(db, profileId, preset);

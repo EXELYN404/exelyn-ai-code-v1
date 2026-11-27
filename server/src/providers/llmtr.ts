@@ -34,7 +34,6 @@ async function validationMinGapMs(): number {
   }
   return LLMTR_VALIDATION_MIN_GAP_MS;
 }
-
 export interface LlmtrProviderOptions {
   /** Override the probe pacing floor. 0 disables it. */
   validationMinGapMs?: number;
@@ -43,7 +42,6 @@ export interface LlmtrProviderOptions {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
-
 async function checkModel(requested: string, returned: string): void {
   if (returned !== requested) {
     throw Object.assign(new Error('LLMTR returned a different or missing model identity'), { status: 502 });

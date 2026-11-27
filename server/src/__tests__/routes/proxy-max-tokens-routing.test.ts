@@ -35,7 +35,6 @@ async function post(app: Express, body: any, key: string) {
   try { json = JSON.parse(raw); } catch {}
   return { status: res.status, body: json };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'ok' } }],
   usage: { async prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
@@ -53,7 +52,7 @@ describe('routingReserveTokens (#470)', async () => {
 });
 
 describe('max_tokens no longer starves routing (#470)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

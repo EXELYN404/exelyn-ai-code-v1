@@ -24,7 +24,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 // GET/PUT /api/settings/min-reliability-floor async (#filter): tunable floor that
 // drops chronically-failing models from routing.
 describe('/api/settings/min-reliability-floor', () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

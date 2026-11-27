@@ -17,12 +17,12 @@ it('keeps auth in the upgrade headers with no proxy configured', async () => {
 });
 it('uses a configured HTTP CONNECT dispatcher', async () => {
   applyProxyUrl('http://proxy.example:8080'); await openProviderWebSocket(url, 'rime', options);
-  expect(constructor).toHaveBeenCalledWith(url, { ...options, async dispatcher: expect.any(Object) });
+  expect(constructor).toHaveBeenCalledWith(url, { ...options, dispatcher: expect.any(Object) });
 });
 it('honors a per-key HTTP proxy ahead of a global Fetch Relay', async () => {
   applyProxyUrl('https://relay.example'); applyProxyMode('fetch-relay');
   await withKeyProxy('http://key-proxy.example:8080', () => openProviderWebSocket(url, 'rime', options));
-  expect(constructor).toHaveBeenCalledWith(url, { ...options, async dispatcher: expect.any(Object) });
+  expect(constructor).toHaveBeenCalledWith(url, { ...options, dispatcher: expect.any(Object) });
 });
 it.each(['fetch-relay', 'socks'])('fails closed for unsupported %s rather than bypassing it', async mode => {
   applyProxyUrl(mode === 'socks' ? 'socks5://localhost:1080' : 'https://relay.example');

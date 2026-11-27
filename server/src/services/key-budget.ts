@@ -19,14 +19,12 @@ export interface MonthlyBudgetCaps {
   /** 0 = unlimited. */
   tokenCap: number;
 }
-
 export interface MonthlyUsage {
   /** Successful requests in the current UTC month. */
   requests: number;
   /** Sum of (input_tokens + output_tokens) over those successes. */
   tokens: number;
 }
-
 export type BudgetVerdict =
   | { allowed: true }
   | { allowed: false; reason: 'monthly_request_cap' | 'monthly_token_cap'; retryAfterSec: number };
@@ -36,7 +34,6 @@ function utcNextMonthStartMs(now = Date.now()): number {
   const month = d.getUTCMonth() + 1;
   return Date.UTC(d.getUTCFullYear() + Math.floor(month / 12), month % 12, 1);
 }
-
 interface Reservation { keyId: number; tokens: number }
 // These requests belong to this process and remain reserved until completion,
 // even if a stream outlives the short rate-limit lease timeout. A restarted
@@ -49,7 +46,6 @@ function activeReservations(): Set<Reservation> {
   if (!active) { active = new Set(); reservations.set(db, active); }
   return active;
 }
-
 export function getMonthlyBudgetCaps(keyId: number): MonthlyBudgetCaps {
   const row = getDb().prepare(
     'SELECT monthly_request_cap, monthly_token_cap FROM api_keys WHERE id = ?',
@@ -57,7 +53,6 @@ export function getMonthlyBudgetCaps(keyId: number): MonthlyBudgetCaps {
   if (!row) return { requestCap: 0, tokenCap: 0 };
   return { requestCap: row.monthly_request_cap, tokenCap: row.monthly_token_cap };
 }
-
 export function setMonthlyBudgetCaps(
   keyId: number,
   patch: Partial<MonthlyBudgetCaps>,
@@ -76,7 +71,6 @@ export function setMonthlyBudgetCaps(
   const result = getDb().prepare(`UPDATE api_keys SET ${sets.join(', ')} WHERE id = ?`).run(...values, keyId);
   return result.changes > 0;
 }
-
 export function getMonthlyUsage(keyId: number, now = Date.now()): MonthlyUsage {
   const row = getDb().prepare(`
     SELECT requests, tokens FROM key_monthly_usage WHERE key_id = ? AND month = ?

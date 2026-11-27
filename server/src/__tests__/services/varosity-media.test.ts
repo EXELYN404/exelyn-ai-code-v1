@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.st
 const wav = Buffer.alloc(64); wav.write('RIFF'); wav.write('WAVE', 8);
 const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64)]);
 const mp4 = Buffer.alloc(64); mp4.write('ftyp', 4);
-let async jpeg: Buffer;
+let jpeg: Buffer;
 beforeAll(async () => { jpeg = await sharp({ create: { async width: 16, height: 16, channels: 3, background: '#ff0000' } }).jpeg().toBuffer(); });
 beforeEach(async () => {
   process.env.ENCRYPTION_KEY = '0'.repeat(64); initDb(':memory:'); clearAllCooldowns(Number.MAX_SAFE_INTEGER);

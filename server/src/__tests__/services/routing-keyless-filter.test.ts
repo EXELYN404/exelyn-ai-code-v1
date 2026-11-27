@@ -38,7 +38,6 @@ async function insertModel(platform: string, modelId: string, priority: number):
   db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(id, priority);
   return id;
 }
-
 async function routeError(): any {
   try {
     routeRequest(100);
@@ -97,7 +96,8 @@ describe('keyless-platform prefilter', async () => {
     expect(err.diagnostics).toHaveLength(2);
     expect(err.diagnostics[0]).toContain('google/gemini-1.5-pro');
     expect(err.diagnostics[1]).toBe(
-      '2 model(s) async skipped: no enabled+healthy key for platform (cohere, mistral)'
+      '2 model(s)
+async skipped: no enabled+healthy key for platform (cohere, mistral)'
     );
     expect(err.message).toContain('1 route checked');
     expect(err.message).toContain('2 models skipped: no key configured for their platform.');

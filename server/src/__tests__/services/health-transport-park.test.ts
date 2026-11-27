@@ -61,12 +61,10 @@ describe('transport-error parking (#1510)', async () => {
     `).run(id, `park-${id}`, enc.encrypted, enc.iv, enc.authTag, status);
     return id;
   }
-
-  async function statusOf(id: number): string {
+async function statusOf(id: number): string {
     return (getDb().prepare('SELECT status FROM api_keys WHERE id = ?').get(id) as { status: string }).status;
   }
-
-  async function failTransport(times: number, id: number): Promise<void> {
+async function failTransport(times: number, id: number): Promise<void> {
     validateKey.mockRejectedValue(new Error('getaddrinfo ENOTFOUND api.mistral.ai'));
     for (let i = 0; i < times; i++) await checkKeyHealth(id);
   }

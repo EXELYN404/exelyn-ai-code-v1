@@ -18,7 +18,6 @@ export interface ModelOverridePatch {
   supportsTools?: boolean;
   enabled?: boolean;
 }
-
 type StoredOverrides = Partial<ModelOverridePatch>;
 
 // Keep catalog values separately from effective local edits. Legacy blobs
@@ -51,12 +50,10 @@ function parseOverrides(raw: string | undefined): StoredOverrides {
     return {};
   }
 }
-
 function toDbValue(key: keyof ModelOverridePatch, value: unknown): unknown {
   if (key === 'supportsVision' || key === 'supportsTools' || key === 'enabled') return value ? 1 : 0;
   return value;
 }
-
 function cleanPatch(patch: ModelOverridePatch): StoredOverrides {
   const cleaned: StoredOverrides = {};
   for (const key of Object.keys(OVERRIDE_COLUMNS) as Array<keyof ModelOverridePatch>) {
@@ -89,7 +86,6 @@ function modelRowValue(row: Record<string, unknown> | undefined, key: keyof Mode
   if (key === 'supportsVision' || key === 'supportsTools' || key === 'enabled') return value === 1;
   return value ?? null;
 }
-
 function cachedCatalogDefaults(db: Db, platform: string, modelId: string): StoredOverrides {
   const row = db.prepare("SELECT value FROM settings WHERE key = 'catalog_applied_json'").get() as { value: string } | undefined;
   if (!row) return {};
@@ -136,7 +132,6 @@ export function overriddenFieldNames(overridesJson: string | null | undefined): 
   const stored = parseOverrides(overridesJson ?? undefined);
   return (Object.keys(stored) as Array<keyof ModelOverridePatch>).filter(key => key in OVERRIDE_COLUMNS);
 }
-
 export function isCatalogManagedModel(row: { platform: string; key_id?: number | null; source?: string }): boolean {
   // `source` is the authoritative provenance (models.source: 'catalog', 'user'
   // or 'discovered'). Discovered rows on built-in platforms (#1348) count as
@@ -163,7 +158,6 @@ export interface CatalogModelTombstone {
   reason: string | null;
   createdAt: string;
 }
-
 export function getCatalogModelTombstone(
   db: Db,
   kind: CatalogModelKind,
@@ -195,7 +189,6 @@ export function isCatalogModelTombstoned(
 ): boolean {
   return getCatalogModelTombstone(db, kind, platform, modelId)?.source === 'user';
 }
-
 export function recordCatalogModelTombstone(
   db: Db,
   kind: CatalogModelKind,
@@ -265,7 +258,6 @@ export function reinstateUpstreamRetiredCatalogModel(
   }
   return true;
 }
-
 export function clearCatalogModelTombstone(
   db: Db,
   kind: CatalogModelKind,
@@ -275,7 +267,6 @@ export function clearCatalogModelTombstone(
   db.prepare('DELETE FROM catalog_model_tombstones WHERE kind = ? AND platform = ? AND model_id = ?')
     .run(kind, platform, modelId);
 }
-
 export function upsertModelOverrides(
   db: Db,
   platform: string,
@@ -302,7 +293,7 @@ export function upsertModelOverrides(
         : stored[key] === undefined ? modelRowValue(options.baselineRow, key) : undefined;
       if (captured !== undefined) mergedBaselines[key] = captured as never;
     }
-    const baseline = mergedBaselines[key];
+const baseline = mergedBaselines[key];
     if (options.baselineRow && baseline !== undefined && next === baseline) {
       // Back at the pre-override value: the override (and its baseline) drop
       // out, so the field tracks the catalog again.
@@ -319,7 +310,7 @@ export function upsertModelOverrides(
     db.prepare('DELETE FROM model_overrides WHERE platform = ? AND model_id = ?').run(platform, modelId);
     return {};
   }
-  const blob = { ...merged, [CATALOG_BASELINE_KEY]: mergedBaselines };
+const blob = { ...merged, [CATALOG_BASELINE_KEY]: mergedBaselines };
   db.prepare(`
     INSERT INTO model_overrides (platform, model_id, overrides_json, updated_at)
     VALUES (?, ?, ?, datetime('now'))
@@ -328,7 +319,6 @@ export function upsertModelOverrides(
   `).run(platform, modelId, JSON.stringify(blob));
   return merged;
 }
-
 export function getModelOverrides(
   db: Db,
   platform: string,
@@ -363,7 +353,6 @@ export function modelsWithOverriddenField(
   }
   return pinned;
 }
-
 export function applyModelOverrides(
   db: Db,
   platform: string,
@@ -383,7 +372,6 @@ export function applyModelOverrides(
   db.prepare(`UPDATE models SET ${assignments.join(', ')} WHERE platform = ? AND model_id = ?`).run(...values);
   return true;
 }
-
 export function applyAllModelOverrides(db: Db): number {
   const rows = db.prepare('SELECT platform, model_id FROM model_overrides').all() as { platform: string; model_id: string }[];
   let applied = 0;

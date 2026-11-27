@@ -15,7 +15,6 @@ function seedModel(platform: string, modelId: string, enabled = 1) {
     VALUES (?, ?, ?, 5, 5, 'Medium', NULL, NULL, NULL, NULL, '', ?)
   `).run(platform, modelId, modelId, enabled);
 }
-
 let keySeq = 0;
 function seedKey(platform: string, status: string, enabled = 1, scope: string[] | null = null) {
   keySeq += 1;
@@ -24,7 +23,6 @@ function seedKey(platform: string, status: string, enabled = 1, scope: string[] 
     VALUES (?, ?, 'x', 'x', 'x', ?, ?, ?)
   `).run(platform, `${platform}-${status}-${keySeq}`, status, enabled, scope ? JSON.stringify(scope) : null).lastInsertRowid);
 }
-
 function statusFor(modelId: string) {
   const m = buildModelListing().models.find(x => x.id === modelId);
   return m?.executionStatus;

@@ -85,13 +85,11 @@ async function dbValue(key: keyof typeof MODEL_FIELD_COLUMNS, value: unknown): u
   if (key === 'enabled' || key === 'supportsVision' || key === 'supportsTools') return value ? 1 : 0;
   return value;
 }
-
 async function fetchModelRow(id: number): ModelRow | undefined {
   return getDb()
     .prepare('SELECT id, platform, model_id, key_id, source FROM models WHERE id = ?')
     .get(id) as ModelRow | undefined;
 }
-
 const createModelSchema = z.object({
   async platform: z.string().min(1).max(50),
   modelId: z.string().min(1).max(200),
@@ -114,8 +112,7 @@ modelsRouter.post('/', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const data = parsed.data;
+const data = parsed.data;
   if (!hasProvider(data.platform as Platform) && data.platform !== 'custom') {
     res.status(400).json({ error: { message: `Invalid platform "${data.platform}"` } });
     return;
@@ -137,8 +134,7 @@ modelsRouter.post('/', async (req: Request, res: Response) => {
       return;
     }
   }
-
-  const db = getDb();
+const db = getDb();
 
   let endpointScope = '';
   const boundKeyId: number | null = data.keyId ?? null;
@@ -156,8 +152,7 @@ modelsRouter.post('/', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Endpoint keys can only be bound to custom models' } });
     return;
   }
-
-  const existing = db.prepare(
+const existing = db.prepare(
     'SELECT id FROM models WHERE platform = ? AND model_id = ? AND endpoint_scope = ?'
   ).get(data.platform, data.modelId, endpointScope) as { id: number } | undefined;
 
@@ -165,8 +160,7 @@ modelsRouter.post('/', async (req: Request, res: Response) => {
     res.status(409).json({ error: { message: `Model "${data.modelId}" already exists for platform "${data.platform}"` } });
     return;
   }
-
-  const seed = customModelSeed(db);
+const seed = customModelSeed(db);
 
   const insertModel = db.transaction(async () => {
     // Clear any tombstone so manual re-creation brings the model back into active state
@@ -175,8 +169,7 @@ modelsRouter.post('/', async (req: Request, res: Response) => {
     } else {
       clearCatalogModelTombstone(db, 'chat', data.platform, data.modelId);
     }
-
-    const info = db.prepare(`
+const info = db.prepare(`
       INSERT INTO models (
         platform, model_id, display_name, intelligence_rank, speed_rank, size_label,
         rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window,
@@ -249,15 +242,13 @@ modelsRouter.delete('/custom/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = db.prepare("SELECT id, key_id, model_id FROM models WHERE id = ? AND platform = 'custom'").get(id) as { id: number; key_id: number | null; model_id: string } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom model ${id}` } });
     return;
   }
-
-  const remove = db.transaction(async () => {
+const remove = db.transaction(async () => {
     // #926: keep this deletion across the scheduled custom-model sync, or the
     // next daily pass re-registers a model the operator removed on purpose.
     recordCustomModelTombstone(db, endpointScopeOfKey(db, row.key_id), row.model_id);
@@ -277,29 +268,25 @@ modelsRouter.patch('/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const parsed = modelUpdateSchema.safeParse(req.body);
+const parsed = modelUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = fetchModelRow(id);
   if (!row) {
     res.status(404).json({ error: { message: `Unknown model ${id}` } });
     return;
   }
-
-  const modelPatch: Partial<typeof parsed.data> = { ...parsed.data };
+const modelPatch: Partial<typeof parsed.data> = { ...parsed.data };
   delete modelPatch.fallbackEnabled;
   const modelKeys = Object.keys(modelPatch) as Array<keyof typeof modelPatch>;
   if (modelKeys.length === 0 && parsed.data.fallbackEnabled === undefined) {
     res.status(400).json({ error: { message: 'No model fields provided' } });
     return;
   }
-
-  const applyUpdate = db.transaction(async () => {
+const applyUpdate = db.transaction(async () => {
     const disablesModel = modelPatch.enabled === false;
 
     if (modelKeys.length > 0) {
@@ -362,15 +349,13 @@ modelsRouter.delete('/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = fetchModelRow(id);
   if (!row) {
     res.status(404).json({ error: { message: `Unknown model ${id}` } });
     return;
   }
-
-  const remove = db.transaction(async () => {
+const remove = db.transaction(async () => {
     if (isCatalogManagedModel(row)) {
       recordCatalogModelTombstone(db, 'chat', row.platform, row.model_id);
     } else if (row.platform === 'custom') {
@@ -395,18 +380,16 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const modelRow = fetchModelRow(id);
+const modelRow = fetchModelRow(id);
   if (!modelRow) {
     res.status(404).json({ error: { message: `Unknown model ${id}` } });
     return;
   }
-
-  const now = Date.now();
+const now = Date.now();
   for (const [modelId, testedAt] of modelTestCooldowns) {
     if (now - testedAt >= MODEL_TEST_THROTTLE_MS) modelTestCooldowns.delete(modelId);
   }
-  const lastTest = modelTestCooldowns.get(id);
+const lastTest = modelTestCooldowns.get(id);
   if (lastTest != null) {
     const waitSec = Math.ceil((MODEL_TEST_THROTTLE_MS - (now - lastTest)) / 1000);
     res.setHeader('Retry-After', String(waitSec));
@@ -435,7 +418,7 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
       error: 'No enabled API key is currently available for this model. Check model status, cooldowns and quotas.' });
     return;
   }
-  const startTime = Date.now();
+const startTime = Date.now();
   try {
     const response = await withKeyProxy(route.proxyUrl, () => route.provider.chatCompletion(
       route.apiKey, [{ role: 'user', content: 'ping' }], route.modelId,
@@ -481,7 +464,7 @@ modelsRouter.post('/:id/test', async (req: Request, res: Response) => {
 });
 
 // List all models with availability info
-modelsRouter.get('/', async (async _req: Request, res: Response) => {
+modelsRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
   const activeProfileId = getActiveProfileId(db);
   const models = activeProfileId == null ? db.prepare(`

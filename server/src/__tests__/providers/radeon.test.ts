@@ -18,7 +18,7 @@ describe('AMD Radeon Cloud provider', async () => {
     expect(provider).toBeDefined();
 
     let url = '';
-    let async init: RequestInit | undefined;
+    let init: RequestInit | undefined;
     vi.spyOn(global, 'fetch').mockImplementation(async (input, requestInit) => {
       url = String(input);
       init = requestInit;
@@ -54,7 +54,7 @@ describe('AMD Radeon Cloud provider', async () => {
   it('validates credentials against the authenticated models endpoint', async () => {
     const provider = getProvider('radeon');
     let url = '';
-    let async init: RequestInit | undefined;
+    let init: RequestInit | undefined;
     vi.spyOn(global, 'fetch').mockImplementation(async (input, requestInit) => {
       url = String(input);
       init = requestInit;
@@ -71,7 +71,7 @@ describe('AMD Radeon Cloud provider', async () => {
 
   it('coalesces Qwen system instructions into one leading message', async () => {
     const provider = getProvider('radeon');
-    let async body: any;
+    let body: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
       body = JSON.parse(String(init?.body));
       return new Response(JSON.stringify(completion), {

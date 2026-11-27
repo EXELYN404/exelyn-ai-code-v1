@@ -32,12 +32,10 @@ async function request(method: string, path: string, body?: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function activeProfileId(): number {
   const row = getDb().prepare("SELECT value FROM settings WHERE key = 'active_profile_id'").get() as { value: string };
   return Number(row.value);
 }
-
 async function addKey(platform: string, label = 'routing-test'): number {
   const secret = encrypt(`${platform}-${label}-routing-test-key`);
   const inserted = getDb().prepare(`
@@ -79,7 +77,6 @@ async function observeQuota(platform: string, keyId: number, pool: string, remai
     source: 'header',
   });
 }
-
 async function addSyntheticModel(
   modelId: string,
   priority: number,
@@ -243,7 +240,7 @@ describe('key selection by remaining quota (#919)', async () => {
    *  round-robin cursor that starts on it) would pick exactly the wrong key.
    *  The model id is per-test because the rotation cursor is keyed on it and
    *  outlives the in-memory DB. */
-  async function seedTwoKeys(modelId: string): { drained: number; roomy: number } {
+async function seedTwoKeys(modelId: string): { drained: number; roomy: number } {
     clearChain();
     const drained = addKey('cerebras', 'drained');
     const roomy = addKey('cerebras', 'roomy');

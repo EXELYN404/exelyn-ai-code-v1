@@ -137,7 +137,8 @@ const upload = multer({
 const proxyUrlSchema = z.string().max(KEY_PROXY_URL_MAX).refine(isValidKeyProxyUrl, { message: KEY_PROXY_URL_ERROR });
 
 // A label is free text, and two formats read it back as STRUCTURE: the .env
-// export writes it as a `# label` comment line (a label carrying a newline
+//
+export writes it as a `# label` comment line (a label carrying a newline
 // injects a real `GOOGLE_KEY=...` line that the importer then loads as a
 // key), and the CSV export writes it as one cell (the formula guard quotes the
 // cell but cannot stop a newline from splitting the record). So a label is one
@@ -215,7 +216,6 @@ async function handleUploadError(err: any, res: Response, next: NextFunction): b
   next(err);
   return true;
 }
-
 async function parseUpload(file: Express.Multer.File) {
   const content = file.buffer.toString('utf8');
   if (!content.trim()) {
@@ -234,7 +234,8 @@ async function parseUpload(file: Express.Multer.File) {
 }
 
 /** Name/value halves of a parsed key. A format that carries a label (CSV,
- *  export JSON) names it outright: splitting `label=value` on the first '='
+ *
+export JSON) names it outright: splitting `label=value` on the first '='
  *  would cut a label like `team=alpha` short and prepend its tail to the
  *  stored secret. */
 async function splitParsedKey(parsedKey: { rawKey: string; label?: string }) {
@@ -244,7 +245,6 @@ async function splitParsedKey(parsedKey: { rawKey: string; label?: string }) {
   }
   return splitRawKey(rawKey);
 }
-
 async function splitRawKey(rawKey: string) {
   const eqIndex = rawKey.indexOf('=');
   return {
@@ -252,7 +252,6 @@ async function splitRawKey(rawKey: string) {
     keyValue: eqIndex === -1 ? '' : rawKey.slice(eqIndex + 1),
   };
 }
-
 async function insertImportedKey(platform: (typeof PLATFORMS)[number], keyName: string, keyValue: string) {
   if (platform === 'custom') {
     throw new Error('Custom providers must be added with a base URL');
@@ -260,8 +259,7 @@ async function insertImportedKey(platform: (typeof PLATFORMS)[number], keyName: 
   if (!resolveProvider(platform)) {
     throw new Error(`Unsupported platform: ${platform}`);
   }
-
-  const db = getDb();
+const db = getDb();
   const { encrypted, iv, authTag } = encrypt(keyValue.trim());
   db.prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
@@ -277,7 +275,8 @@ async function insertImportedKey(platform: (typeof PLATFORMS)[number], keyName: 
 // key and silently sees nothing.
 /**
  * Whether a stored row belongs in an export file. Kept in one place because the
- * export dialog shows a count before downloading, and computing that count from
+ *
+export dialog shows a count before downloading, and computing that count from
  * a different rule than the export itself made it lie: it promised 40 keys and
  * wrote 39 whenever a no-auth custom endpoint was in the list (#687).
  *
@@ -340,7 +339,7 @@ async function noModelsNotice(platform: string): string | undefined {
         `Use Fetch models on the key to review them or add more.`
       : `Key saved. The catalog does not list ${platform} models. Use Fetch models on the key to pick which ones to use.`;
   }
-  const baseUrl = openAICompatBaseUrl(platform);
+const baseUrl = openAICompatBaseUrl(platform);
   const customRoute = baseUrl
     ? `add ${platform} as a custom OpenAI-compatible provider with base URL ${baseUrl}`
     : null;
@@ -366,7 +365,7 @@ async function noModelsNotice(platform: string): string | undefined {
 // missing without enumerating the whole list by hand. `custom` is excluded —
 // it's a per-key user-defined placeholder, not a fixed free-tier provider to
 // "check off".
-keysRouter.get('/providers', (async _req: Request, res: Response) => {
+keysRouter.get('/providers', (_req: Request, res: Response) => {
   const db = getDb();
   const countRows = db.prepare(`
     SELECT
@@ -414,7 +413,7 @@ keysRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
   const rows = db.prepare('SELECT * FROM api_keys ORDER BY created_at DESC').all() as any[];
   const modelCounts = new Map<string, number>();
-  const modelCountFor = async (async platform: string): number => {
+  const modelCountFor = async (platform: string): number => {
     if (!modelCounts.has(platform)) modelCounts.set(platform, enabledModelCount(platform));
     return modelCounts.get(platform)!;
   };
@@ -443,7 +442,7 @@ keysRouter.get('/', async (_req: Request, res: Response) => {
   for (const row of rows) {
     if (row.platform === 'custom' && row.base_url) endpointOfKey.set(Number(row.id), row.base_url);
   }
-  const endpointOf = (keyId: number) => endpointOfKey.get(keyId) ?? `key:${keyId}`;
+const endpointOf = (keyId: number) => endpointOfKey.get(keyId) ?? `key:${keyId}`;
 
   const modelsByEndpoint = new Map<string, any[]>();
   for (const m of customModels) {
@@ -469,12 +468,12 @@ keysRouter.get('/', async (_req: Request, res: Response) => {
 
   // A cooling-down key reads as healthy and enabled while the router skips it,
   // so surface the cooldowns that explain the idleness. (#P0-7)
-  const cooldownsByKeyId = getActiveCooldownsForKeys(rows.map(row => Number(row.id)));
+const cooldownsByKeyId = getActiveCooldownsForKeys(rows.map(row => Number(row.id)));
 
   // #1348: which built-in platforms may fill their model list from their own
   // /models, so the dashboard offers Fetch models on those key rows only.
   const discoverable = new Map<string, boolean>();
-  const canDiscover = async (async platform: string) => {
+  const canDiscover = async (platform: string) => {
     if (platform === 'custom') return false;
     if (!discoverable.has(platform)) discoverable.set(platform, isBuiltinDiscoveryEligible(db, platform));
     return discoverable.get(platform)!;
@@ -489,7 +488,7 @@ keysRouter.get('/', async (_req: Request, res: Response) => {
     } catch {
       maskedKey = '[decrypt failed]';
     }
-    const cooldowns = cooldownsByKeyId.get(Number(row.id)) ?? [];
+const cooldowns = cooldownsByKeyId.get(Number(row.id)) ?? [];
     const scope = parseModelScope(row.model_scope_json);
     const budgetCaps = getMonthlyBudgetCaps(Number(row.id));
     // Usage alongside the caps so the dashboard can show "342 of 1,000 this
@@ -573,28 +572,25 @@ keysRouter.delete('/:id/cooldowns', async (req: Request, res: Response) => {
     res.status(400).json({ error: 'Invalid key id' });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const exists = db.prepare('SELECT 1 FROM api_keys WHERE id = ?').get(id);
   if (!exists) {
     res.status(404).json({ error: 'Key not found' });
     return;
   }
-
-  const cleared = clearCooldownsForKey(id);
+const cleared = clearCooldownsForKey(id);
   res.json({ cleared });
 });
 
 // Resume APINex after a manual website check-in without clearing unrelated
 // credit, tier, or rate-limit cooldowns on the same key.
-keysRouter.delete('/:id/cooldowns/checkin', async (async req: Request, res: Response) => {
+keysRouter.delete('/:id/cooldowns/checkin', async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(400).json({ error: 'Invalid key id' });
     return;
   }
-
-  const row = getDb().prepare('SELECT platform FROM api_keys WHERE id = ?')
+const row = getDb().prepare('SELECT platform FROM api_keys WHERE id = ?')
     .get(id) as { platform: string } | undefined;
   if (!row) {
     res.status(404).json({ error: 'Key not found' });
@@ -645,7 +641,7 @@ async function passesReauth(req: Request, res: Response, action: string): boolea
     });
     return false;
   }
-  const password = req.headers['x-reauth-password'] as string | undefined;
+const password = req.headers['x-reauth-password'] as string | undefined;
   if (!password) {
     res.status(403).json({ error: { message: `Password verification required to ${action}`, type: 'authentication_error' } });
     return false;
@@ -669,7 +665,7 @@ async function passesReauth(req: Request, res: Response, action: string): boolea
 // The response is the raw file download (Content-Type varies by format).
 // Password re-verification via x-reauth-password header is required, except for
 // a local request on the desktop build (see skipsReauth).
-keysRouter.get('/export', async (async req: Request, res: Response) => {
+keysRouter.get('/export', async (req: Request, res: Response) => {
   if (!passesReauth(req, res, 'export keys')) return;
   const db = getDb();
   const format = (req.query.format as string) ?? 'json';
@@ -679,8 +675,7 @@ keysRouter.get('/export', async (async req: Request, res: Response) => {
   if (healthyOnly) {
     whereClause = "WHERE status = 'healthy'";
   }
-
-  const rows = db.prepare(`SELECT * FROM api_keys ${whereClause} ORDER BY platform, created_at ASC`).all() as any[];
+const rows = db.prepare(`SELECT * FROM api_keys ${whereClause} ORDER BY platform, created_at ASC`).all() as any[];
 
   // Decrypt and filter — only export keys with a real value
   const decryptedKeys = rows
@@ -727,7 +722,7 @@ keysRouter.get('/export', async (async req: Request, res: Response) => {
           `CUSTOM_${customIndex}_KEY=${k.key}`,
         ].join('\n');
       }
-      const n = (seenPerPlatform.get(k.platform) ?? 0) + 1;
+const n = (seenPerPlatform.get(k.platform) ?? 0) + 1;
       seenPerPlatform.set(k.platform, n);
       const envKey = `${k.platform.toUpperCase()}_KEY${n > 1 ? `_${n}` : ''}=${k.key}`;
       const comment = labelForExport(k.label);
@@ -768,7 +763,7 @@ keysRouter.get('/export', async (async req: Request, res: Response) => {
   }
 
   // Default: JSON format (round-trip safe — can be imported directly)
-  const jsonExport = {
+const jsonExport = {
     version: 1,
     exportedAt: new Date().toISOString(),
     source: 'freellmapi',
@@ -794,8 +789,7 @@ keysRouter.post('/:id/reveal', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-
-  const row = getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
+const row = getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?')
     .get(id) as { encrypted_key: string; iv: string; auth_tag: string } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
@@ -830,8 +824,7 @@ keysRouter.post('/', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const { platform } = parsed.data;
+const { platform } = parsed.data;
   const label = parsed.data.label === undefined ? undefined : sanitizeLabel(parsed.data.label);
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
@@ -857,7 +850,7 @@ keysRouter.post('/', async (req: Request, res: Response) => {
   if (isKeyless) {
     const rows = db.prepare('SELECT id, encrypted_key, iv, auth_tag FROM api_keys WHERE platform = ? ORDER BY id')
       .all(platform) as { id: number; encrypted_key: string; iv: string; auth_tag: string }[];
-    const plaintext = async (async r: typeof rows[number]): string | null => {
+    const plaintext = async (r: typeof rows[number]): string | null => {
       try { return decrypt(r.encrypted_key, r.iv, r.auth_tag); } catch { return null; }
     };
     const sentinel = rows.find(r => isAnonymousCredential(plaintext(r)));
@@ -899,8 +892,7 @@ keysRouter.post('/', async (req: Request, res: Response) => {
       return;
     }
   }
-
-  const { encrypted, iv, authTag } = encrypt(keyToStore);
+const { encrypted, iv, authTag } = encrypt(keyToStore);
   // #590: the proxy URL is encrypted like the key itself — it usually embeds
   // `user:pass@` credentials. Absent/'' stores NULLs = no override.
   const proxy = encryptProxyUrl(proxyUrl);
@@ -1019,7 +1011,7 @@ async function resolveEndpointRef(ref: { keyId?: number; baseUrl?: string }): Cu
     if (requestedBaseUrl !== undefined && requestedBaseUrl !== row.base_url) {
       throw Object.assign(new Error('baseUrl does not match the endpoint keyId belongs to'), { status: 400 });
     }
-    let storedKey: string | null = null;
+let storedKey: string | null = null;
     try {
       storedKey = decrypt(row.encrypted_key, row.iv, row.auth_tag);
     } catch { /* an undecryptable row still names the endpoint */ }
@@ -1172,8 +1164,7 @@ keysRouter.post('/custom/discover-models', async (req: Request, res: Response) =
       return;
     }
   }
-
-  let endpoint: CustomEndpointRef;
+let endpoint: CustomEndpointRef;
   try {
     endpoint = resolveEndpointRef(parsed.data);
   } catch (err: any) {
@@ -1203,8 +1194,7 @@ keysRouter.post('/custom/discover-models', async (req: Request, res: Response) =
       ).all(...poolIds) as { model_id: string }[];
       for (const row of rows) registeredIds.add(row.model_id);
     }
-
-    const models = discovered.map(m => ({ ...m, registered: registeredIds.has(m.id) }));
+const models = discovered.map(m => ({ ...m, registered: registeredIds.has(m.id) }));
     res.json({
       baseUrl: endpoint.baseUrl,
       keyId: endpoint.keyId,
@@ -1241,7 +1231,6 @@ interface BuiltinKeyRow {
   proxy_iv?: string | null;
   proxy_auth_tag?: string | null;
 }
-
 async function builtinKeyRow(keyId: number): BuiltinKeyRow | undefined {
   const row = getDb().prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
@@ -1249,7 +1238,6 @@ async function builtinKeyRow(keyId: number): BuiltinKeyRow | undefined {
   `).get(keyId) as BuiltinKeyRow | undefined;
   return row && row.platform !== 'custom' ? row : undefined;
 }
-
 async function discoverForBuiltinKey(key: BuiltinKeyRow, apiKey: string | undefined, res: Response): Promise<void> {
   const db = getDb();
   const eligibility = builtinDiscoveryEligibility(db, key.platform);
@@ -1278,7 +1266,6 @@ async function discoverForBuiltinKey(key: BuiltinKeyRow, apiKey: string | undefi
     res.status(502).json({ error: { message: `Model discovery failed: ${err?.message ?? 'unknown error'}` } });
   }
 }
-
 const registerDiscoveredSchema = z.object({
   async keyId: z.number().int().positive(),
   models: z.array(z.string().trim().min(1).max(256)).min(1).max(500),
@@ -1293,19 +1280,18 @@ keysRouter.post('/discovered-models', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-  const key = builtinKeyRow(parsed.data.keyId);
+const key = builtinKeyRow(parsed.data.keyId);
   if (!key) {
     res.status(400).json({ error: { message: 'keyId does not name a built-in provider key' } });
     return;
   }
-  const db = getDb();
+const db = getDb();
   const eligibility = builtinDiscoveryEligibility(db, key.platform);
   if (!eligibility.eligible) {
     res.status(400).json({ error: { message: ineligibleMessage(key.platform, eligibility.reason) } });
     return;
   }
-
-  const ids = [...new Set(parsed.data.models)];
+const ids = [...new Set(parsed.data.models)];
   const nonChat = ids.filter(id => classifyModelId(id) !== undefined);
   const chat = ids.filter(id => classifyModelId(id) === undefined);
   const result = registerDiscoveredModels(db, key.platform, chat.map(modelId => ({ modelId })), { explicit: true });
@@ -1330,8 +1316,7 @@ keysRouter.post('/custom/probe', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  let endpoint: CustomEndpointRef;
+let endpoint: CustomEndpointRef;
   try {
     endpoint = resolveEndpointRef(parsed.data);
   } catch (err: any) {
@@ -1417,21 +1402,20 @@ keysRouter.post('/custom/probe', async (req: Request, res: Response) => {
   }
 });
 
-keysRouter.post('/custom', async (async req: Request, res: Response) => {
+keysRouter.post('/custom', async (req: Request, res: Response) => {
   const parsed = customProviderSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  let endpoint: CustomEndpointRef;
+let endpoint: CustomEndpointRef;
   try {
     endpoint = resolveEndpointRef(parsed.data);
   } catch (err: any) {
     res.status(err.status ?? 400).json({ error: { message: err.message } });
     return;
   }
-  const baseUrl = endpoint.baseUrl;
+const baseUrl = endpoint.baseUrl;
 
   if (await rejectUnsafeBaseUrl(baseUrl, res)) return;
 
@@ -1451,7 +1435,7 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
   const topTpdLimit = parsed.data.tpdLimit;
   const entries: { modelId: string; displayName: string | null; supportsTools?: boolean; supportsVision?: boolean; monthlyTokenBudget?: string; tpdLimit?: number | null; kind?: DiscoveredModelKind }[] = [];
   const seen = new Set<string>();
-  const addEntry = async (async rawId: string, rawDisplay?: string, tools?: boolean, vision?: boolean, kind?: DiscoveredModelKind, monthlyTokenBudget?: string, tpdLimit?: number | null) => {
+  const addEntry = async (rawId: string, rawDisplay?: string, tools?: boolean, vision?: boolean, kind?: DiscoveredModelKind, monthlyTokenBudget?: string, tpdLimit?: number | null) => {
     const modelId = rawId.trim();
     if (!modelId || seen.has(modelId)) return;
     seen.add(modelId);
@@ -1481,8 +1465,7 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
   if (soleName && !parsed.data.model?.trim() && entries.length === 1 && entries[0]!.displayName === null) {
     entries[0]!.displayName = soleName;
   }
-
-  const db = getDb();
+const db = getDb();
 
   // Credential-only add (#702): a relay hands out one key per plan, and pooling
   // them is the point of #619, but every route into this handler used to demand
@@ -1502,7 +1485,7 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
       res.status(409).json({ error: { message: 'this endpoint already has that key' } });
       return;
     }
-    const added = resolveCustomEndpointKey(db, baseUrl, providedKey, label, endpoint.keyId);
+const added = resolveCustomEndpointKey(db, baseUrl, providedKey, label, endpoint.keyId);
     if (parsed.data.groupLabel !== undefined) setCustomEndpointGroup(db, added.keyId, normalizeGroupLabel(parsed.data.groupLabel));
     res.status(added.created ? 201 : 200).json({
       success: true,
@@ -1523,7 +1506,7 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
   // on the entry is an operator override: someone who says "this is a chat
   // model with vision/tools" wins over the keyword guess.
   const overridden = (e: typeof entries[number]) => e.supportsTools !== undefined || e.supportsVision !== undefined;
-  const kindOf = async (async e: typeof entries[number]) => {
+  const kindOf = async (e: typeof entries[number]) => {
     // #1506: a forwarded discovery kind is authoritative for a generic-id
     // model; an explicit capability flag forces chat over both the kind and
     // the id guess (#1051).
@@ -1558,8 +1541,7 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
       perModelErrors.push({ model: e.modelId, error: err?.message ?? 'media registration failed' });
     }
   }
-
-  const embeddingsRegistered: Array<{ model: string }> = [];
+const embeddingsRegistered: Array<{ model: string }> = [];
   for (const e of embedEntries) {
     try {
       const existing = db.prepare(
@@ -1609,13 +1591,12 @@ keysRouter.post('/custom', async (async req: Request, res: Response) => {
       + mediaRegistered.filter(m => m.created).length
       + embeddingsRegistered.length,
     alreadyRegistered: registered.filter(m => !m.created).length
-      + mediaRegistered.filter(m => !m.created).length,
-    async maskedKey: maskKey(storedKey),
+      + mediaRegistered.filter(m => !m.created).length, maskedKey: maskKey(storedKey),
   });
 });
 
 keysRouter.post('/import', async (req: Request, res: Response, next: NextFunction) => {
-  upload.single('file')(req, res, async (async err: any) => {
+  upload.single('file')(req, res, async (err: any) => {
     if (handleUploadError(err, res, next)) return;
 
     try {
@@ -1623,8 +1604,7 @@ keysRouter.post('/import', async (req: Request, res: Response, next: NextFunctio
         res.status(400).json({ error: { message: 'No file uploaded' } });
         return;
       }
-
-      const result = parseUpload(req.file);
+const result = parseUpload(req.file);
       const imported: Array<{ keyName: string; platform: string }> = [];
       const skipped = [...result.skipped];
       const errors: Array<{ key: string; error: string }> = [];
@@ -1639,7 +1619,7 @@ keysRouter.post('/import', async (req: Request, res: Response, next: NextFunctio
           skipped.push(keyName);
           continue;
         }
-        const platformParse = z.enum(PLATFORMS).safeParse(parsedKey.platform);
+const platformParse = z.enum(PLATFORMS).safeParse(parsedKey.platform);
         if (!platformParse.success) {
           skipped.push(keyName);
           continue;
@@ -1653,7 +1633,7 @@ keysRouter.post('/import', async (req: Request, res: Response, next: NextFunctio
             skipped.push(keyName);
             continue;
           }
-          const baseUrl = normalizeBaseUrl(parsedKey.baseUrl);
+const baseUrl = normalizeBaseUrl(parsedKey.baseUrl);
           // Same SSRF guard the manual add path uses (#440) — an import file is
           // just as capable of naming a cloud metadata address.
           let verdict = urlVerdicts.get(baseUrl);
@@ -1711,7 +1691,7 @@ keysRouter.post('/import', async (req: Request, res: Response, next: NextFunctio
 });
 
 keysRouter.post('/preview', async (req: Request, res: Response, next: NextFunction) => {
-  upload.array('files', 10)(req, res, async (async err: any) => {
+  upload.array('files', 10)(req, res, async (err: any) => {
     if (handleUploadError(err, res, next)) return;
 
     try {
@@ -1720,8 +1700,7 @@ keysRouter.post('/preview', async (req: Request, res: Response, next: NextFuncti
         res.status(400).json({ error: { message: 'No files uploaded' } });
         return;
       }
-
-      const keys: Array<{
+const keys: Array<{
         keyName: string; keyValue: string; detectedPlatform: string | null; prefix: string;
         baseUrl?: string; models?: Array<{ id: string; supportsTools?: boolean; supportsVision?: boolean }>;
         isDuplicate: boolean;
@@ -1737,8 +1716,7 @@ keysRouter.post('/preview', async (req: Request, res: Response, next: NextFuncti
           existingKeys.add(decrypt(row.encrypted_key, row.iv, row.auth_tag));
         } catch { /* skip undecryptable rows */ }
       }
-
-      let duplicateCount = 0;
+let duplicateCount = 0;
 
       for (const file of files) {
         const result = parseUpload(file);
@@ -1776,8 +1754,7 @@ keysRouter.post('/import-selected', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  let imported = 0;
+let imported = 0;
   let modelsRegistered = 0;
   const errors: Array<{ key: string; error: string }> = [];
 
@@ -1806,7 +1783,7 @@ keysRouter.post('/import-selected', async (req: Request, res: Response) => {
         errors.push({ key: keyName, error: 'Custom providers must be added with a base URL' });
         continue;
       }
-      const baseUrl = normalizeBaseUrl(key.baseUrl);
+const baseUrl = normalizeBaseUrl(key.baseUrl);
       // An import file can name a cloud metadata address just as easily as the
       // manual add form can (#440), so it gets the same guard.
       let verdict = urlVerdicts.get(baseUrl);
@@ -1853,8 +1830,7 @@ keysRouter.post('/import-selected', async (req: Request, res: Response) => {
   }
 
   res.json({
-    imported,
-    async skipped: [],
+    imported, skipped: [],
     errors,
     total: parsed.data.keys.length,
     modelsRegistered,
@@ -1868,8 +1844,7 @@ keysRouter.delete('/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = db.prepare('SELECT platform, base_url FROM api_keys WHERE id = ?').get(id) as { platform: string; base_url: string | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: 'Key not found' } });
@@ -1945,8 +1920,7 @@ keysRouter.patch('/platform/:platform', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: `Invalid platform '${platform}'` } });
     return;
   }
-
-  const { enabled } = req.body;
+const { enabled } = req.body;
   if (typeof enabled !== 'boolean') {
     res.status(400).json({ error: { message: 'enabled must be a boolean' } });
     return;
@@ -1960,8 +1934,7 @@ keysRouter.patch('/platform/:platform', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'group applies only to the custom platform and must be a string or null' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const groupLabel = group === undefined ? undefined : normalizeGroupLabel(group);
   const result = groupLabel === undefined
     ? db.prepare('UPDATE api_keys SET enabled = ? WHERE platform = ?').run(enabled ? 1 : 0, platform)
@@ -1979,14 +1952,12 @@ keysRouter.patch('/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid key ID' } });
     return;
   }
-
-  const parsed = updateKeySchema.safeParse(req.body);
+const parsed = updateKeySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, groupLabel } = parsed.data;
+const { enabled, label, modelScope, proxyUrl, key, monthlyRequestCap, monthlyTokenCap, groupLabel } = parsed.data;
   const updates: string[] = [];
   const values: (string | number | null)[] = [];
   let changedKey: string | undefined;

@@ -156,7 +156,6 @@ export interface DeclarativeConfigResult {
   /** Per-entry problems that were degraded to a skip instead of failing the apply (#600). */
   warnings: string[];
 }
-
 interface NormalizedCustomModel {
   modelId: string;
   displayName: string;
@@ -169,7 +168,6 @@ interface NormalizedCustomModel {
   supportsTools?: boolean;
   fallbackEnabled?: boolean;
 }
-
 async function readConfigFromEnv(): { source: string; value: unknown } | null {
   const inline = process.env.FREEAPI_CONFIG_JSON?.trim();
   if (inline) return { source: 'FREEAPI_CONFIG_JSON', value: JSON.parse(inline) };
@@ -179,7 +177,6 @@ async function readConfigFromEnv(): { source: string; value: unknown } | null {
 
   return null;
 }
-
 async function encryptedKey(raw: string) {
   const { encrypted, iv, authTag } = encrypt(raw);
   return { encrypted, iv, authTag };
@@ -203,7 +200,6 @@ async function missingKeyWarning(input: z.infer<typeof keySchema>): string | nul
   const hint = MISSING_KEY_HINTS[platform] ?? `${platform} requires an API key — add "key" to this entry or remove it`;
   return `${hint}; entry skipped`;
 }
-
 async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
   const platform = input.platform.trim();
   const enabled = input.enabled === false ? 0 : 1;
@@ -227,14 +223,13 @@ async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
       `).run(label, key.encrypted, key.iv, key.authTag, enabled, existing.id);
       return existing.id;
     }
-    const inserted = db.prepare(`
+const inserted = db.prepare(`
       INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url)
       VALUES ('custom', ?, ?, ?, ?, 'unknown', ?, ?)
     `).run(label, key.encrypted, key.iv, key.authTag, enabled, baseUrl);
     return Number(inserted.lastInsertRowid);
   }
-
-  const existing = db.prepare('SELECT id FROM api_keys WHERE platform = ? AND label = ? AND base_url IS NULL LIMIT 1')
+const existing = db.prepare('SELECT id FROM api_keys WHERE platform = ? AND label = ? AND base_url IS NULL LIMIT 1')
     .get(platform, label) as { id: number } | undefined;
   if (existing) {
     db.prepare(`
@@ -244,19 +239,17 @@ async function upsertApiKey(db: Db, input: z.infer<typeof keySchema>): number {
     `).run(key.encrypted, key.iv, key.authTag, enabled, existing.id);
     return existing.id;
   }
-  const inserted = db.prepare(`
+const inserted = db.prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
     VALUES (?, ?, ?, ?, ?, 'unknown', ?)
   `).run(platform, label, key.encrypted, key.iv, key.authTag, enabled);
   return Number(inserted.lastInsertRowid);
 }
-
 async function normalizeModelEntry(entry: z.infer<typeof modelEntrySchema>): NormalizedCustomModel {
   if (typeof entry === 'string') return { modelId: entry.trim(), displayName: entry.trim() };
   const modelId = entry.model.trim();
   return { ...entry, modelId, displayName: entry.displayName?.trim() || modelId };
 }
-
 async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, updateExisting = true): void {
   const existing = db.prepare('SELECT 1 FROM fallback_config WHERE model_db_id = ?').get(modelDbId);
   if (existing) {
@@ -265,7 +258,7 @@ async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, upda
     }
     return;
   }
-  const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get() as { m: number };
+const max = db.prepare('SELECT COALESCE(MAX(priority), 0) AS m FROM fallback_config').get() as { m: number };
   db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, ?)')
     .run(modelDbId, max.m + 1, enabled ? 1 : 0);
   // A chain row alone is not enough to be routable: when a profile is active the
@@ -274,7 +267,6 @@ async function ensureFallbackRow(db: Db, modelDbId: number, enabled = true, upda
   // own fallback_config insert.
   ensureModelInProfiles(db, modelDbId);
 }
-
 async function registerCustomProvider(db: Db, input: z.infer<typeof customProviderSchema>): number {
   const keyId = upsertApiKey(db, {
     platform: 'custom',
@@ -333,7 +325,6 @@ async function registerCustomProvider(db: Db, input: z.infer<typeof customProvid
   }
   return registered;
 }
-
 async function modelPatchFromInput(input: z.infer<typeof modelSchema>): ModelOverridePatch {
   const patch: ModelOverridePatch = {};
   for (const key of [
@@ -345,7 +336,6 @@ async function modelPatchFromInput(input: z.infer<typeof modelSchema>): ModelOve
   }
   return patch;
 }
-
 interface DeclaredModelRow {
   id: number;
   platform: string;
@@ -396,7 +386,6 @@ async function resolveDeclaredModel(
   }
   return rows[0];
 }
-
 async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
   const platform = input.platform.trim();
   const modelId = input.modelId.trim();
@@ -435,8 +424,7 @@ async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
     ensureFallbackRow(db, created.id, input.fallbackEnabled ?? input.enabled !== false);
     return;
   }
-
-  const patch = modelPatchFromInput(input);
+const patch = modelPatchFromInput(input);
   const assignments: string[] = [];
   const values: unknown[] = [];
   const columnMap: Record<keyof ModelOverridePatch, string> = {
@@ -471,7 +459,6 @@ async function upsertModel(db: Db, input: z.infer<typeof modelSchema>): void {
   }
   ensureFallbackRow(db, existing.id, input.fallbackEnabled ?? input.enabled !== false, input.fallbackEnabled !== undefined);
 }
-
 async function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema>[]): number {
   const update = db.prepare('UPDATE fallback_config SET priority = ?, enabled = ? WHERE model_db_id = ?');
   let changed = 0;
@@ -484,14 +471,12 @@ async function applyFallback(db: Db, entries: z.infer<typeof fallbackEntrySchema
   });
   return changed;
 }
-
 export async function applyDeclarativeConfig(input: unknown, source = 'inline'): DeclarativeConfigResult {
   const parsed = declarativeConfigSchema.safeParse(input);
   if (!parsed.success) {
     throw new Error(`invalid declarative config: ${parsed.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`);
   }
-
-  const db = getDb();
+const db = getDb();
   const result: DeclarativeConfigResult = {
     applied: true,
     source,
@@ -591,13 +576,12 @@ export async function activateConfiguredLicense(key: string): Promise<void> {
     console.warn(`[config] license activation failed: ${err instanceof Error ? err.message : err}`);
   }
 }
-
 export async function applyDeclarativeConfigFromEnv(): DeclarativeConfigResult {
   const loaded = readConfigFromEnv();
   if (!loaded) {
     return { applied: false, admin: false, license: false, keys: 0, customModels: 0, models: 0, fallback: 0, routing: false, warnings: [] };
   }
-  const result = applyDeclarativeConfig(loaded.value, loaded.source);
+const result = applyDeclarativeConfig(loaded.value, loaded.source);
   console.log(
     `[config] applied ${loaded.source}: ${result.keys} keys, ${result.customModels} custom models, ` +
       `${result.models} model edits, ${result.fallback} fallback rows${result.routing ? ', routing' : ''}` +

@@ -73,7 +73,6 @@ function childTablesOfModels(db: Db): string[] {
       .some(fk => fk.table === 'models'))
     .map(t => t.name);
 }
-
 function rebuildModels(db: Db, extraColumns: string, copiedColumns: string, unique: string): void {
   const children = childTablesOfModels(db);
   // AUTOINCREMENT's high-water mark. DROP TABLE takes the sqlite_sequence row
@@ -115,7 +114,6 @@ function rebuildModels(db: Db, extraColumns: string, copiedColumns: string, uniq
     db.exec(`DROP TABLE "_endpoint_identity_${child}"`);
   }
 }
-
 export function up(db: Db): void {
   rebuildModels(
     db,
@@ -143,7 +141,6 @@ export function up(db: Db): void {
       ON models(endpoint_scope) WHERE endpoint_scope <> '';
   `);
 }
-
 export function down(db: Db): void {
   // Going back means two relays' copies of one model id would have to share a
   // row again, and there is no honest way to pick which endpoint's settings

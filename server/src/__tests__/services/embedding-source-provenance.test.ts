@@ -40,7 +40,6 @@ async function baseEmbedding(over: Partial<AnyCatalog['embeddings'][number]> = {
     ...over,
   };
 }
-
 async function catalogOf(embeddings: AnyCatalog['embeddings']): AnyCatalog {
   return {
     version: '2099.01.01',
@@ -75,7 +74,6 @@ async function existingAsCatalogEmbeddings(): AnyCatalog['embeddings'] {
     }),
   );
 }
-
 async function embeddingRow(platform: string, modelId: string):
   { id: number; display_name: string; source: string } | undefined {
   return getDb()
@@ -186,7 +184,7 @@ describe('embedding_models.source provenance', async () => {
 
   it('POST /api/embeddings/custom stamps source=user', async () => {
     const origFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (async input: RequestInfo | URL, init?: RequestInit) => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).startsWith('http://127.0.0.1:9333/')) {
         return new Response(
           JSON.stringify({ data: [{ index: 0, embedding: [0.1, 0.2, 0.3, 0.4] }], usage: { prompt_tokens: 2 } }),

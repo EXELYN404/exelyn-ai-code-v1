@@ -26,13 +26,12 @@ async function request(app: Express, method: string, path: string, body?: any, h
 
   return { status: res.status, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
 
 describe('OpenAI multimodal array content', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -232,7 +231,8 @@ describe('OpenAI multimodal array content', async () => {
           {
             role: 'assistant',
             content: null,
-            // type dropped + arguments already parsed to an object — the way
+            //
+type dropped + arguments already parsed to an object — the way
             // Gemini-lineage agents replay our tool_calls back at us.
             tool_calls: [{ id: 'call_1', function: { name: 'ls', arguments: { path: '.' } } }],
           },

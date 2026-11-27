@@ -59,7 +59,6 @@ async function isAutoModel(modelId: string | undefined): boolean {
   const lower = modelId.toLowerCase();
   return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
 }
-
 const MAX_RETRIES = 20;
 // Anthropic requires `max_tokens`; mirror the OpenAI route's routing-budget
 // default when a client somehow omits it.
@@ -182,7 +181,6 @@ export interface AnthropicCompatMetadata {
   safeguards?: unknown;
   anthropicBeta?: string;
 }
-
 export async function extractAnthropicCompat(
   body: Record<string, unknown>,
   headers: Record<string, string | string[] | undefined>,
@@ -230,11 +228,9 @@ export async function safeguardResultsFor(
   if (!requestsAutoModeReview(compat)) return undefined;
   return [{ type: AUTO_MODE_SAFEGUARD_TYPE, status: { type: 'unsupported' } }];
 }
-
 async function withSafeguardResults(value: unknown): { safeguard_results?: unknown } {
   return value === undefined ? {} : { safeguard_results: value };
 }
-
 async function sendError(res: Response, status: number, errorType: string, message: string): void {
   res.status(status).json({ type: 'error', error: { type: errorType, message } });
 }
@@ -269,7 +265,6 @@ async function sendExhaustion(res: Response, body: ExhaustionBody): void {
     },
   });
 }
-
 async function newMessageId(): string {
   return `msg_${crypto.randomBytes(12).toString('hex')}`;
 }
@@ -326,7 +321,6 @@ async function imageBlockToUrl(block: any): string | null {
   if (src.type === 'url' && typeof src.url === 'string') return src.url;
   return null;
 }
-
 async function convertToolChoice(choice: AnthropicRequest['tool_choice']): ChatToolChoice | undefined {
   if (!choice) return undefined;
   switch (choice.type) {
@@ -337,7 +331,6 @@ async function convertToolChoice(choice: AnthropicRequest['tool_choice']): ChatT
     default: return undefined;
   }
 }
-
 interface ConvertedRequest {
   messages: ChatMessage[];
   tools?: ChatToolDefinition[];
@@ -348,7 +341,6 @@ interface ConvertedRequest {
    *  the caller must be told, not served — see the rejection below. */
   documentRejections: string[];
 }
-
 async function convertRequest(input: AnthropicRequest): ConvertedRequest {
   const messages: ChatMessage[] = [];
   const documentRejections: string[] = [];
@@ -373,8 +365,7 @@ async function convertRequest(input: AnthropicRequest): ConvertedRequest {
       messages.push({ role: message.role, content: message.content });
       continue;
     }
-
-    const textParts: string[] = [];
+const textParts: string[] = [];
     const imageBlocks: ChatContentBlock[] = [];
     const toolCalls: ChatToolCall[] = [];
     const toolResults: ChatMessage[] = [];
@@ -419,8 +410,7 @@ async function convertRequest(input: AnthropicRequest): ConvertedRequest {
       }
       // Other unknown block types (thinking, …) are intentionally dropped.
     }
-
-    const text = textParts.join('\n');
+const text = textParts.join('\n');
 
     if (message.role === 'assistant') {
       messages.push({
@@ -443,8 +433,7 @@ async function convertRequest(input: AnthropicRequest): ConvertedRequest {
       }
     }
   }
-
-  const tools: ChatToolDefinition[] | undefined = input.tools?.map(t => ({
+const tools: ChatToolDefinition[] | undefined = input.tools?.map(t => ({
     type: 'function',
     function: { name: t.name, description: t.description, parameters: t.input_schema ?? { type: 'object', properties: {} } },
   }));
@@ -475,11 +464,9 @@ async function mapStopReason(finishReason: string | null | undefined, hadToolCal
   if (finishReason === 'stop' || finishReason === 'content_filter' || finishReason == null) return 'end_turn';
   return 'end_turn';
 }
-
 async function parseToolInput(raw: string): unknown {
   try { return JSON.parse(raw); } catch { return {}; }
 }
-
 async function toAnthropicContent(message: ChatMessage | undefined): AnthropicResponseBlock[] {
   const blocks: AnthropicResponseBlock[] = [];
   // Reasoning output (native provider reasoning_content, or extracted from an
@@ -489,7 +476,7 @@ async function toAnthropicContent(message: ChatMessage | undefined): AnthropicRe
   if (typeof reasoning === 'string' && reasoning.length > 0) {
     blocks.push({ type: 'thinking', thinking: reasoning, signature: '' });
   }
-  const text = contentToString(message?.content ?? '');
+const text = contentToString(message?.content ?? '');
   if (text.length > 0) blocks.push({ type: 'text', text });
   for (const call of message?.tool_calls ?? []) {
     const block: AnthropicToolUseBlock = {
@@ -547,8 +534,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     sendError(res, 400, 'invalid_request_error', `Invalid request: ${detail}`);
     return;
   }
-
-  const body = parsed.data;
+const body = parsed.data;
   const requestedModel = body.model ?? 'auto';
   const routedModel = body.model?.startsWith('claude/')
     ? body.model.slice('claude/'.length)
@@ -571,7 +557,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     sendError(res, 400, 'invalid_request_error', message);
     return;
   }
-  let { messages } = converted;
+let { messages } = converted;
   const { tools, tool_choice, hasImage, wantsTools } = converted;
   // Downscale over-threshold inline images before compression/estimation so
   // the budget, routing, and upstream transfer all see the shrunk bytes
@@ -588,7 +574,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     res.status(422).json({ type: 'error', error: { type: 'invalid_request_error', message: noVisionMessage, code: 'no_vision_model' } });
     return;
   }
-  const systemHasCacheControl = Array.isArray(body.system)
+const systemHasCacheControl = Array.isArray(body.system)
     && body.system.some(block => block && typeof block === 'object' && 'cache_control' in block);
   const messageHasCacheControl = body.messages.some(message =>
     Array.isArray(message.content)
@@ -628,7 +614,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     sendError(res, 413, 'invalid_request_error', tokenBudgetMessage(budgetCheck.rejection));
     return;
   }
-  const max_tokens = clientMaxTokens
+const max_tokens = clientMaxTokens
     ?? (budgetCheck.maxTokens != null ? Math.min(DEFAULT_MAX_TOKENS, budgetCheck.maxTokens) : DEFAULT_MAX_TOKENS);
 
   // #1589: keep the caller's classifier metadata with the request through
@@ -685,7 +671,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     }
     explicitGroupChain = chain;
   }
-  const pinnedModelId = resolved.pinned || explicitGroupChain ? (body.model ?? null) : null;
+const pinnedModelId = resolved.pinned || explicitGroupChain ? (body.model ?? null) : null;
 
   // Named `auto:<profile>` chains (and plain `auto`) must go through the same
   // resolver as /v1/chat/completions. resolveAnthropicModel treats unknown ids
@@ -761,8 +747,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
       stickyScope = `tier:${resolved.tierDbIds[0]}`;
     }
   }
-
-  let preferredModel = resolved.preferredModelDbId;
+let preferredModel = resolved.preferredModelDbId;
   if (groupChain) {
     // The strict chain already fixes the model; the only preference left is
     // which member served this session last. Passing a non-member would make
@@ -819,10 +804,8 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     state,
     attemptLog,
     logIdentity: { surface: 'anthropic messages', requestedModel },
-    clientGone: () => clientGone,
-    async abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
-    streaming: stream === true,
-    async route: async () => {
+    clientGone: () => clientGone, abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
+    streaming: stream === true, route: async () => {
       // Task-type routing (#1127): same header/derivation as /chat/completions.
       const taskType = resolveTaskType(req, tools, messages);
       // #507: inflate the routing estimate from any provider-reported REQUESTED
@@ -849,8 +832,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
           throw err;
         }
       }
-
-      const result = await route.provider.chatCompletion(route.apiKey, messages, route.modelId, routeOptions);
+const result = await route.provider.chatCompletion(route.apiKey, messages, route.modelId, routeOptions);
       const respMsg = result.choices?.[0]?.message;
       const respText = contentToString(respMsg?.content ?? '');
       let respToolCalls = respMsg?.tool_calls ?? [];
@@ -885,7 +867,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
           if (!rescue.calls) {
             throw new Error(`unparseable inline tool-call dialect from ${route.displayName}: ${respText.slice(0, 120)}`);
           }
-          const schemas = toolSchemaMap(tools);
+const schemas = toolSchemaMap(tools);
           respMsg.tool_calls = rescuedToToolCalls(rescue.calls, schemas);
           respMsg.content = rescue.cleanText.length > 0 ? rescue.cleanText : null;
           if (result.choices?.[0]) result.choices[0].finish_reason = 'tool_calls';
@@ -912,8 +894,7 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
           if (invalid.length > 0) throw invalidToolArgumentsError(route.displayName, invalid);
         }
       }
-
-      const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
+const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       const completionTokens = result.usage?.completion_tokens ?? Math.ceil((respText.length + respToolCalls.reduce((n, c) => n + c.function.arguments.length, 0)) / 4);
 
       recordUpstreamSuccess(route, result.usage?.total_tokens ?? promptTokens + completionTokens, state);
@@ -945,16 +926,13 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
     },
     logFailure: async (route, err) => {
       logRequest(route.platform, route.modelId, route.keyId, 'error', estimatedInputTokens, 0, Date.now() - start, sanitizeProviderErrorMessage(err.message), null, pinnedModelId, null, 'http', failureAttributionFor(err));
-    },
-    async onFatal: async (route, err, attempt) => {
+    }, onFatal: async (route, err, attempt) => {
       setFallbackHeaders(res, attempt, attemptLog);
       sendError(res, 502, 'api_error', `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`);
-    },
-    async onRoutingExhausted: async (lastError, routeErr, exhaustion, info) => {
+    }, onRoutingExhausted: async (lastError, routeErr, exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       sendExhaustion(res, exhaustion);
-    },
-    async onExhausted: async (exhaustion, info) => {
+    }, onExhausted: async (exhaustion, info) => {
       setFallbackHeaders(res, info.attempts.length, info.attempts);
       sendExhaustion(res, exhaustion);
     },
@@ -965,7 +943,6 @@ export async function handleMessages(req: Request, res: Response): Promise<void>
 // loop knows the request is finished (honestly errored mid-stream) and must
 // not fail over or send a second response.
 class StreamAlreadyStarted extends Error {}
-
 interface StreamCtx {
   start: number;
   attempt: number;
@@ -1094,7 +1071,7 @@ async function streamCompletion(
   };
 
   // Commit (if needed), open the text block (if needed), and stream `text`.
-  const emitText = async (async text: string) => {
+  const emitText = async (text: string) => {
     ensureMessageStart();
     if (!textBlockOpen) {
       flushThinking(); // thinking block precedes the text block
@@ -1161,8 +1138,7 @@ async function streamCompletion(
         writeSse(res, 'ping', { type: 'ping' });
         quietSince = Date.now();
       }
-
-      const text = typeof choice.delta?.content === 'string' ? choice.delta.content : '';
+const text = typeof choice.delta?.content === 'string' ? choice.delta.content : '';
       if (text.length === 0) continue;
 
       if (dialectMode === 'passthrough') {
@@ -1283,8 +1259,7 @@ async function streamCompletion(
       writeSse(res, 'content_block_stop', { type: 'content_block_stop', index: idx });
       outputChars += call.arguments.length;
     }
-
-    const stopReason = mapStopReason(upstreamFinish, completedCalls.length > 0);
+const stopReason = mapStopReason(upstreamFinish, completedCalls.length > 0);
     // message_start went out with the estimate; message_delta's usage is
     // cumulative, so the provider's real input count can still replace it.
     const inputTokens = upstreamUsage?.prompt_tokens ?? ctx.estimatedInputTokens;
@@ -1345,14 +1320,14 @@ async function streamCompletion(
 
 // Anthropic token-counting endpoint. Claude Code calls this to size context
 // windows; we return a heuristic estimate (the proxy doesn't run a tokenizer).
-anthropicRouter.post('/messages/count_tokens', async (async req: Request, res: Response) => {
+anthropicRouter.post('/messages/count_tokens', async (req: Request, res: Response) => {
   if (!authenticate(req, res)) return;
   const parsed = messagesSchema.safeParse(req.body);
   if (!parsed.success) {
     sendError(res, 400, 'invalid_request_error', 'Invalid request');
     return;
   }
-  const converted = convertRequest(parsed.data);
+const converted = convertRequest(parsed.data);
   // Same verdict as POST /messages, so a client sizing a context window learns
   // the document is unusable here rather than getting a count for a prompt we
   // would go on to refuse.
@@ -1360,7 +1335,7 @@ anthropicRouter.post('/messages/count_tokens', async (async req: Request, res: R
     sendError(res, 400, 'invalid_request_error', documentRejectionMessage(converted.documentRejections));
     return;
   }
-  const { messages, tools } = converted;
+const { messages, tools } = converted;
   const compressionResult = compressRequest(messages, {
     header: req.headers['x-freellm-compress'],
     tools,

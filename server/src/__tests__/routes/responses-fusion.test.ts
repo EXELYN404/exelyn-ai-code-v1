@@ -28,13 +28,11 @@ async function post(app: Express, body: unknown, key: string) {
   server.close();
   return { status: response.status, text, headers: response.headers };
 }
-
 async function eventPayload(text: string, event: string): any {
   const frame = text.split(`event: ${event}\n`).at(-1)?.split('\n\n')[0];
   const data = frame?.split('\n').find(line => line.startsWith('data: '));
   return data ? JSON.parse(data.slice('data: '.length)) : undefined;
 }
-
 async function fusionResult(text = 'fused answer') {
   return {
     response: {
@@ -60,7 +58,7 @@ async function fusionResult(text = 'fused answer') {
 }
 
 describe('POST /v1/responses virtual Fusion model', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -108,7 +106,7 @@ describe('POST /v1/responses virtual Fusion model', async () => {
   });
 
   it('emits a Responses SSE sequence for a streamed Fusion judge', async () => {
-    mockRunFusion.mockImplementation(async (async params: any) => {
+    mockRunFusion.mockImplementation(async (params: any) => {
       params?.hooks?.onJudgeDelta?.('fused ');
       params?.hooks?.onJudgeDelta?.('stream');
       return fusionResult('fused stream');

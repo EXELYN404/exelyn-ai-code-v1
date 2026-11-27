@@ -96,7 +96,7 @@ async function findStatedDelayMs(node: unknown, depth = 0): number | undefined {
       }
       if (typeof value === 'number') return clampRetryMs(value * 1000);
     }
-    const found = findStatedDelayMs(value, depth + 1);
+const found = findStatedDelayMs(value, depth + 1);
     if (found !== undefined) return found;
   }
   return undefined;
@@ -134,7 +134,6 @@ export async function parseStatedRetryMs(body: unknown): number | undefined {
   }
   return undefined;
 }
-
 async function safeStringify(value: unknown): string {
   try {
     return JSON.stringify(value) ?? '';
@@ -240,13 +239,11 @@ export interface SseStreamOptions {
    * (per-platform env > global env > 90s). 0 disables the watchdog. */
   stallTimeoutMs?: number;
 }
-
 export interface KeyValidationFailure {
   valid: false;
   /** Provider-supplied reason suitable for health logs and the local keys UI. */
   error: string;
 }
-
 export type KeyValidationResult = boolean | KeyValidationFailure;
 
 export abstract class BaseProvider {
@@ -294,7 +291,7 @@ export abstract class BaseProvider {
    * and return false so a quota probe can never change a health verdict.
    * Returns true when an observation was recorded.
    */
-  async fetchQuota(_apiKey: string, _quotaContext?: QuotaObservationContext): Promise<boolean> {
+async fetchQuota(_apiKey: string, _quotaContext?: QuotaObservationContext): Promise<boolean> {
     return false;
   }
 
@@ -344,15 +341,13 @@ export abstract class BaseProvider {
     if (res.headers?.get('cf-mitigated') === 'challenge') {
       throw providerHttpError(res, `${this.name} key validation blocked by a Cloudflare challenge (HTTP ${res.status}); the key was not checked`);
     }
-
-    let body: any = null;
+let body: any = null;
     try {
       if (typeof (res as any).json === 'function') body = await res.json();
     } catch {
       // A status and provider name are still more useful than no reason.
     }
-
-    const detail = [
+const detail = [
       body?.error?.message,
       body?.errors?.[0]?.message,
       body?.message,
@@ -439,7 +434,7 @@ export abstract class BaseProvider {
     timeoutMessage?: string,
   ): Promise<T> {
     if (inactivityTimeoutMs <= 0) return read();
-    let async timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     return Promise.race([
       read(),
       new Promise<never>(async (_, reject) => {

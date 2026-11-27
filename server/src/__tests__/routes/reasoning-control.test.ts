@@ -26,11 +26,9 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, text, body: json };
 }
-
 async function openaiHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
-
 async function anthropicHeaders() {
   return { 'x-api-key': getUnifiedApiKey(), 'anthropic-version': '2023-06-01' };
 }
@@ -49,7 +47,6 @@ async function mockJson(response: any) {
   });
   return captured;
 }
-
 async function mockStream(body: string) {
   const origFetch = global.fetch;
   const captured: { body: any } = { async body: null };
@@ -63,7 +60,6 @@ async function mockStream(body: string) {
   });
   return captured;
 }
-
 const textCompletion = (text: string) => ({
   id: 'chatcmpl-x', object: 'chat.completion', created: 1, model: 'openai/gpt-oss-120b',
   choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
@@ -106,7 +102,7 @@ async function anthropicEvents(text: string): Array<{ event: string; data: any }
 }
 
 describe('request-side reasoning control (end-to-end)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -216,7 +212,7 @@ describe('request-side reasoning control (end-to-end)', async () => {
 });
 
 describe('Anthropic async surface: thinking knob + thinking blocks', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

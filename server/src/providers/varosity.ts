@@ -26,8 +26,7 @@ export class VarosityProvider extends BaseProvider {
     }
     return true;
   }
-
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error('Varosity supports image, speech/music and video endpoints, not chat'), { status: 400 });
   }
 

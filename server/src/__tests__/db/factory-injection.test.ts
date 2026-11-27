@@ -11,8 +11,7 @@ async function makeStubDb(): Db {
       run: vi.fn().mockReturnValue({ changes: 0 }),
     }),
     exec: vi.fn(),
-    transaction: vi.fn().mockImplementation((fn) => fn),
-    async pragma: vi.fn(),
+    transaction: vi.fn().mockImplementation((fn) => fn), pragma: vi.fn(),
   };
 }
 
@@ -21,7 +20,7 @@ describe('connectDb — factory injection', async () => {
     const stub = makeStubDb();
     const factory: DbFactory = vi.fn().mockReturnValue(stub);
 
-    const result = await connectDb('/fake/non-existent/path.db', { factory, async ensureDir: false });
+    const result = await connectDb('/fake/non-existent/path.db', { factory, ensureDir: false });
 
     expect(factory).toHaveBeenCalledWith('/fake/non-existent/path.db');
     expect(result).toBe(stub);

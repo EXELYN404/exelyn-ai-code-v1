@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CohereProvider } from '../../providers/cohere.js';
 
 describe('CohereProvider', async () => {
-  let async provider: CohereProvider;
+  let provider: CohereProvider;
 
   beforeEach(async () => {
     provider = new CohereProvider();

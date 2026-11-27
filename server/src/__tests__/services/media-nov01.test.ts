@@ -29,7 +29,7 @@ describe('renewable audio routes', async () => {
     const url = 'https://api.free.ai/static/outputs/1bcc722e-4ddf-4e15-995a-b274000f99e5.wav';
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValueOnce(json({ audio_url: url })).mockResolvedValueOnce(new Response(wav));
     expect((await runSpeech(model, { input: 'hello' })).audio).toEqual(wav);
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ model, async text: 'hello', voice: 'default' });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ model, text: 'hello', voice: 'default' });
     expect(new Headers(fetch.mock.calls[1][1]?.headers).has('authorization')).toBe(false);
     expect(fetch.mock.calls[1][1]?.redirect).toBe('error');
   });
@@ -45,7 +45,7 @@ describe('renewable audio routes', async () => {
     const model = 'voxtral-mini-tts-3-0'; seed('mistral', model, 'audio');
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ audio_data: mp3.toString('base64') }));
     expect((await runSpeech(model, { input: 'hello', voice: 'alloy' })).audio).toEqual(mp3);
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ model, async input: 'hello', voice_id: 'gb_jane_neutral', response_format: 'mp3' });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ model, input: 'hello', voice_id: 'gb_jane_neutral', response_format: 'mp3' });
   });
   it.each(['@cf/deepgram/aura-1', '@cf/deepgram/aura-2-en', '@cf/deepgram/aura-2-es'])('uses text and binary MP3 for %s', async model => {
     seed('cloudflare', model, 'audio');

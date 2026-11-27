@@ -33,7 +33,6 @@ function reg(keyId: number, modelId: string, family: string, windows: Record<str
     ...windows,
   };
 }
-
 function limitsOf(modelDbId: number) {
   return getDb().prepare(`
     SELECT rpm_limit, rpd_limit, tpm_limit, tpd_limit FROM embedding_models WHERE id = ?

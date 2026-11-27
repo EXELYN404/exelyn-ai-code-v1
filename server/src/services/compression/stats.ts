@@ -5,12 +5,10 @@ interface EngineAggregate {
   discarded: number;
   savedChars: number;
 }
-
 interface ModeAggregate {
   requests: number;
   savedChars: number;
 }
-
 let requests = 0;
 let compressedRequests = 0;
 let originalChars = 0;
@@ -37,7 +35,6 @@ export function recordCompressionStats(mode: CompressionMode, stats: Compression
     engines.set(stage.engine, row);
   }
 }
-
 export function getCompressionStats() {
   const savedChars = Math.max(0, originalChars - compressedChars);
   return {
@@ -55,7 +52,6 @@ export function getCompressionStats() {
     engines: Object.fromEntries([...engines.entries()].sort(([a], [b]) => a.localeCompare(b))),
   };
 }
-
 export function clearCompressionStats(): void {
   requests = 0;
   compressedRequests = 0;

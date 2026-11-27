@@ -204,8 +204,7 @@ export function applyModelPricing(db: Db): void {
   if (!columns.some(c => c.name === 'paid_output_per_m')) {
     db.prepare('ALTER TABLE models ADD COLUMN paid_output_per_m REAL').run();
   }
-
-  const update = db.prepare(`
+const update = db.prepare(`
     UPDATE models SET paid_input_per_m = ?, paid_output_per_m = ?
     WHERE platform = ? AND model_id = ?
   `);

@@ -4,7 +4,7 @@
 create extension if not exists pgcrypto;
 
 -- ── User profiles (supplements Supabase Auth) ───────────────────────────
-create table if not exists public.user_profiles (
+create table if not exists exelyn.user_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   display_name text,
@@ -13,7 +13,7 @@ create table if not exists public.user_profiles (
 );
 
 -- ── User settings (per-user key/value) ──────────────────────────────────
-create table if not exists public.user_settings (
+create table if not exists exelyn.user_settings (
   user_id uuid not null references auth.users(id) on delete cascade,
   key text not null,
   value text not null,
@@ -22,13 +22,13 @@ create table if not exists public.user_settings (
 );
 
 -- ── Global settings (admin/system) ──────────────────────────────────────
-create table if not exists public.settings (
+create table if not exists exelyn.settings (
   key text primary key,
   value text not null
 );
 
 -- ── Unified API keys (per-user exelyn-... bearer tokens) ────────────────
-create table if not exists public.unified_api_keys (
+create table if not exists exelyn.unified_api_keys (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null default 'Default',
@@ -41,11 +41,11 @@ create table if not exists public.unified_api_keys (
   created_at timestamptz not null default now(),
   revoked_at timestamptz
 );
-create index if not exists idx_unified_api_keys_user on public.unified_api_keys(user_id);
-create index if not exists idx_unified_api_keys_hash on public.unified_api_keys(key_hash);
+create index if not exists idx_unified_api_keys_user on exelyn.unified_api_keys(user_id);
+create index if not exists idx_unified_api_keys_hash on exelyn.unified_api_keys(key_hash);
 
 -- ── Provider keys (BYOK, per-user) ──────────────────────────────────────
-create table if not exists public.api_keys (
+create table if not exists exelyn.api_keys (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
@@ -71,11 +71,11 @@ create table if not exists public.api_keys (
   last_healthy_at timestamptz,
   verification_basis text
 );
-create index if not exists idx_api_keys_user_platform on public.api_keys(user_id, platform);
+create index if not exists idx_api_keys_user_platform on exelyn.api_keys(user_id, platform);
 
 -- ── Models catalog ──────────────────────────────────────────────────────
 -- Global built-in models have user_id NULL. User custom models have user_id set.
-create table if not exists public.models (
+create table if not exists exelyn.models (
   id bigserial primary key,
   user_id uuid references auth.users(id) on delete cascade,
   platform text not null,
@@ -93,7 +93,7 @@ create table if not exists public.models (
   enabled integer not null default 1,
   supports_vision integer not null default 0,
   supports_tools integer not null default 0,
-  key_id bigint references public.api_keys(id) on delete set null,
+  key_id bigint references exelyn.api_keys(id) on delete set null,
   source text not null default 'catalog',
   supports_reasoning integer not null default 0,
   supports_json integer not null default 0,
@@ -104,21 +104,21 @@ create table if not exists public.models (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index if not exists idx_models_global_unique on public.models(platform, model_id) where user_id is null;
-create unique index if not exists idx_models_user_unique on public.models(user_id, platform, model_id) where user_id is not null;
-create index if not exists idx_models_user on public.models(user_id);
+create unique index if not exists idx_models_global_unique on exelyn.models(platform, model_id) where user_id is null;
+create unique index if not exists idx_models_user_unique on exelyn.models(user_id, platform, model_id) where user_id is not null;
+create index if not exists idx_models_user on exelyn.models(user_id);
 
 -- ── Fallback / routing ──────────────────────────────────────────────────
-create table if not exists public.fallback_config (
+create table if not exists exelyn.fallback_config (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  model_db_id bigint not null references public.models(id) on delete cascade,
+  model_db_id bigint not null references exelyn.models(id) on delete cascade,
   priority integer not null,
   enabled integer not null default 1,
   unique(user_id, model_db_id)
 );
 
-create table if not exists public.profiles (
+create table if not exists exelyn.profiles (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
@@ -133,21 +133,21 @@ create table if not exists public.profiles (
   routing_strategy text,
   created_at timestamptz not null default now()
 );
-create index if not exists idx_profiles_user on public.profiles(user_id);
+create index if not exists idx_profiles_user on exelyn.profiles(user_id);
 
-create table if not exists public.profile_models (
+create table if not exists exelyn.profile_models (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  profile_id bigint not null references public.profiles(id) on delete cascade,
-  model_db_id bigint not null references public.models(id) on delete cascade,
+  profile_id bigint not null references exelyn.profiles(id) on delete cascade,
+  model_db_id bigint not null references exelyn.models(id) on delete cascade,
   priority integer not null,
   enabled integer not null default 1,
   unique(profile_id, model_db_id)
 );
-create index if not exists idx_profile_models_user on public.profile_models(user_id);
+create index if not exists idx_profile_models_user on exelyn.profile_models(user_id);
 
 -- ── Requests / analytics ────────────────────────────────────────────────
-create table if not exists public.requests (
+create table if not exists exelyn.requests (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
@@ -171,14 +171,14 @@ create table if not exists public.requests (
   failure_attribution text,
   media_model_db_id bigint
 );
-create index if not exists idx_requests_user_created on public.requests(user_id, created_at desc);
-create index if not exists idx_requests_user_platform on public.requests(user_id, platform);
-create index if not exists idx_requests_user_key on public.requests(user_id, key_id);
+create index if not exists idx_requests_user_created on exelyn.requests(user_id, created_at desc);
+create index if not exists idx_requests_user_platform on exelyn.requests(user_id, platform);
+create index if not exists idx_requests_user_key on exelyn.requests(user_id, key_id);
 
-create table if not exists public.request_attempts (
+create table if not exists exelyn.request_attempts (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  request_id bigint references public.requests(id) on delete cascade,
+  request_id bigint references exelyn.requests(id) on delete cascade,
   attempt integer not null default 1,
   platform text,
   model_id text,
@@ -190,10 +190,10 @@ create table if not exists public.request_attempts (
   error_summary text,
   key_label text
 );
-create index if not exists idx_request_attempts_user_req on public.request_attempts(user_id, request_id);
+create index if not exists idx_request_attempts_user_req on exelyn.request_attempts(user_id, request_id);
 
 -- ── Rate limits / quotas ────────────────────────────────────────────────
-create table if not exists public.rate_limit_usage (
+create table if not exists exelyn.rate_limit_usage (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
@@ -204,9 +204,9 @@ create table if not exists public.rate_limit_usage (
   created_at_ms bigint not null,
   created_at timestamptz not null default now()
 );
-create index if not exists idx_rate_limit_usage_lookup on public.rate_limit_usage(user_id, platform, model_id, key_id, kind, created_at_ms);
+create index if not exists idx_rate_limit_usage_lookup on exelyn.rate_limit_usage(user_id, platform, model_id, key_id, kind, created_at_ms);
 
-create table if not exists public.rate_limit_cooldowns (
+create table if not exists exelyn.rate_limit_cooldowns (
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
   model_id text not null,
@@ -217,9 +217,9 @@ create table if not exists public.rate_limit_cooldowns (
   set_at_ms bigint,
   primary key (user_id, platform, model_id, key_id)
 );
-create index if not exists idx_rate_limit_cooldowns_expires on public.rate_limit_cooldowns(expires_at_ms);
+create index if not exists idx_rate_limit_cooldowns_expires on exelyn.rate_limit_cooldowns(expires_at_ms);
 
-create table if not exists public.provider_quota_state (
+create table if not exists exelyn.provider_quota_state (
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
   key_id bigint not null,
@@ -237,7 +237,7 @@ create table if not exists public.provider_quota_state (
   primary key (user_id, platform, key_id, quota_pool_key, metric)
 );
 
-create table if not exists public.provider_quota_observations (
+create table if not exists exelyn.provider_quota_observations (
   id text primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   platform text not null,
@@ -260,10 +260,10 @@ create table if not exists public.provider_quota_observations (
   observed_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
-create index if not exists idx_provider_quota_obs_user on public.provider_quota_observations(user_id, platform, key_id, observed_at desc);
+create index if not exists idx_provider_quota_obs_user on exelyn.provider_quota_observations(user_id, platform, key_id, observed_at desc);
 
 -- ── Cache / idempotency ─────────────────────────────────────────────────
-create table if not exists public.response_cache (
+create table if not exists exelyn.response_cache (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   cache_key text not null,
@@ -275,9 +275,9 @@ create table if not exists public.response_cache (
   hit_count integer not null default 0,
   unique(user_id, cache_key)
 );
-create index if not exists idx_response_cache_user_expires on public.response_cache(user_id, expires_at);
+create index if not exists idx_response_cache_user_expires on exelyn.response_cache(user_id, expires_at);
 
-create table if not exists public.idempotency_claims (
+create table if not exists exelyn.idempotency_claims (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   idem_key text not null,
@@ -290,7 +290,7 @@ create table if not exists public.idempotency_claims (
 );
 
 -- ── Usage counters ──────────────────────────────────────────────────────
-create table if not exists public.key_monthly_usage (
+create table if not exists exelyn.key_monthly_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   key_id bigint not null,
   month text not null,
@@ -300,7 +300,7 @@ create table if not exists public.key_monthly_usage (
   primary key (user_id, key_id, month)
 );
 
-create table if not exists public.model_monthly_usage (
+create table if not exists exelyn.model_monthly_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   model_db_id bigint not null,
   month text not null,
@@ -311,7 +311,7 @@ create table if not exists public.model_monthly_usage (
 );
 
 -- ── Client profiles / conversations / misc per-user ────────────────────
-create table if not exists public.client_profiles (
+create table if not exists exelyn.client_profiles (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
@@ -323,9 +323,9 @@ create table if not exists public.client_profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index if not exists idx_client_profiles_user on public.client_profiles(user_id);
+create index if not exists idx_client_profiles_user on exelyn.client_profiles(user_id);
 
-create table if not exists public.playground_conversations (
+create table if not exists exelyn.playground_conversations (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null default 'New conversation',
@@ -334,9 +334,9 @@ create table if not exists public.playground_conversations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index if not exists idx_playground_conversations_user on public.playground_conversations(user_id, updated_at desc);
+create index if not exists idx_playground_conversations_user on exelyn.playground_conversations(user_id, updated_at desc);
 
-create table if not exists public.search_requests (
+create table if not exists exelyn.search_requests (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   query text,
@@ -346,7 +346,7 @@ create table if not exists public.search_requests (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.decision_requests (
+create table if not exists exelyn.decision_requests (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   model_id text,
@@ -356,7 +356,7 @@ create table if not exists public.decision_requests (
 );
 
 -- ── Catalog/global tables (shared) ──────────────────────────────────────
-create table if not exists public.catalog_model_tombstones (
+create table if not exists exelyn.catalog_model_tombstones (
   platform text not null,
   model_id text not null,
   source text not null default 'user',
@@ -365,7 +365,7 @@ create table if not exists public.catalog_model_tombstones (
   primary key (platform, model_id)
 );
 
-create table if not exists public.model_overrides (
+create table if not exists exelyn.model_overrides (
   platform text not null,
   model_id text not null,
   override_json text not null,
@@ -373,7 +373,7 @@ create table if not exists public.model_overrides (
   primary key (platform, model_id)
 );
 
-create table if not exists public.model_probe_status (
+create table if not exists exelyn.model_probe_status (
   model_db_id bigint primary key,
   status text,
   checked_at timestamptz,
@@ -381,7 +381,7 @@ create table if not exists public.model_probe_status (
   error text
 );
 
-create table if not exists public.embedding_models (
+create table if not exists exelyn.embedding_models (
   id bigserial primary key,
   user_id uuid references auth.users(id) on delete cascade,
   platform text not null,
@@ -393,7 +393,7 @@ create table if not exists public.embedding_models (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.media_models (
+create table if not exists exelyn.media_models (
   id bigserial primary key,
   user_id uuid references auth.users(id) on delete cascade,
   platform text not null,
@@ -406,34 +406,34 @@ create table if not exists public.media_models (
 );
 
 -- ── RLS (server uses service role; policies protect direct client access) ─
-alter table public.user_profiles enable row level security;
-alter table public.user_settings enable row level security;
-alter table public.unified_api_keys enable row level security;
-alter table public.api_keys enable row level security;
-alter table public.models enable row level security;
-alter table public.fallback_config enable row level security;
-alter table public.profiles enable row level security;
-alter table public.profile_models enable row level security;
-alter table public.requests enable row level security;
-alter table public.request_attempts enable row level security;
-alter table public.rate_limit_usage enable row level security;
-alter table public.rate_limit_cooldowns enable row level security;
-alter table public.provider_quota_state enable row level security;
-alter table public.provider_quota_observations enable row level security;
-alter table public.response_cache enable row level security;
-alter table public.idempotency_claims enable row level security;
-alter table public.key_monthly_usage enable row level security;
-alter table public.model_monthly_usage enable row level security;
-alter table public.client_profiles enable row level security;
-alter table public.playground_conversations enable row level security;
-alter table public.search_requests enable row level security;
-alter table public.decision_requests enable row level security;
+alter table exelyn.user_profiles enable row level security;
+alter table exelyn.user_settings enable row level security;
+alter table exelyn.unified_api_keys enable row level security;
+alter table exelyn.api_keys enable row level security;
+alter table exelyn.models enable row level security;
+alter table exelyn.fallback_config enable row level security;
+alter table exelyn.profiles enable row level security;
+alter table exelyn.profile_models enable row level security;
+alter table exelyn.requests enable row level security;
+alter table exelyn.request_attempts enable row level security;
+alter table exelyn.rate_limit_usage enable row level security;
+alter table exelyn.rate_limit_cooldowns enable row level security;
+alter table exelyn.provider_quota_state enable row level security;
+alter table exelyn.provider_quota_observations enable row level security;
+alter table exelyn.response_cache enable row level security;
+alter table exelyn.idempotency_claims enable row level security;
+alter table exelyn.key_monthly_usage enable row level security;
+alter table exelyn.model_monthly_usage enable row level security;
+alter table exelyn.client_profiles enable row level security;
+alter table exelyn.playground_conversations enable row level security;
+alter table exelyn.search_requests enable row level security;
+alter table exelyn.decision_requests enable row level security;
 
 -- Basic owner policies
 do $$ begin
   -- user_profiles
   if not exists (select 1 from pg_policies where tablename='user_profiles' and policyname='user_profiles_owner') then
-    create policy user_profiles_owner on public.user_profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+    create policy user_profiles_owner on exelyn.user_profiles for all using (auth.uid() = id) with check (auth.uid() = id);
   end if;
 end $$;
 
@@ -447,24 +447,24 @@ begin
     'provider_quota_observations','response_cache','idempotency_claims','key_monthly_usage','model_monthly_usage',
     'client_profiles','playground_conversations','search_requests','decision_requests'
   ] loop
-    execute format('drop policy if exists %I_owner on public.%I', t, t);
-    execute format('create policy %I_owner on public.%I for all using (auth.uid() = user_id) with check (auth.uid() = user_id)', t, t);
+    execute format('drop policy if exists %I_owner on exelyn.%I', t, t);
+    execute format('create policy %I_owner on exelyn.%I for all using (auth.uid() = user_id) with check (auth.uid() = user_id)', t, t);
   end loop;
 end $$;
 
 -- models: readable global, writable own
-drop policy if exists models_select on public.models;
-create policy models_select on public.models for select using (user_id is null or auth.uid() = user_id);
-drop policy if exists models_write on public.models;
-create policy models_write on public.models for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists models_select on exelyn.models;
+create policy models_select on exelyn.models for select using (user_id is null or auth.uid() = user_id);
+drop policy if exists models_write on exelyn.models;
+create policy models_write on exelyn.models for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Global tables readable by authenticated users
-alter table public.catalog_model_tombstones enable row level security;
-alter table public.model_overrides enable row level security;
-alter table public.model_probe_status enable row level security;
-drop policy if exists catalog_model_tombstones_read on public.catalog_model_tombstones;
-create policy catalog_model_tombstones_read on public.catalog_model_tombstones for select to authenticated using (true);
-drop policy if exists model_overrides_read on public.model_overrides;
-create policy model_overrides_read on public.model_overrides for select to authenticated using (true);
-drop policy if exists model_probe_status_read on public.model_probe_status;
-create policy model_probe_status_read on public.model_probe_status for select to authenticated using (true);
+alter table exelyn.catalog_model_tombstones enable row level security;
+alter table exelyn.model_overrides enable row level security;
+alter table exelyn.model_probe_status enable row level security;
+drop policy if exists catalog_model_tombstones_read on exelyn.catalog_model_tombstones;
+create policy catalog_model_tombstones_read on exelyn.catalog_model_tombstones for select to authenticated using (true);
+drop policy if exists model_overrides_read on exelyn.model_overrides;
+create policy model_overrides_read on exelyn.model_overrides for select to authenticated using (true);
+drop policy if exists model_probe_status_read on exelyn.model_probe_status;
+create policy model_probe_status_read on exelyn.model_probe_status for select to authenticated using (true);

@@ -19,8 +19,7 @@ export class ExaProvider extends SearchOnlyProvider {
   override get supportsKeyPolling(): boolean {
     return false;
   }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     return this.probe(`${EXA_BASE_URL}/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },

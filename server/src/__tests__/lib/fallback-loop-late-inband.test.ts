@@ -42,7 +42,6 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(keyId: number, modelId = 'llama-3.3-70b'): RouteResult {
   return {
     provider: {} as any,
@@ -56,17 +55,12 @@ async function routeFor(keyId: number, modelId = 'llama-3.3-70b'): RouteResult {
     tpdLimit: null,
   };
 }
-
 async function hooks(overrides: Partial<FallbackHooks>): FallbackHooks {
   return {
     async state: newFallbackState(),
     timeBudgetMs: 0,
     route: async () => { throw new Error('unused'); },
-    dispatch: async () => 'done',
-    async logFailure: async () => {},
-    async onFatal: async () => {},
-    async onRoutingExhausted: async () => {},
-    async onExhausted: async () => {},
+    dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async () => {}, onExhausted: async () => {},
     ...overrides,
   };
 }

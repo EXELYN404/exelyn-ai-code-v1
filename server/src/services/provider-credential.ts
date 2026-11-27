@@ -12,7 +12,6 @@ export interface ReservedProviderCredential {
   baseUrl: string | null;
   release: () => void;
 }
-
 interface KeyRow {
   id: number;
   encrypted_key: string;
@@ -61,7 +60,7 @@ export function reserveProviderCredential(
   if (row.platform === 'custom' && row.key_id == null) {
     return { credential: null, budgetBlocked: false, cooldownBlocked: false, providerMinuteBlocked: false };
   }
-  const bound = row.key_id != null;
+const bound = row.key_id != null;
   const customEndpoint = row.platform === 'custom' && bound;
   const keys = getDb().prepare(`
     SELECT id, encrypted_key, iv, auth_tag, base_url, model_scope_json FROM api_keys
@@ -94,7 +93,7 @@ export function reserveProviderCredential(
       providerMinuteBlocked = true;
       continue;
     }
-    let key: string;
+let key: string;
     try {
       key = decrypt(keyRow.encrypted_key, keyRow.iv, keyRow.auth_tag);
     } catch {

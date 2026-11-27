@@ -34,7 +34,6 @@ function loadNodeSqlite(): NodeSqliteModule {
     );
   }
 }
-
 function numberResult(value: number | bigint): number {
   const n = Number(value);
   if (!Number.isSafeInteger(n)) {
@@ -42,7 +41,6 @@ function numberResult(value: number | bigint): number {
   }
   return n;
 }
-
 function wrapStatement(statement: NodeSqliteStatement): DbStatement {
   return {
     get: (...params) => statement.get(...params),

@@ -16,7 +16,6 @@ async function migratedDb(): Promise<Database.Database> {
   await runMigrations(db, 'up');
   return db;
 }
-
 async function aurayCounts(db: Database.Database) {
   const count = (sql: string) => (await db.prepare(sql).get() as { n: number }).n;
   return {

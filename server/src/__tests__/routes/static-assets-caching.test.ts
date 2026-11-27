@@ -41,7 +41,7 @@ const BIG_JS = '// hashed bundle fixture\n' + 'export const chunk = 1;\n'.repeat
 const BIG_CSS = '/* hashed styles fixture */\n' + '.cls { async color: #123456; }\n'.repeat(200);
 
 describe('static SPA: gzip compression + asset cache headers', async () => {
-  let async tmpDir: string;
+  let tmpDir: string;
   let server: Server;
   let port: number;
 

@@ -37,7 +37,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   try { json = JSON.parse(raw); } catch {}
   return { status: res.status, body: json, raw, headers: res.headers };
 }
-
 const EMPTY_RESULT = {
   choices: [{ message: { role: 'assistant', content: '' } }],
   usage: { prompt_tokens: 10, completion_tokens: 0, total_tokens: 10 },
@@ -54,7 +53,7 @@ async function* goodStream() {
 }
 
 describe('Empty-completion failover', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

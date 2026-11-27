@@ -45,7 +45,6 @@ async function addModel(modelId: string, intelligenceRank: number): void {
       .run(Number(profile.value), id, intelligenceRank);
   }
 }
-
 async function addHistory(modelId: string, successes: number, outTokens: number, latencyMs: number): void {
   const ins = await getDb().prepare(`
     INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, ttfb_ms)
@@ -53,7 +52,6 @@ async function addHistory(modelId: string, successes: number, outTokens: number,
   `);
   for (let i = 0; i < successes; i++) ins.run(modelId, outTokens, latencyMs);
 }
-
 async function mockUpstream() {
   const origFetch = global.fetch;
   vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -73,7 +71,6 @@ async function mockUpstream() {
     return origFetch(url, init);
   });
 }
-
 async function chat(model: string): Promise<string> {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));

@@ -18,7 +18,7 @@ import {
 export const embeddingsRouter = Router();
 
 // Families with their provider chains, for the dashboard Embeddings tab.
-embeddingsRouter.get('/', async (async _req: Request, res: Response) => {
+embeddingsRouter.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
   const keyCounts = new Map(
     (db.prepare(
@@ -37,8 +37,7 @@ embeddingsRouter.get('/', async (async _req: Request, res: Response) => {
     list.push(row);
     byFamily.set(row.family, list);
   }
-
-  const defaultFamily = getDefaultFamily();
+const defaultFamily = getDefaultFamily();
   res.json({
     defaultFamily,
     families: [...byFamily.entries()].map(([family, rows]) => ({
@@ -112,14 +111,13 @@ async function decryptExistingKey(row: { encrypted_key: string; iv: string; auth
   }
 }
 
-embeddingsRouter.post('/custom', async (async req: Request, res: Response) => {
+embeddingsRouter.post('/custom', async (req: Request, res: Response) => {
   const parsed = customEmbeddingSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const baseUrl = parsed.data.baseUrl.trim().replace(/\/+$/, '');
   const modelId = parsed.data.model.trim();
   if (!modelId) {
@@ -179,8 +177,7 @@ embeddingsRouter.post('/custom', async (async req: Request, res: Response) => {
     });
     return;
   }
-
-  const upsert = db.transaction(async () => {
+const upsert = db.transaction(async () => {
     // A new secret for a known endpoint is an ADDITIONAL credential, never a
     // replacement for the stored one (#619).
     const { keyId, storedKey: storedKeyForMask } = resolveCustomEndpointKey(db, baseUrl, providedKey, label);
@@ -218,7 +215,7 @@ embeddingsRouter.post('/custom', async (async req: Request, res: Response) => {
     }
     throw err;
   }
-  const stored = db.prepare(`
+const stored = db.prepare(`
     SELECT display_name, input_type, rpm_limit, rpd_limit, tpm_limit, tpd_limit
       FROM embedding_models
      WHERE id = ?
@@ -267,7 +264,7 @@ embeddingsRouter.put('/', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid request body' } });
     return;
   }
-  const db = getDb();
+const db = getDb();
 
   if (parsed.data.defaultFamily) {
     const exists = db.prepare('SELECT 1 FROM embedding_models WHERE family = ?').get(parsed.data.defaultFamily);
@@ -295,15 +292,13 @@ embeddingsRouter.delete('/custom/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = db.prepare("SELECT family, key_id FROM embedding_models WHERE id = ? AND platform = 'custom'").get(id) as { family: string; key_id: number | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom embedding model ${id}` } });
     return;
   }
-
-  const remove = db.transaction(async () => {
+const remove = db.transaction(async () => {
     db.prepare("DELETE FROM embedding_models WHERE id = ? AND platform = 'custom'").run(id);
     deleteUnusedCustomEndpointKey(db, row.key_id);
   });

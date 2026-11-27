@@ -33,7 +33,6 @@ function baseModel(over: Partial<AnyCatalog['models'][number]> = {}): AnyCatalog
     ...over,
   };
 }
-
 function catalogOf(models: AnyCatalog['models'], quirks: AnyCatalog['quirks'] = []): AnyCatalog {
   return {
     version: '2099.01.01',
@@ -76,7 +75,6 @@ function existingAsCatalogModels(): AnyCatalog['models'] {
     }),
   );
 }
-
 type CatalogEmbedding = NonNullable<AnyCatalog['embeddings']>[number];
 
 function existingAsCatalogEmbeddings(): CatalogEmbedding[] {
@@ -490,7 +488,7 @@ describe('applyCatalog: transcriptionModels', () => {
   }
 
   /** Catalog with an image media model plus (optionally) a STT snapshot. */
-  function sttCatalog(entries?: CatalogTranscription[]): AnyCatalog {
+function sttCatalog(entries?: CatalogTranscription[]): AnyCatalog {
     const models = existingAsCatalogModels();
     models.push(baseModel({
       platform: 'cloudflare',
@@ -502,8 +500,7 @@ describe('applyCatalog: transcriptionModels', () => {
     if (entries) catalog.transcriptionModels = entries;
     return catalog;
   }
-
-  function sttRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; meta_json: string | null }> {
+function sttRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; meta_json: string | null }> {
     return getDb().prepare(`
       SELECT platform, model_id, enabled, priority, meta_json
         FROM media_models
@@ -627,14 +624,12 @@ describe('applyCatalog: videoModels', () => {
       },
     ];
   }
-
-  function videoCatalog(entries?: CatalogVideo[]): AnyCatalog {
+function videoCatalog(entries?: CatalogVideo[]): AnyCatalog {
     const catalog = catalogOf(existingAsCatalogModels());
     if (entries) catalog.videoModels = entries;
     return catalog;
   }
-
-  function videoRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; meta_json: string | null }> {
+function videoRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; meta_json: string | null }> {
     return getDb().prepare(`
       SELECT platform, model_id, enabled, priority, meta_json
         FROM media_models
@@ -723,8 +718,7 @@ describe('applyCatalog: generative media meta', () => {
     }));
     return catalogOf(models);
   }
-
-  function metaOf(modelId: string): string | null {
+function metaOf(modelId: string): string | null {
     return (getDb().prepare('SELECT meta_json FROM media_models WHERE model_id = ?')
       .get(modelId) as { meta_json: string | null }).meta_json;
   }
@@ -774,14 +768,12 @@ describe('applyCatalog: searchEngines', () => {
       },
     ];
   }
-
-  function searchCatalog(entries?: CatalogSearch[]): AnyCatalog {
+function searchCatalog(entries?: CatalogSearch[]): AnyCatalog {
     const catalog = catalogOf(existingAsCatalogModels());
     if (entries) catalog.searchEngines = entries;
     return catalog;
   }
-
-  function searchRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; quota_label: string; meta_json: string | null }> {
+function searchRows(): Array<{ platform: string; model_id: string; enabled: number; priority: number; quota_label: string; meta_json: string | null }> {
     return getDb().prepare(`
       SELECT platform, model_id, enabled, priority, quota_label, meta_json
         FROM media_models WHERE modality = 'search' ORDER BY priority, id
@@ -868,14 +860,12 @@ describe('applyCatalog: decisionModels', () => {
       },
     ];
   }
-
-  function decisionCatalog(entries?: CatalogDecision[]): AnyCatalog {
+function decisionCatalog(entries?: CatalogDecision[]): AnyCatalog {
     const catalog = catalogOf(existingAsCatalogModels());
     if (entries) catalog.decisionModels = entries;
     return catalog;
   }
-
-  function decisionRows(): Array<{ platform: string; model_id: string; enabled: number; quota_label: string; meta_json: string | null }> {
+function decisionRows(): Array<{ platform: string; model_id: string; enabled: number; quota_label: string; meta_json: string | null }> {
     return getDb().prepare(`
       SELECT platform, model_id, enabled, quota_label, meta_json
         FROM media_models WHERE modality = 'decision' ORDER BY priority, id

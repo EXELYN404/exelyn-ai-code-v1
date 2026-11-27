@@ -152,7 +152,7 @@ async function benchKeyAcrossPlatform(
     console.warn(`[FallbackLoop] could not list ${route.platform} models to bench key ${route.keyId}: ${dbErr?.message ?? dbErr}`);
     return;
   }
-  let benched = 0;
+let benched = 0;
   for (const modelId of modelIds) {
     if (modelId === route.modelId) continue;
     setCooldown(route.platform, modelId, route.keyId, durationMs, source);
@@ -201,7 +201,7 @@ export async function getFallbackTimeBudgetMs(): number {
   } catch {
     stored = undefined; // DB not ready — never throw on the proxy hot path
   }
-  const candidates = [stored, process.env.FALLBACK_TIME_BUDGET_MS];
+const candidates = [stored, process.env.FALLBACK_TIME_BUDGET_MS];
   for (const raw of candidates) {
     if (raw === undefined || raw.trim() === '') continue;
     const n = Number(raw);
@@ -247,7 +247,7 @@ export async function getAttemptSilentMs(): number {
   } catch {
     stored = undefined; // DB not ready — never throw on the proxy hot path
   }
-  const candidates = [stored, process.env.FALLBACK_ATTEMPT_SILENT_MS];
+const candidates = [stored, process.env.FALLBACK_ATTEMPT_SILENT_MS];
   for (const raw of candidates) {
     if (raw === undefined || raw.trim() === '') continue;
     const n = Number(raw);
@@ -303,7 +303,6 @@ export async function fallbackRoutingTokens(state: FallbackState, estimatedTotal
     state.observedInputTokens == null ? 0 : state.observedInputTokens + Math.max(0, outputReserve),
   );
 }
-
 export async function newFallbackState(): FallbackState {
   return { skipKeys: new Set<string>(), skipModels: new Set<number>(), skipPlatforms: new Set<string>(), modelNotFoundPlatforms: new Map() };
 }
@@ -373,7 +372,6 @@ export async function isApinexCheckinRequired(platform: string, err: any): boole
   return platform === 'apinex' && err?.status === 402 &&
     /daily check-?in required/i.test(String(err?.message ?? ''));
 }
-
 export async function cooldownDecisionForError(route: RouteResult, err: any): CooldownDecision {
   // Account-wide check-in gate. Persist its provenance, keep the existing
   // cross-model bench, but re-attempt on real client traffic after 15 minutes.
@@ -418,7 +416,6 @@ export const TRUNCATION_STREAK_LIMIT = 3;
 // a single truncation 90s.
 export const TRUNCATION_BENCH_MS = 5 * 60 * 1000;
 const truncationStreaks = new Map<string, number>(); // "platform:modelId:keyId"
-
 export async function resetTruncationStreaks(): void {
   truncationStreaks.clear();
 }
@@ -434,7 +431,6 @@ export async function resetTruncationStreaks(): void {
 // they are model behavior for THIS request's response_format, not key health.
 export const EMPTY_COMPLETION_STREAK_LIMIT = 3;
 const emptyCompletionStreaks = new Map<string, number>(); // "platform:modelId:keyId"
-
 export async function resetEmptyCompletionStreaks(): void {
   emptyCompletionStreaks.clear();
 }
@@ -829,7 +825,6 @@ export interface AttemptRecord {
   keyOrdinal: number;
   errorClass: AttemptErrorClass;
 }
-
 export async function classifyAttemptError(err: any): AttemptErrorClass {
   if (isKeyAuthError(err)) return 'auth';
   if (isPaymentRequiredError(err)) return 'out_of_credits';
@@ -856,7 +851,6 @@ export async function classifyAttemptError(err: any): AttemptErrorClass {
   if (status >= 500 || msg.includes('500') || msg.includes('502') || msg.includes('503') || msg.includes('unavailable') || msg.includes('internal server error')) return 'upstream_error';
   return 'error';
 }
-
 const TRAIL_MAX_SHOWN = 10;
 const TRAIL_HEADER_MAX_LENGTH = 1024;
 
@@ -922,7 +916,6 @@ export async function formatAttemptDetail(records: AttemptTraceRecord[]): string
   const extra = records.length - shown.length;
   return shown.join('; ') + (extra > 0 ? `; +${extra} more` : '');
 }
-
 export async function formatAttemptTrail(attempts: AttemptRecord[]): string {
   const shown = attempts
     .slice(0, TRAIL_MAX_SHOWN)
@@ -975,7 +968,6 @@ export async function setFallbackHeaders(
     res.setHeader('X-Fallback-Detail', safeHeaderValue(formatAttemptDetail(records), DETAIL_HEADER_MAX_LENGTH));
   }
 }
-
 export interface ExhaustionBody {
   status: number;
   type: string;
@@ -1023,7 +1015,6 @@ export async function setExhaustionHeaders(
   if (body.retryAtMs == null) return;
   res.setHeader('Retry-After', String(Math.max(0, Math.ceil((body.retryAtMs - now) / 1000))));
 }
-
 export interface ExhaustionContext {
   attempts?: AttemptRecord[];
   // True when the wall-clock retry budget stopped the loop before maxRetries.
@@ -1299,7 +1290,6 @@ export async function failoverDeadEndNote(routeErr: any, strictPinnedModel?: str
     : '';
   return ` Failover stopped because no other route could take the request${reason}${pin}`;
 }
-
 export async function routingExhaustionBody(routeErr: any): ExhaustionBody {
   const diag: string[] = Array.isArray(routeErr?.diagnostics) ? routeErr.diagnostics : [];
   const message: string = routeErr?.message ?? 'No model available to route this request';
@@ -1437,7 +1427,6 @@ export interface ExhaustionInfo {
   attempts: AttemptRecord[];
   timedOut: boolean;
 }
-
 export interface FallbackHooks {
   // Defaults to FALLBACK_MAX_RETRIES.
   maxRetries?: number;
@@ -1569,7 +1558,6 @@ export async function runFallbackLoop(hooks: FallbackHooks): Promise<void> {
     persistRequestAttempts(trace);
   }
 }
-
 async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace): Promise<void> {
   const maxRetries = hooks.maxRetries ?? FALLBACK_MAX_RETRIES;
   const baseBudgetMs = hooks.timeBudgetMs ?? getFallbackTimeBudgetMs();
@@ -1580,7 +1568,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
   const startedAt = Date.now();
   const attempts: AttemptRecord[] = hooks.attemptLog ?? [];
   const keyOrdinals = new Map<string, number>();
-  const keyOrdinal = async (async route: RouteResult): number => {
+  const keyOrdinal = async (route: RouteResult): number => {
     const key = `${route.platform}:${route.keyId}`;
     let ord = keyOrdinals.get(key);
     if (ord === undefined) {
@@ -1598,7 +1586,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
   // request every recorded failure is consecutive by construction (a success
   // ends the loop), so this is "max upstream failures per request".
   const breaker = newBreaker(hooks.breakerLimit);
-  const stopIfBreakerTripped = async (): async boolean => {
+  const stopIfBreakerTripped = async (): boolean => {
     if (!recordBreakerFailure(breaker)) return false;
     // Tripped after the client already hung up: stop the chain, but there is
     // no socket to render an exhaustion body to (mirrors the loop-top
@@ -1622,8 +1610,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       console.log(`[FallbackLoop] client disconnected — stopping failover after ${attempts.length} failed attempt(s)`);
       return;
     }
-
-    let route: RouteResult;
+let route: RouteResult;
     try {
       route = hooks.route(attempt);
     } catch (routeErr) {
@@ -1636,7 +1623,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
         );
         return;
       }
-      let exhaustion = lastError
+let exhaustion = lastError
         ? exhaustedRetryError(lastError, undefined, { attempts })
         : routingExhaustionBody(routeErr);
       // The trail alone reads as "failover never moved to another provider"
@@ -1663,8 +1650,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
       hooks.onRoutingExhausted(lastError, routeErr, exhaustion, { attempts, timedOut: false });
       return;
     }
-
-    let hedgeTimer: NodeJS.Timeout | undefined;
+let hedgeTimer: NodeJS.Timeout | undefined;
     let silentTimer: NodeJS.Timeout | undefined;
     let silentCapFired = false;
     // Once settled (activity, commit, budget abort) the cap never re-arms for
@@ -1696,7 +1682,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
     // the provider's actual words, which is exactly what the dashboard's
     // drill-down needs to answer "why did this hop fail".
     const attemptStartedAt = Date.now();
-    const traceAttempt = async (async outcome: AttemptOutcome, err?: any): void => {
+    const traceAttempt = async (outcome: AttemptOutcome, err?: any): void => {
       trace.records.push({
         ordinal: trace.records.length,
         platform: route.platform,
@@ -1768,7 +1754,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
           silentSettled = true;
           return;
         }
-        const remaining = hedgeTimer ? budgetMs - (Date.now() - startedAt) : Infinity;
+const remaining = hedgeTimer ? budgetMs - (Date.now() - startedAt) : Infinity;
         if (attemptSilentMs >= remaining) {
           silentSettled = true;
           return;
@@ -1902,7 +1888,7 @@ async function runFallbackLoopAttempts(hooks: FallbackHooks, trace: RequestTrace
           setCooldown(route.platform, route.modelId, route.keyId, TRUNCATION_BENCH_MS, 'heuristic');
           console.warn(`[FallbackLoop] ${route.platform}/${route.modelId}: in-band provider error after ${((Date.now() - attemptStartedAt) / 1000).toFixed(1)}s silent — benching the route ${Math.round(TRUNCATION_BENCH_MS / 1000)}s (#1218 Gap 3)`);
         }
-        const errorClass = classifyAttemptError(err);
+const errorClass = classifyAttemptError(err);
         attempts.push({ platform: route.platform, modelId: route.modelId, keyOrdinal: keyOrdinal(route), errorClass });
         traceAttempt(errorClass, err);
         lastError = err;

@@ -59,7 +59,7 @@ async function readStream(raw: string): { content: string; toolCalls: any[] } {
     if (!line.startsWith('data: ') || line.includes('[DONE]')) continue;
     let chunk: any;
     try { chunk = JSON.parse(line.slice(6)); } catch { continue; }
-    const delta = chunk.choices?.[0]?.delta;
+const delta = chunk.choices?.[0]?.delta;
     if (!delta) continue;
     if (typeof delta.content === 'string') content += delta.content;
     if (delta.tool_calls) toolCalls.push(...delta.tool_calls);
@@ -74,7 +74,6 @@ async function streamTextTurn(text: string) {
     yield { choices: [{ delta: {}, finish_reason: 'stop' }] };
   };
 }
-
 const PARAMS = {
   type: 'object',
   properties: { command: { type: 'string' } },
@@ -90,7 +89,7 @@ const DIALECT = '<function=Bash{"command":"ls"}</function>';
 const DIALECT_INVALID = '<function=Bash{"nope":"ls"}</function>';
 
 describe('streaming tool-call rescue respects whether the request wanted tools', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

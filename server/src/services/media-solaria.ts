@@ -9,7 +9,7 @@ export async function solariaTranscription(p: TranscriptionParams) {
   if ((p.language && p.language !== 'en') || p.prompt || (p.temperature != null && p.temperature !== 0) || !['json', 'verbose_json', 'text'].includes(p.responseFormat)) {
     throw new AudioError('Solaria supports English WAV transcription without prompts or subtitles', 400);
   }
-  const pcm = rimePcm(p.file, 'Solaria'), duration = pcm.length / 32000;
+const pcm = rimePcm(p.file, 'Solaria'), duration = pcm.length / 32000;
   const response = await proxyFetch('https://' + host + '/gladia/v2/live?region=eu-west', {
     method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20_000),
     body: JSON.stringify({ model: 'solaria-3', encoding: 'wav/pcm', sample_rate: 16000, bit_depth: 16, channels: 1,
@@ -19,7 +19,7 @@ export async function solariaTranscription(p: TranscriptionParams) {
     await response.body?.cancel();
     throw new AudioError('OVH could not open the transcription session (' + response.status + ')', response.status, undefined, parseRetryAfterMs(response.headers.get('retry-after')));
   }
-  let target: URL;
+let target: URL;
   try {
     const session = await response.json() as { url?: unknown; id?: unknown };
     if (typeof session?.url !== 'string' || typeof session.id !== 'string' || !session.id) throw Error();
@@ -43,7 +43,7 @@ export async function solariaTranscription(p: TranscriptionParams) {
       try {
         if (socket.bufferedAmount >= 128 * 1024) { pump = setTimeout(send, 50); return; }
         if (offset === pcm.length) { ended = true; socket.send(JSON.stringify({ type: 'stop_recording' })); return; }
-        const chunk = pcm.subarray(offset, offset + 3200); offset += chunk.length; socket.send(chunk);
+const chunk = pcm.subarray(offset, offset + 3200); offset += chunk.length; socket.send(chunk);
         pump = setTimeout(send, chunk.length / 32);
       } catch { fail(); }
     };

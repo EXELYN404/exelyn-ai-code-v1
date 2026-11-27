@@ -51,18 +51,15 @@ export interface DecisionQuestion {
   instructions: unknown;
   criteria?: unknown;
 }
-
 export interface DecisionRequest {
   state: unknown;
   questions: Record<string, DecisionQuestion>;
 }
-
 export interface ExtractionRequest {
   state: string;
   fields: Record<string, { type: 'text' | 'number'; instructions?: string; decimals?: number; unit?: string }>;
   questions?: never;
 }
-
 export const CLAIRIC_MODEL = '@cf/cloudflare/clairic';
 export const isClairic = (id?: string) => id === CLAIRIC_MODEL || id === CLAIRIC_MODEL + '-flash';
 
@@ -75,7 +72,6 @@ export interface DecisionResponse {
   modelVersion?: string;
   truncated?: boolean;
 }
-
 export class DecisionError extends Error {
   constructor(
     message: string,
@@ -87,7 +83,6 @@ export class DecisionError extends Error {
     this.name = 'DecisionError';
   }
 }
-
 export interface DecisionOptions {
   /** A decision model id, or 'auto' / undefined for the first one that works. */
   model?: string;
@@ -103,7 +98,6 @@ export interface DecisionOptions {
    *  cannot keep up with. A pinned model is never skipped. */
   skipPlatforms?: ReadonlySet<string>;
 }
-
 interface DecisionModelRow {
   id: number;
   platform: string;
@@ -117,12 +111,10 @@ interface DecisionModelRow {
    *  draw from any healthy key of their platform. */
   key_id: number | null;
 }
-
 interface DecisionModelMeta {
   contextWindow?: number;
   premiumSince?: string;
 }
-
 async function parseMeta(raw: string | null): DecisionModelMeta {
   if (!raw) return {};
   try {
@@ -132,7 +124,6 @@ async function parseMeta(raw: string | null): DecisionModelMeta {
     return {};
   }
 }
-
 async function allDecisionRows(): DecisionModelRow[] {
   return getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, meta_json, key_id
@@ -148,7 +139,6 @@ interface AdapterResult {
   modelVersion?: string;
   truncated?: boolean;
 }
-
 type Adapter = (cred: ReservedProviderCredential, modelId: string, body: DecisionRequest, signal?: AbortSignal) => Promise<AdapterResult>;
 
 /** A back-off stated inside an error body: JSON first (RetryInfo-shaped), the
@@ -160,7 +150,6 @@ async function statedBodyRetryMs(text: string): number | undefined {
     return parseStatedRetryMs(text);
   }
 }
-
 async function upstream(url: string, platform: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
   const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const res = await proxyFetch(
@@ -175,7 +164,7 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
       await res.body?.cancel();
       throw new DecisionError(`${platform === 'silvr' ? 'SilvR' : 'Nutrient'} decision request failed (${res.status})`, res.status, undefined, parseRetryAfterMs(res.headers.get('retry-after')));
     }
-    const text = await res.text().catch(() => '');
+const text = await res.text().catch(() => '');
     // Same rule as the chat path (providers/base.ts buildUpstreamError): a
     // header Retry-After wins, then a back-off stated in the error BODY
     // (Gemini RetryInfo, prose "try again in 45 seconds"). Dropping the body
@@ -189,11 +178,9 @@ async function upstream(url: string, platform: string, init: RequestInit, signal
   }
   return res.json();
 }
-
 async function capAsDecisionError(e: CloudflareNeuronCapError): DecisionError {
   return new DecisionError(e.message, 429, 'quota_exceeded', e.retryAfterSec * 1000);
 }
-
 async function usageOf(raw: unknown): AdapterResult['usage'] {
   const u = (raw ?? {}) as { input_tokens?: unknown; output_tokens?: unknown };
   return {
@@ -201,7 +188,6 @@ async function usageOf(raw: unknown): AdapterResult['usage'] {
     output_tokens: typeof u.output_tokens === 'number' ? u.output_tokens : 0,
   };
 }
-
 async function answersOf(raw: unknown, platform: string): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new DecisionError(`${platform} returned no answers`, 502);
@@ -215,7 +201,6 @@ async function cloudflareKey(key: string): { accountId: string; token: string } 
   if (sep === -1) throw new DecisionError('Cloudflare key must be in format "account_id:api_token"', 401);
   return { accountId: key.slice(0, sep), token: key.slice(sep + 1) };
 }
-
 const ADAPTERS: Record<string, Adapter> = {
   async nutrient: async (cred, modelId, body, signal) => {
     if (!['nutrient-document-decision','nutrient-systemone'].includes(modelId)) throw new DecisionError('Unsupported Nutrient decision model', 400);
@@ -258,7 +243,7 @@ const ADAPTERS: Record<string, Adapter> = {
         typeof json.usage?.input_tokens !== 'number' || !Number.isFinite(json.usage.input_tokens) || json.usage.input_tokens < 0 || json.usage.output_tokens !== 0) {
       throw new DecisionError('SilvR returned an invalid or substituted decision response', 502);
     }
-    const answers = new Map<string, unknown>();
+const answers = new Map<string, unknown>();
     for (const raw of json.answers) {
       const a = raw as { name?: unknown; type?: unknown; probability?: unknown } | null;
       if (!a || typeof a.name !== 'string' || !Object.hasOwn(body.questions, a.name) || answers.has(a.name) || a.type !== 'predicate' ||
@@ -292,8 +277,7 @@ const ADAPTERS: Record<string, Adapter> = {
       }
     }
     return checked;
-  },
-  async classifierdev: async (_cred, modelId, body, signal) => {
+  }, classifierdev: async (_cred, modelId, body, signal) => {
     if (modelId !== 'jev-latest') throw new DecisionError('Unsupported classifier.dev model', 400);
     // Anonymous text only. Never forward workspace keys, paid long-context
     // options, or the upstream's default training-data opt-in.
@@ -303,7 +287,7 @@ const ADAPTERS: Record<string, Adapter> = {
       body: JSON.stringify({ model: modelId, state: body.state, questions: body.questions, share_data: false }),
     }, signal);
     const version = 'jev-1.13.0'; // Only this resolved identity is verified for the free route.
-    return { ...checkedDecisionResult(json, 'classifierdev', version, body), async modelVersion: version };
+    return { ...checkedDecisionResult(json, 'classifierdev', version, body), modelVersion: version };
   },
   // HAL-X uses `question`, not System One's `instructions`.
   halx: async (_cred, modelId, body, signal) => {
@@ -345,7 +329,7 @@ const ADAPTERS: Record<string, Adapter> = {
         if (!question.criteria || typeof question.criteria !== 'object' || Array.isArray(question.criteria)) {
           throw new DecisionError('BlockRun choice requires a criteria map', 400);
         }
-        const choices = Object.entries(question.criteria).map(([value, description]) => ({ value, description: description == null ? value : text(description) }));
+const choices = Object.entries(question.criteria).map(([value, description]) => ({ value, description: description == null ? value : text(description) }));
         if (!choices.length) throw new DecisionError('BlockRun choice requires options', 400);
         return { ...base, type: 'choice', choices };
       }
@@ -362,7 +346,7 @@ const ADAPTERS: Record<string, Adapter> = {
     if (!json || json.error || ![modelId, `openai/${modelId}`].includes(String(json.model)) || !Array.isArray(json.answers)) {
       throw new DecisionError('blockrun returned an error, invalid answers or a different decision model', 502);
     }
-    const probability = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+const probability = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
     const answers = new Map<string, unknown>();
     for (const raw of json.answers) {
       if (!raw || typeof raw !== 'object') throw new DecisionError('blockrun returned an invalid answer', 502);
@@ -370,7 +354,7 @@ const ADAPTERS: Record<string, Adapter> = {
       if (typeof a.name !== 'string' || !Object.hasOwn(body.questions, a.name) || answers.has(a.name)) {
         throw new DecisionError('blockrun returned an unexpected or duplicate answer', 502);
       }
-      const q = body.questions[a.name];
+const q = body.questions[a.name];
       if (q.type === 'noul') {
         if (a.type !== 'predicate' || !probability(a.probability)) throw new DecisionError('blockrun returned an invalid predicate', 502);
         answers.set(a.name, { type: 'noul', noul: a.probability });
@@ -379,7 +363,7 @@ const ADAPTERS: Record<string, Adapter> = {
       if (a.type !== q.type || !probability(a.confidence) || !Array.isArray(a.probabilities)) {
         throw new DecisionError('blockrun returned an invalid typed answer', 502);
       }
-      const allowed = q.type === 'choice' ? Object.keys(q.criteria as object) : (q.criteria as unknown[]).map((_, i) => String(i));
+const allowed = q.type === 'choice' ? Object.keys(q.criteria as object) : (q.criteria as unknown[]).map((_, i) => String(i));
       const probabilities = new Map<string, number>();
       for (const p of a.probabilities) {
         if (!p || !['string', 'number'].includes(typeof p.value) || !allowed.includes(String(p.value)) ||
@@ -407,7 +391,7 @@ const ADAPTERS: Record<string, Adapter> = {
     if (!json || json.error || json.model !== modelId) {
       throw new DecisionError('apinex returned an error or a different decision model', 502);
     }
-    const answers = answersOf(json.answers, 'apinex');
+const answers = answersOf(json.answers, 'apinex');
     for (const [id, question] of Object.entries(body.questions)) {
       const answer = answers[id] as { type?: unknown; choice?: unknown; noul?: unknown; score?: unknown } | null;
       const value = answer?.[question.type];
@@ -417,7 +401,7 @@ const ADAPTERS: Record<string, Adapter> = {
         throw new DecisionError('apinex returned a missing or invalid typed answer', 502);
       }
     }
-    return { answers, async usage: usageOf(json.usage) };
+    return { answers, usage: usageOf(json.usage) };
   },
   beatapi: async (cred, modelId, body, signal) => {
     const json = await upstream(`${BEATAPI_BASE_URL}/systemone`, 'beatapi', {
@@ -428,7 +412,7 @@ const ADAPTERS: Record<string, Adapter> = {
     if (!json || json.error || json.model !== modelId) {
       throw new DecisionError('beatapi returned an error or a different decision model', 502);
     }
-    const answers = answersOf(json.answers, 'beatapi');
+const answers = answersOf(json.answers, 'beatapi');
     for (const [id, question] of Object.entries(body.questions)) {
       const answer = answers[id] as { type?: unknown; choice?: unknown; noul?: unknown; score?: unknown } | null;
       const value = answer?.[question.type];
@@ -542,7 +526,7 @@ async function customDecisionChoices(id: string, question: DecisionQuestion): st
     if (!question.criteria || typeof question.criteria !== 'object' || Array.isArray(question.criteria)) {
       throw new DecisionError(`Custom decision question '${id}' needs a criteria map of options`, 400);
     }
-    const choices = Object.keys(question.criteria);
+const choices = Object.keys(question.criteria);
     if (choices.length === 0) throw new DecisionError(`Custom decision question '${id}' needs at least one option`, 400);
     return choices;
   }
@@ -552,7 +536,6 @@ async function customDecisionChoices(id: string, question: DecisionQuestion): st
   }
   return question.criteria.map((_, i) => String(i));
 }
-
 async function customDecisionConfidence(json: { confidence?: unknown }): number {
   if (json.confidence === undefined) return 1;
   if (typeof json.confidence !== 'number' || !Number.isFinite(json.confidence) || json.confidence < 0 || json.confidence > 1) {
@@ -582,13 +565,13 @@ async function customDecisionAnswer(
   if (!json || typeof json !== 'object' || Array.isArray(json) || json.error !== undefined) {
     throw new DecisionError('custom decision endpoint returned an error or no answer', 502);
   }
-  const decision = typeof json.decision === 'string' ? json.decision
+const decision = typeof json.decision === 'string' ? json.decision
     : typeof json.decision === 'number' && Number.isFinite(json.decision) ? String(json.decision)
     : null;
   if (decision === null || decision.length === 0) {
     throw new DecisionError(`custom decision endpoint returned no decision for '${id}'`, 502);
   }
-  const confidence = customDecisionConfidence(json);
+const confidence = customDecisionConfidence(json);
   const reasoning = typeof json.reasoning === 'string' && json.reasoning.length > 0 ? { reasoning: json.reasoning } : {};
   if (question.type === 'choice') {
     const choices = customDecisionChoices(id, question);
@@ -603,14 +586,13 @@ async function customDecisionAnswer(
     }
     return { type: 'noul', noul: decision === 'yes' ? confidence : 1 - confidence, confidence, ...reasoning };
   }
-  const levels = customDecisionChoices(id, question);
+const levels = customDecisionChoices(id, question);
   const score = Number(decision);
   if (!Number.isInteger(score) || score < 0 || score >= levels.length) {
     throw new DecisionError(`custom decision endpoint returned '${decision}' for '${id}', expected a level 0–${levels.length - 1}`, 502);
   }
   return { type: 'score', score, probabilities: spreadProbabilities(levels, String(score), confidence), confidence, ...reasoning };
 }
-
 async function checkedDecisionResult(raw: unknown, platform: string, model: string, body: DecisionRequest): AdapterResult {
   const json = raw as { model?: unknown; error?: unknown; answers?: unknown; usage?: unknown; model_version?: unknown } | null;
   if (!json || json.error || json.model !== model) throw new DecisionError(`${platform} returned a different model or an error`, 502);
@@ -680,7 +662,6 @@ async function logDecision(row: DecisionModelRow, keyId: number | null, status: 
     }
   }
 }
-
 async function coolDown(row: DecisionModelRow, keyId: number, e: DecisionError): void {
   if (e.status === 401 || e.status === 403) {
     setCooldown(row.platform, row.model_id, keyId, BAD_KEY_COOLDOWN_MS);
@@ -690,7 +671,6 @@ async function coolDown(row: DecisionModelRow, keyId: number, e: DecisionError):
     setCooldown(row.platform, row.model_id, keyId, e.retryAfterMs ?? RATE_LIMIT_COOLDOWN_MS);
   }
 }
-
 async function hasUsableKey(platform: string): boolean {
   return !!getDb()
     .prepare("SELECT 1 FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown') LIMIT 1")
@@ -712,7 +692,6 @@ export async function decisionsAvailable(): boolean {
     return hasUsableKey(r.platform);
   });
 }
-
 async function decisionChain(model: string | undefined, skipPlatforms?: ReadonlySet<string>, rowId?: number, extraction = false): DecisionModelRow[] {
   const enabled = allDecisionRows().filter(r => r.enabled === 1 && ADAPTERS[r.platform] && (isClairic(r.model_id)) === extraction);
   if (rowId !== undefined) {
@@ -733,7 +712,6 @@ async function decisionChain(model: string | undefined, skipPlatforms?: Readonly
   }
   return pinned;
 }
-
 export async function runDecision(body: DecisionRequest | ExtractionRequest, opts: DecisionOptions = {}): Promise<DecisionResponse> {
   const extraction = 'fields' in body;
   if (extraction && body.questions !== undefined) throw new DecisionError('Send fields or questions, not both', 400);
@@ -818,7 +796,6 @@ export async function runDecision(body: DecisionRequest | ExtractionRequest, opt
     status === 429 ? hints.retryAfterMs() : undefined,
   );
 }
-
 export async function decisionRetryAfterSec(err: DecisionError): number | undefined {
   if (err.retryAfterMs !== undefined) return Math.ceil(err.retryAfterMs / 1000);
   if (err.code === 'quota_exceeded') return secondsUntilNextMonth();
@@ -840,7 +817,6 @@ export interface DecisionModelView {
   healthyKeyCount: number;
   decisionsThisMonth: number;
 }
-
 export async function listDecisionModels(): DecisionModelView[] {
   const db = getDb();
   const platforms = [...DECISION_PLATFORMS];

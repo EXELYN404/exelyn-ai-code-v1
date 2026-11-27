@@ -7,14 +7,12 @@ import type { CompressionEngine } from '../types.js';
 function hash(text: string): string {
   return crypto.createHash('sha256').update(text).digest('hex');
 }
-
 function preview(text: string): string {
   const collapsed = text.replace(/\s+/g, ' ').trim();
   const slice = collapsed.slice(0, 60);
   const last = slice.charCodeAt(slice.length - 1);
   return last >= 0xd800 && last <= 0xdbff ? slice.slice(0, -1) : slice;
 }
-
 const dedupEngine: CompressionEngine = {
   id: 'dedup',
   priority: 3,

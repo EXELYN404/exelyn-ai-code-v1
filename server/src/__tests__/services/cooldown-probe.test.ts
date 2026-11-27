@@ -77,7 +77,7 @@ describe('probe eligibility', async () => {
     const now = Date.now() + 6 * MINUTE; // past the half-bench ripeness gate
 
     await runCooldownProbePass({ now, probe, jitter: noJitter }); // seed pass
-    const result = await runCooldownProbePass({ now, probe, async jitter: noJitter });
+    const result = await runCooldownProbePass({ now, probe, jitter: noJitter });
 
     expect(result.probedKeyIds).toEqual([heuristic]);
     expect(probe).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe('probe eligibility', async () => {
     const now = Date.now() + 9 * MINUTE + 30_000;
 
     await runCooldownProbePass({ now, probe, jitter: noJitter });
-    await runCooldownProbePass({ now, probe, async jitter: noJitter });
+    await runCooldownProbePass({ now, probe, jitter: noJitter });
     expect(probe).not.toHaveBeenCalled();
   });
 });
@@ -127,7 +127,7 @@ describe('successful probe', async () => {
     const probe = probeReturning('valid');
     const now = Date.now() + 6 * MINUTE;
     await runCooldownProbePass({ now, probe, jitter: noJitter }); // seed
-    const result = await runCooldownProbePass({ now, probe, async jitter: noJitter });
+    const result = await runCooldownProbePass({ now, probe, jitter: noJitter });
 
     // One validate call is the same evidence for both benched models.
     expect(probe).toHaveBeenCalledTimes(1);
@@ -153,7 +153,7 @@ describe('failed probe', async () => {
     const now = Date.now() + 16 * MINUTE;
 
     await runCooldownProbePass({ now, probe, jitter: noJitter }); // seed
-    const result = await runCooldownProbePass({ now, probe, async jitter: noJitter });
+    const result = await runCooldownProbePass({ now, probe, jitter: noJitter });
 
     expect(result.probedKeyIds).toEqual([keyId]);
     expect(result.clearedCooldowns).toBe(0);
@@ -194,7 +194,7 @@ describe('failed probe', async () => {
     const now = Date.now() + 6 * MINUTE;
 
     await runCooldownProbePass({ now, probe, jitter: noJitter }); // seed
-    const result = await runCooldownProbePass({ now, probe, async jitter: noJitter });
+    const result = await runCooldownProbePass({ now, probe, jitter: noJitter });
 
     expect(result.clearedCooldowns).toBe(0);
     expect(isOnCooldown('probefake', 'model-a', keyId)).toBe(true);
@@ -230,7 +230,7 @@ describe('stagger and probe budget', async () => {
     expect(first.probedKeyIds).toHaveLength(2);
 
     // The rest are picked up by later passes, not all at once.
-    const second = await runCooldownProbePass({ now, probe, async jitter: noJitter, maxProbes: 2 });
+    const second = await runCooldownProbePass({ now, probe, jitter: noJitter, maxProbes: 2 });
     expect(second.probedKeyIds).toHaveLength(2);
     expect(probe).toHaveBeenCalledTimes(4);
   });
@@ -240,7 +240,7 @@ describe('cooldown provenance (cooldownDecisionForError)', async () => {
   async function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
     const n = ++keySeq;
     return {
-      provider: {} as any, async modelId: 'fake-model', modelDbId: 910_000 + n, apiKey: 'k',
+      provider: {} as any, modelId: 'fake-model', modelDbId: 910_000 + n, apiKey: 'k',
       keyId: n, platform: 'probefake', displayName: 'Fake Model',
       rpdLimit: null, tpdLimit: null,
       ...overrides,

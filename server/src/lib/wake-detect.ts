@@ -18,13 +18,11 @@
 export interface WakeHooks {
   onWake: (event: WakeEvent) => void | Promise<void>;
 }
-
 export interface WakeEvent {
   reason: 'drift' | 'signal';
   idleMs: number;
   signal?: string;
 }
-
 const TICK_MS = 5_000;
 const DRIFT_THRESHOLD_MS = 30_000;
 // One recovery pass per resume: a drift tick and an operator SIGCONT/SIGUSR2
@@ -56,7 +54,6 @@ function tick(): void {
   // Never keep the process alive just for the heartbeat.
   if (timer.unref) timer.unref();
 }
-
 function handleSignal(name: string): void {
   const idleMs = lastTickAt > 0 ? Math.max(0, Date.now() - lastTickAt - TICK_MS) : 0;
   invokeHooks({ reason: 'signal', idleMs, signal: name });
@@ -78,7 +75,6 @@ function invokeHooks(event: WakeEvent): void {
     console.error(`[wake-detect] onWake handler threw synchronously: ${err?.message ?? err}`);
   }
 }
-
 export function startWakeDetect(h: WakeHooks): void {
   if (installed) return; // idempotent — no double signal registration
   installed = true;
@@ -89,7 +85,6 @@ export function startWakeDetect(h: WakeHooks): void {
   process.on('SIGCONT', sigcontHandler);
   process.on('SIGUSR2', sigusr2Handler);
 }
-
 export function stopWakeDetect(): void {
   if (!installed) return;
   installed = false;
@@ -103,7 +98,6 @@ export function stopWakeDetect(): void {
   lastTickAt = 0;
   lastWakeAt = 0;
 }
-
 export function _resetForTests(): void {
   stopWakeDetect();
 }

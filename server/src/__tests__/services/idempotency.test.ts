@@ -16,7 +16,6 @@ const IDEM_ENV = ['IDEMPOTENCY_TTL_MS'] as const;
 function msg(role: ChatMessage['role'], content: string): ChatMessage {
   return { role, content } as ChatMessage;
 }
-
 const fingerprintFor = (model: string, content: string) =>
   computeIdempotencyFingerprint({
     model,

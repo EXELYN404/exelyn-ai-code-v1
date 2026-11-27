@@ -22,7 +22,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 interface EmbedRow {
   family: string;
   platform: string;
@@ -34,7 +33,6 @@ interface EmbedRow {
   tpm?: number | null;
   tpd?: number | null;
 }
-
 async function addEmbeddingRow(r: EmbedRow) {
   getDb().prepare(`
     INSERT INTO embedding_models
@@ -46,14 +44,12 @@ async function addEmbeddingRow(r: EmbedRow) {
     r.rpm ?? null, r.rpd ?? null, r.tpm ?? null, r.tpd ?? null,
   );
 }
-
 async function okEmbeddingResponse(dims: number, count = 1) {
   return new Response(JSON.stringify({
     data: Array.from({ length: count }, (_, i) => ({ index: i, embedding: Array(dims).fill(0.1) })),
     usage: { prompt_tokens: 3 },
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
-
 async function mockFetch(impl: typeof fetch): MockedFunction<typeof fetch> {
   const m = vi.fn(impl) as MockedFunction<typeof fetch>;
   globalThis.fetch = m as unknown as typeof fetch;
@@ -67,7 +63,6 @@ async function spend(platform: string, modelId: string, keyId: number, n: number
   // so the next read re-counts the rows we just wrote.
   invalidateWindowUsage();
 }
-
 async function usageRows(platform: string, modelId: string) {
   return getDb().prepare(`
     SELECT kind, tokens FROM rate_limit_usage

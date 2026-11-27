@@ -33,7 +33,6 @@ function hostOf(baseUrl: string | null): string | null {
     return null;
   }
 }
-
 export function up(db: Db): void {
   const rows = db.prepare(
     "SELECT id, base_url FROM api_keys WHERE platform = 'custom' AND label = 'Custom'",

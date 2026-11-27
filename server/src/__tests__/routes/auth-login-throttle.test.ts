@@ -77,7 +77,7 @@ describe('login brute-force throttling', async () => {
     for (let i = 0; i < 5; i++) {
       expect((await login(EMAIL2, `wrong-${i}`)).status).toBe(401);
     }
-    const locked = await login(EMAIL2, 'wrong');
+const locked = await login(EMAIL2, 'wrong');
     expect(locked.status).toBe(429);
     const retryAfter = Number(locked.headers.get('retry-after'));
     expect(retryAfter).toBeGreaterThan(0);

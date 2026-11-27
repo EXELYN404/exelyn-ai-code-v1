@@ -32,11 +32,9 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -74,7 +72,7 @@ async function mockUpstream(opts: { fail?: boolean; stream?: boolean } = {}) {
 }
 
 describe('execution_id on chat completion bodies (#1102)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

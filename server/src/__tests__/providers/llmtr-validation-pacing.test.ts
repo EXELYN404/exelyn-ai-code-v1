@@ -22,8 +22,7 @@ const modelNotFound = () => new Response(
 async function fakeClock() {
   const state = { t: 10_000 };
   return {
-    now: () => state.t,
-    async sleep: async (ms: number) => { state.t += ms; },
+    now: () => state.t, sleep: async (ms: number) => { state.t += ms; },
     at: () => state.t,
   };
 }

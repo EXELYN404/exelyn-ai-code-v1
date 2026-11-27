@@ -21,7 +21,6 @@ async function request(app: Express, path: string) {
 
   return { status: res.status, body: data };
 }
-
 async function insertRequest(createdAt: string) {
   const db = getDb();
   await db.prepare(`
@@ -30,7 +29,6 @@ async function insertRequest(createdAt: string) {
   `).run(createdAt);
   upsertAggregate(db, createdAt, 'success', 1, 2);
 }
-
 async function insertTokensRequest(
   platform: string,
   modelId: string,
@@ -86,7 +84,7 @@ async function upsertAggregate(
 }
 
 describe('Analytics API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -177,8 +175,7 @@ describe('Analytics API', async () => {
       expect(hour).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:00:00$/);
       expect(hour).not.toContain('T');
     }
-
-    const { status, body } = await request(app, '/api/analytics/summary?range=24h');
+const { status, body } = await request(app, '/api/analytics/summary?range=24h');
     expect(status).toBe(200);
     expect(body.totalRequests).toBe(3);
     expect(body.totalInputTokens).toBe(330);
@@ -329,8 +326,7 @@ describe('Analytics API', async () => {
       for (let ms = 10; ms <= 100; ms += 10) {
         insertRaw({ latencyMs: ms, createdAt: '2026-05-29 11:00:00' });
       }
-
-      const { status, body } = await request(app, '/api/analytics/summary?range=24h');
+const { status, body } = await request(app, '/api/analytics/summary?range=24h');
 
       expect(status).toBe(200);
       expect(body.p50LatencyMs).toBe(50);
@@ -588,8 +584,7 @@ describe('Analytics API', async () => {
       for (let i = 0; i < 10; i++) {
         insertRaw({ platform: 'custom', keyId: 2, status: 'success', latencyMs: 1000, createdAt: `2026-05-29 10:${String(i).padStart(2, '0')}:30` });
       }
-
-      const { status, body } = await request(app, '/api/analytics/by-platform?range=24h');
+const { status, body } = await request(app, '/api/analytics/by-platform?range=24h');
       expect(status).toBe(200);
 
       const a = body.find((r: any) => r.providerId === 'custom:https://relay-a.example.com/v1');

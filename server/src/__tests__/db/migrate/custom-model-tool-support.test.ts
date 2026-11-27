@@ -20,12 +20,10 @@ async function makeDb(): Database.Database {
   insert.run('groq', 'llama-3.3-70b', 0);        // a catalog row that must NOT change
   return db;
 }
-
 async function toolsByModel(db: Database.Database): Record<string, number> {
   const rows = db.prepare('SELECT model_id, supports_tools FROM models').all() as { model_id: string; supports_tools: number }[];
   return Object.fromEntries(rows.map(r => [r.model_id, r.supports_tools]));
 }
-
 const dbs: Database.Database[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) db.close();

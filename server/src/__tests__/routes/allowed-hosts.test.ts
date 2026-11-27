@@ -15,7 +15,6 @@ async function appWithAllowed(allowed: string | undefined): Express {
   else process.env.ALLOWED_HOSTS = allowed;
   return createApp();
 }
-
 async function call(
   app: Express,
   path: string,

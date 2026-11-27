@@ -37,7 +37,6 @@ async function post(path: string, body: any, headers: Record<string, string> = {
   try { json = JSON.parse(text); } catch { /* SSE */ }
   return { status: res.status, text, body: json };
 }
-
 async function sseEvents(text: string): Array<{ event: string; data: any }> {
   const out: Array<{ event: string; data: any }> = [];
   for (const block of text.split('\n\n')) {
@@ -51,7 +50,6 @@ async function sseEvents(text: string): Array<{ event: string; data: any }> {
   }
   return out;
 }
-
 const anthropicHeaders = () => ({ 'x-api-key': await getUnifiedApiKey(), 'anthropic-version': '2023-06-01' });
 const bearer = () => ({ Authorization: `Bearer ${await getUnifiedApiKey()}` });
 
@@ -82,7 +80,6 @@ async function mockGroq(responses: any[]) {
   });
   return bodies;
 }
-
 const HITS = [
   { title: 'Release notes', url: 'https://example.com/news/1', content: 'Version 9 shipped on Monday.', score: 0.9 },
   { title: 'Blog', url: 'https://blocked.test/post', content: 'Unrelated.', score: 0.5 },

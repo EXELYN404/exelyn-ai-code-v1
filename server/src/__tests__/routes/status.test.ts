@@ -19,7 +19,6 @@ async function request(
   server.close();
   return { status: res.status, body: data };
 }
-
 async function insertHealthyKey(platform: string) {
   const secret = encrypt(`${platform}-test-key`);
   getDb().prepare(`

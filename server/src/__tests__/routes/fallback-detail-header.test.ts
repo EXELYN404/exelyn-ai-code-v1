@@ -39,7 +39,6 @@ const { newRequestTrace, runWithRequestTrace } = await import('../../lib/attempt
 async function clearDetailSetting(): void {
   await getDb().prepare('DELETE FROM settings WHERE key = ?').run(EXPOSE_FALLBACK_DETAIL_SETTING);
 }
-
 async function post(app: Express, path: string, body: any, key: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -55,7 +54,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   try { json = JSON.parse(raw); } catch { /* SSE */ }
   return { status: res.status, body: json, raw, headers: res.headers };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'a real answer' }, finish_reason: 'stop' }],
   usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
@@ -156,7 +154,7 @@ describe('isFallbackDetailHeaderEnabled', async () => {
 });
 
 describe('X-Fallback-Detail on the wire', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

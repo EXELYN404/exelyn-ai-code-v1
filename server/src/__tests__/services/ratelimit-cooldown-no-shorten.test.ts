@@ -32,7 +32,6 @@ function stored() {
      WHERE platform = ? AND model_id = ? AND key_id = ?
   `).get(PLATFORM, MODEL, keyId) as { source: CooldownSource; expires_at_ms: number; set_at_ms: number } | undefined;
 }
-
 function hideDb() {
   return vi.spyOn(getDb(), 'prepare').mockImplementation(() => {
     throw new Error('Database unavailable');

@@ -17,11 +17,9 @@ async function makeProvider(): OpenAICompatProvider {
     timeoutMs: 5000,
   });
 }
-
 async function sseResponse(body: string): Response {
   return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
 }
-
 async function collect(gen: AsyncGenerator<ChatCompletionChunk>): Promise<ChatCompletionChunk[]> {
   const out: ChatCompletionChunk[] = [];
   for await (const chunk of gen) out.push(chunk);

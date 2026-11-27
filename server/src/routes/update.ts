@@ -40,7 +40,6 @@ interface Identity {
   sha: string | null;
   installation: Installation;
 }
-
 interface CheckResult {
   status: CheckStatus;
   installation: Installation;
@@ -55,13 +54,11 @@ interface CheckResult {
   remoteDate?: string;
   changes?: Change[];
 }
-
 interface Change {
   sha: string;
   message: string;
   date?: string;
 }
-
 interface CachedResult {
   result: CheckResult;
   cachedAt: number;
@@ -86,12 +83,10 @@ interface LatestRelease {
   htmlUrl: string;
   publishedAt: string | null;
 }
-
 interface CachedRelease {
   result: LatestRelease;
   cachedAt: number;
 }
-
 type ExecFile = (
   file: string,
   args: string[],
@@ -109,27 +104,22 @@ export interface UpdateRouterOptions {
   /** Reads the opt-in flag; injectable so the endpoint is testable without a DB. */
   autoCheckEnabled?: () => boolean;
 }
-
 async function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 async function validSha(value: unknown): string | null {
   return typeof value === 'string' && SHA_PATTERN.test(value.trim())
     ? value.trim().toLowerCase()
     : null;
 }
-
 async function compareStatus(value: unknown): CompareStatus | null {
   return typeof value === 'string' && (COMPARE_STATUSES as readonly string[]).includes(value)
     ? value as CompareStatus
     : null;
 }
-
 async function validDate(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 64 && !Number.isNaN(Date.parse(value));
 }
-
 async function mapCompareStatus(status: CompareStatus): Exclude<CheckStatus, 'unknown' | 'unsupported' | 'disabled'> {
   switch (status) {
     case 'identical': return 'current';
@@ -138,13 +128,11 @@ async function mapCompareStatus(status: CompareStatus): Exclude<CheckStatus, 'un
     case 'diverged': return 'diverged';
   }
 }
-
 async function remoteCommit(body: Record<string, unknown>, status: CompareStatus): Record<string, unknown> | null {
   if (!Array.isArray(body.commits)) {
     throw new Error('GitHub compare response has no commits array');
   }
-
-  const lastCommit = body.commits.at(-1);
+const lastCommit = body.commits.at(-1);
   const candidate = lastCommit
     ?? (status === 'behind' ? body.merge_base_commit : body.base_commit);
 
@@ -152,7 +140,6 @@ async function remoteCommit(body: Record<string, unknown>, status: CompareStatus
   if (!isRecord(candidate)) throw new Error('GitHub compare response has an invalid commit');
   return candidate;
 }
-
 async function parseRemoteMetadata(
   body: Record<string, unknown>,
   status: CompareStatus,
@@ -162,8 +149,7 @@ async function parseRemoteMetadata(
   if (!candidate) {
     return status === 'identical' ? { remoteSha: localSha.slice(0, 7) } : {};
   }
-
-  const sha = validSha(candidate.sha);
+const sha = validSha(candidate.sha);
   if (!sha) throw new Error('GitHub compare response has an invalid commit SHA');
 
   const metadata: Pick<CheckResult, 'remoteSha' | 'remoteMessage' | 'remoteDate'> = {
@@ -178,8 +164,7 @@ async function parseRemoteMetadata(
     }
     metadata.remoteMessage = candidate.commit.message.slice(0, 200);
   }
-
-  const committer = candidate.commit.committer;
+const committer = candidate.commit.committer;
   if (committer !== undefined && committer !== null) {
     if (!isRecord(committer)) throw new Error('GitHub compare response has an invalid committer');
     if (committer.date !== undefined && committer.date !== null) {
@@ -192,14 +177,13 @@ async function parseRemoteMetadata(
 
   return metadata;
 }
-
 async function parseChanges(body: Record<string, unknown>, status: CompareStatus): Change[] | undefined {
   if (status !== 'ahead') return undefined;
   if (!Array.isArray(body.commits)) {
     throw new Error('GitHub compare response has no commits array');
   }
 
-  return body.commits.slice(-MAX_CHANGES).reverse().map(async (async candidate: unknown) => {
+  return body.commits.slice(-MAX_CHANGES).reverse().map(async (candidate: unknown) => {
     if (!isRecord(candidate)) throw new Error('GitHub compare response has an invalid commit');
     const sha = validSha(candidate.sha);
     if (!sha) throw new Error('GitHub compare response has an invalid commit SHA');
@@ -209,8 +193,7 @@ async function parseChanges(body: Record<string, unknown>, status: CompareStatus
     if (typeof candidate.commit.message !== 'string') {
       throw new Error('GitHub compare response has an invalid commit message');
     }
-
-    const change: Change = {
+const change: Change = {
       sha: sha.slice(0, 7),
       message: candidate.commit.message
         .slice(0, MAX_CHANGE_MESSAGE_LENGTH)
@@ -229,7 +212,6 @@ async function parseChanges(body: Record<string, unknown>, status: CompareStatus
     return change;
   });
 }
-
 async function decodeXmlText(value: string): string {
   const named: Record<string, string> = {
     async amp: '&',
@@ -268,8 +250,7 @@ async function readCapped(response: FetchResponse, limit: number): Promise<strin
   if (Number.isFinite(declared) && declared > limit) {
     throw new Error('GitHub Atom feed is too large');
   }
-
-  const body = response.body;
+const body = response.body;
   if (!body || typeof body.getReader !== 'function') {
     // A fetch implementation without a readable body (or a stub); fall back to
     // buffering, and still refuse anything over the ceiling.
@@ -277,8 +258,7 @@ async function readCapped(response: FetchResponse, limit: number): Promise<strin
     if (text.length > limit) throw new Error('GitHub Atom feed is too large');
     return text;
   }
-
-  const reader = body.getReader();
+const reader = body.getReader();
   const decoder = new TextDecoder();
   let read = 0;
   let text = '';
@@ -295,7 +275,6 @@ async function readCapped(response: FetchResponse, limit: number): Promise<strin
   }
   return text + decoder.decode();
 }
-
 async function parseAtomFallback(
   xml: string,
   localSha: string,
@@ -322,8 +301,7 @@ async function parseAtomFallback(
   if (commits.length === 0 || commits[0].message.length === 0) {
     throw new Error('GitHub Atom feed has no commits');
   }
-
-  const latest = commits[0];
+const latest = commits[0];
   const localIndex = commits.findIndex(commit => commit.fullSha === localSha);
   const status: CheckStatus = localIndex === 0
     ? 'current'
@@ -342,7 +320,6 @@ async function parseAtomFallback(
       : {}),
   };
 }
-
 export async function createUpdateRouter(options: UpdateRouterOptions = {}): Router {
   const router = Router();
   const env = options.env ?? process.env;
@@ -413,8 +390,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
     identity = { sha: null, installation: 'unknown' };
     return identity;
   }
-
-  async function performCheck(currentIdentity: Identity): Promise<CheckResult> {
+async function performCheck(currentIdentity: Identity): Promise<CheckResult> {
     const checkedAtMs = now();
     const baseResult = {
       installation: currentIdentity.installation,
@@ -437,8 +413,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
         return { status: 'unknown', ...baseResult };
       }
     }
-
-    const url = `https://api.github.com/repos/${REPOSITORY}/compare/${currentIdentity.sha}...${compareTarget}`;
+const url = `https://api.github.com/repos/${REPOSITORY}/compare/${currentIdentity.sha}...${compareTarget}`;
     const response = await fetchImpl(url, {
       headers: githubHeaders('application/vnd.github+json'),
       signal: AbortSignal.timeout(10_000),
@@ -453,7 +428,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
       if (releaseOnly) {
         throw new Error(`GitHub compare request returned HTTP ${response.status}`);
       }
-      const atomResponse = await fetchImpl(`https://github.com/${REPOSITORY}/commits/main.atom`, {
+const atomResponse = await fetchImpl(`https://github.com/${REPOSITORY}/commits/main.atom`, {
         headers: {
           Accept: 'application/atom+xml',
           'User-Agent': 'freellmapi-update-checker',
@@ -472,8 +447,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
     if (!response.ok) {
       throw new Error(`GitHub compare request returned HTTP ${response.status}`);
     }
-
-    const body: unknown = await response.json();
+const body: unknown = await response.json();
     if (!isRecord(body)) throw new Error('GitHub compare response is not an object');
     const upstreamStatus = compareStatus(body.status);
     if (!upstreamStatus) throw new Error('GitHub compare response has an invalid status');
@@ -485,8 +459,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
       ...(upstreamStatus === 'ahead' ? { changes: parseChanges(body, upstreamStatus) } : {}),
     };
   }
-
-  async function check(currentIdentity: Identity): Promise<CheckResult> {
+async function check(currentIdentity: Identity): Promise<CheckResult> {
     const currentTime = now();
     if (cache && currentTime - cache.cachedAt < CACHE_TTL_MS) {
       return Promise.resolve(cache.result);
@@ -502,7 +475,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
         failedAt = null;
         return result;
       })
-      .catch(async (async error: unknown) => {
+      .catch(async (error: unknown) => {
         failedAt = now();
         logger.error('[update] GitHub compare check failed', error);
         throw error;
@@ -513,8 +486,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
     inFlight = request;
     return request;
   }
-
-  async function performReleaseCheck(): Promise<LatestRelease> {
+async function performReleaseCheck(): Promise<LatestRelease> {
     const response = await fetchImpl(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
       headers: githubHeaders('application/vnd.github+json'),
       signal: AbortSignal.timeout(10_000),
@@ -522,8 +494,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
     if (!response.ok) {
       throw new Error(`GitHub latest-release request returned HTTP ${response.status}`);
     }
-
-    const body: unknown = await response.json();
+const body: unknown = await response.json();
     if (!isRecord(body)) throw new Error('GitHub latest-release response is not an object');
     if (typeof body.tag_name !== 'string' || body.tag_name.trim().length === 0) {
       throw new Error('GitHub latest-release response has no tag');
@@ -543,8 +514,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
       publishedAt: validDate(body.published_at) ? body.published_at : null,
     };
   }
-
-  async function latestRelease(): Promise<LatestRelease> {
+async function latestRelease(): Promise<LatestRelease> {
     const currentTime = now();
     if (releaseCache && currentTime - releaseCache.cachedAt < RELEASE_CACHE_TTL_MS) {
       return Promise.resolve(releaseCache.result);
@@ -560,7 +530,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
         releaseFailedAt = null;
         return result;
       })
-      .catch(async (async error: unknown) => {
+      .catch(async (error: unknown) => {
         releaseFailedAt = now();
         logger.error('[update] GitHub latest-release check failed', error);
         throw error;
@@ -608,8 +578,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
         version: null,
       } satisfies CheckResult);
     }
-
-    const currentIdentity = await resolveIdentity();
+const currentIdentity = await resolveIdentity();
     if (!currentIdentity.sha) {
       return res.json({
         status: 'unsupported',
@@ -642,8 +611,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
         version: null,
       });
     }
-
-    const currentIdentity = await resolveIdentity();
+const currentIdentity = await resolveIdentity();
     res.json({
       status: currentIdentity.sha ? (cache?.result.status ?? 'idle') : 'unsupported',
       installation: currentIdentity.installation,
@@ -661,7 +629,7 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
    * synchronous call could never return. The dashboard then waits for the
    * server to come back on the new build.
    */
-  router.post('/apply', async (async _req: Request, res: Response) => {
+  router.post('/apply', async (_req: Request, res: Response) => {
     const currentIdentity = await resolveIdentity();
     if (!canSelfUpdate(currentIdentity.installation)) {
       return res.status(409).json({
@@ -693,5 +661,4 @@ export async function createUpdateRouter(options: UpdateRouterOptions = {}): Rou
 
   return router;
 }
-
 export const updateRouter = createUpdateRouter();

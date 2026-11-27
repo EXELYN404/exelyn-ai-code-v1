@@ -14,12 +14,10 @@ async function checkModel(requested: string, returned: string): void {
     throw Object.assign(new Error('SimpleLLM returned a different or missing model identity'), { status: 502 });
   }
 }
-
 async function wireOptions(options?: CompletionOptions): CompletionOptions | undefined {
   // SimpleLLM accepts stop arrays, not a scalar stop string.
   return typeof options?.stop === 'string' ? { ...options, stop: [options.stop] } : options;
 }
-
 export class SimpleLLMProvider extends OpenAICompatProvider {
   constructor() {
     super({ platform: 'simplellm', name: 'SimpleLLM', baseUrl: SIMPLELLM_BASE_URL,

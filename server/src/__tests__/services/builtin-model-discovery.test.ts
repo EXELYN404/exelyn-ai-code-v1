@@ -42,7 +42,6 @@ async function catalogModel(platform: string, modelId: string, enabled = true): 
     supportsTools: true,
   };
 }
-
 async function catalogOf(models: AnyCatalog['models'], extra: Partial<AnyCatalog> = {}): AnyCatalog {
   return { version: '2099.01.01', generatedAt: new Date().toISOString(), tier: 'monthly', models, quirks: [], ...extra };
 }
@@ -54,7 +53,6 @@ async function cacheAppliedCatalog(catalog: AnyCatalog): void {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).run(JSON.stringify(catalog));
 }
-
 async function addKey(platform: string, secret = 'sk-test', status = 'healthy'): number {
   const { encrypted, iv, authTag } = encrypt(secret);
   const info = getDb().prepare(`
@@ -63,7 +61,6 @@ async function addKey(platform: string, secret = 'sk-test', status = 'healthy'):
   `).run(platform, encrypted, iv, authTag, status);
   return Number(info.lastInsertRowid);
 }
-
 async function stubModels(ids: Array<string | Record<string, unknown>>) {
   const mock = vi.fn(async () => new Response(
     JSON.stringify({ object: 'list', data: ids.map(id => typeof id === 'string' ? { id } : id) }),
@@ -72,7 +69,6 @@ async function stubModels(ids: Array<string | Record<string, unknown>>) {
   globalThis.fetch = mock as any;
   return mock;
 }
-
 async function rows(platform: string) {
   return getDb().prepare(
     'SELECT id, model_id, source, display_name, enabled, key_id FROM models WHERE platform = ? ORDER BY model_id',

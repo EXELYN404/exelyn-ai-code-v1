@@ -14,7 +14,7 @@ async function headerFrom(init: RequestInit | undefined): Record<string, string>
 }
 
 describe('GoogleProvider credential placement', async () => {
-  let async provider: GoogleProvider;
+  let provider: GoogleProvider;
 
   beforeEach(async () => {
     vi.restoreAllMocks();

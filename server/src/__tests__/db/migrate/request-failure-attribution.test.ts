@@ -17,12 +17,10 @@ async function makeDb(): Database.Database {
   `);
   return db;
 }
-
 async function hasAttributionColumn(db: Database.Database): boolean {
   const cols = await db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
   return cols.some((c) => c.name === 'failure_attribution');
 }
-
 const dbs: Database.Database[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) db.close();

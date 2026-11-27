@@ -19,7 +19,6 @@ async function addKey(platform: string) {
   await getDb().prepare(`INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
     VALUES (?, 'test', ?, ?, ?, 'healthy', 1)`).run(platform, s.encrypted, s.iv, s.authTag);
 }
-
 async function addMedia(platform: string, modelId: string, priority: number) {
   await getDb().prepare(`INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, key_id, meta_json)
     VALUES (?, ?, ?, 'image', ?, 1, '', NULL, NULL)`).run(platform, modelId, modelId, priority);
@@ -53,7 +52,6 @@ async function upstream(nvidia: () => Response, siliconflow: () => Response) {
   globalThis.fetch = vi.fn(async (url: string) =>
     (String(url).includes('siliconflow') ? siliconflow() : nvidia())) as unknown as typeof fetch;
 }
-
 async function generate() {
   return realFetch(`${baseUrl}/v1/images/generations`, {
     method: 'POST',

@@ -89,7 +89,6 @@ const MAX_RETRIES = 20;
 async function newId(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(18).toString('hex')}`;
 }
-
 async function nowUnix(): number {
   return Math.floor(Date.now() / 1000);
 }
@@ -357,8 +356,7 @@ export async function toChatMessages(req: ResponsesRequest): ChatMessage[] {
     const messages = [{ role: 'user' as const, content: req.input }];
     return [...systemMessages, ...messages];
   }
-
-  const messages: ChatMessage[] = [];
+const messages: ChatMessage[] = [];
   // Replayed web_search_call items (served by the gateway's search pool, or
   // by OpenAI) become a short note on the assistant turn that follows, so the
   // model keeps the context of what it searched without an extra assistant
@@ -458,7 +456,7 @@ export async function toChatMessages(req: ResponsesRequest): ChatMessage[] {
       // Gemini map them to consecutive model turns and strict upstreams
       // (Mistral/Cohere) 400. Drop empty assistant items — an empty turn means
       // nothing to a chat provider. (#96)
-      const toolCalls: ChatToolCall[] = [];
+const toolCalls: ChatToolCall[] = [];
       let j = i + 1;
       while (j < items.length && (items[j] as { type?: string }).type === 'function_call') {
         const fc = items[j] as z.infer<typeof functionCallItemSchema>;
@@ -489,7 +487,6 @@ export async function toChatMessages(req: ResponsesRequest): ChatMessage[] {
 
   return [...systemMessages, ...messages];
 }
-
 export async function toChatTools(tools?: ResponsesRequest['tools']): ChatToolDefinition[] | undefined {
   if (!tools?.length) return undefined;
   // Forward only function tools — chat-completions upstreams reject other
@@ -508,13 +505,11 @@ export async function toChatTools(tools?: ResponsesRequest['tools']): ChatToolDe
     },
   }));
 }
-
 export async function toChatToolChoice(tc?: ResponsesRequest['tool_choice']): ChatToolChoice | undefined {
   if (!tc) return undefined;
   if (typeof tc === 'string') return tc;
   return { type: 'function', function: { name: tc.name } };
 }
-
 async function requestDeclaresToolUse(req: ResponsesRequest): boolean {
   return (req.tools?.length ?? 0) > 0 && req.tool_choice !== 'none';
 }
@@ -529,7 +524,6 @@ export async function incompleteReason(finishReason: string | null | undefined):
   if (finishReason === 'content_filter') return 'content_filter';
   return undefined;
 }
-
 export async function buildResponseObject(opts: {
   id: string;
   model: string;
@@ -612,7 +606,6 @@ async function buildFusionResponseObject(id: string, result: FusionResult): Reco
 
   return response;
 }
-
 async function fusionResponseMetadata(result: FusionResult['response'] & { _fusion?: unknown; x_fusion?: unknown }): Record<string, string> {
   const metadata: Record<string, string> = { fusion: 'true' };
   const summary = result._fusion && typeof result._fusion === 'object' && !Array.isArray(result._fusion)
@@ -665,7 +658,6 @@ async function enforceFusionResponseFormat(result: FusionResult, responseFormat:
   }
   if (enforced.healed) message.content = enforced.content;
 }
-
 async function quotaContextForRoute(route: RouteResult, endpoint: string): QuotaObservationContext {
   return {
     async platform: route.platform as Platform,
@@ -698,8 +690,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     res.status(401).json({ error: { message: invalidApiKeyMessage(token), type: 'authentication_error' } });
     return;
   }
-
-  const parsed = responsesRequestSchema.safeParse(req.body);
+const parsed = responsesRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
       error: {
@@ -709,8 +700,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     });
     return;
   }
-
-  const reqData = parsed.data;
+const reqData = parsed.data;
 
   // Computer use can't survive the chat-completions translation either (no
   // computer tool, no screenshot context). Fail clearly instead of silently
@@ -739,8 +729,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     });
     return;
   }
-
-  const stream = reqData.stream ?? false;
+const stream = reqData.stream ?? false;
   let messages = toChatMessages(reqData);
   const tools = toChatTools(reqData.tools);
   // name → parameter schema, for repairing double-encoded tool arguments on
@@ -757,8 +746,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       ? { type: 'json_schema', json_schema: { name: textFormat.name, strict: textFormat.strict, schema: textFormat.schema } }
       : { type: 'json_object' } as ResponseFormat;
   }
-
-  const completionOpts = {
+const completionOpts = {
     temperature: reqData.temperature ?? undefined,
     max_tokens: reqData.max_output_tokens ?? undefined,
     top_p: reqData.top_p ?? undefined,
@@ -817,7 +805,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     });
     return;
   }
-  const IMAGE_TOKEN_ESTIMATE = 1000;
+const IMAGE_TOKEN_ESTIMATE = 1000;
   const imageCount = messages.reduce((n, m) =>
     n + (Array.isArray(m.content) ? m.content.filter(b => (b as { type?: string })?.type === 'image_url' || (b as { type?: string })?.type === 'image').length : 0), 0);
   // Capped output reserve so a large max_output_tokens can't falsely exclude the
@@ -935,7 +923,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // Tool-bearing requests (the normal case for Codex/agent clients on this
   // endpoint) must stay on models that emit structured tool_calls. Make the
   // routing decision from the original Responses payload, not the subset of
-  // function tools we can forward to chat providers, because Codex may include
+  //
+function tools we can forward to chat providers, because Codex may include
   // built-in tool descriptors alongside or instead of function descriptors.
   const wantsTools = requestDeclaresToolUse(reqData);
   if (wantsTools && !hasEnabledToolsModel()) {
@@ -948,8 +937,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     });
     return;
   }
-
-  const responseId = newId('resp');
+const responseId = newId('resp');
   const state = newFallbackState();
   // Lets the failover loop learn which models reject tool calls (#1230).
   state.wantsTools = wantsTools;
@@ -1030,7 +1018,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     // response is committed. The final metadata carries panel/judge details.
     res.setHeader('X-Routed-Via', FUSION_MODEL_ID);
     let fusionSequence = 0;
-    const fusionSse = async (async event: string, payload: Record<string, unknown>) => {
+    const fusionSse = async (event: string, payload: Record<string, unknown>) => {
       if (res.writableEnded) return;
       try {
         res.write(`event: ${event}\n`);
@@ -1156,8 +1144,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           item: messageOutput,
         });
       }
-
-      let outputIndex = messageOutput ? 1 : 0;
+let outputIndex = messageOutput ? 1 : 0;
       for (const output of outputs) {
         if (output?.type !== 'function_call') continue;
         const item = { ...output, status: 'in_progress', arguments: '' };
@@ -1209,7 +1196,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
   // re-committed by a later attempt.
   let seq = 0;
   let streamStarted = false;
-  const sse = async (async event: string, payload: Record<string, unknown>) => {
+  const sse = async (event: string, payload: Record<string, unknown>) => {
     res.write(`event: ${event}\n`);
     res.write(`data: ${JSON.stringify({ type: event, sequence_number: seq++, ...payload })}\n\n`);
   };
@@ -1226,10 +1213,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     state,
     attemptLog,
     logIdentity: { surface: 'responses', requestId: requestGroupId, requestedModel: requestedModelLabel },
-    clientGone: () => clientGone,
-    async abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
-    streaming: stream === true,
-    async route: async () => {
+    clientGone: () => clientGone, abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
+    streaming: stream === true, route: async () => {
       // Task-type routing (#1127): same header/derivation as /chat/completions.
       const taskType = resolveTaskType(req, tools, messages);
       // #507: inflate the routing estimate from any provider-reported REQUESTED
@@ -1339,7 +1324,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         // when the model emits tool_calls first, the function_call items own
         // the low indices). Every later text delta/done must reference this
         // same index or the SDK snapshot lookup misroutes the deltas.
-        const openTextItem = async (async text: string) => {
+        const openTextItem = async (text: string) => {
           commit();
           msgItemId = newId('msg');
           textOutputIndex = outputIndex++;
@@ -1446,7 +1431,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
                   item: { id: acc.itemId, type: 'function_call', status: 'in_progress', call_id: acc.callId, name: acc.name, arguments: '' },
                 });
               }
-              const argFrag = tc.function?.arguments ?? '';
+const argFrag = tc.function?.arguments ?? '';
               if (tc.function?.name && !acc.name) acc.name = tc.function.name;
               if (argFrag) {
                 acc.args += argFrag;
@@ -1561,8 +1546,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
             sse('response.output_item.done', { output_index: acc.outputIndex, item: { id: acc.itemId, type: 'function_call', status: 'completed', call_id: acc.callId, name: acc.name, arguments: repairedArgs } });
             finalToolCalls.push({ id: acc.callId, type: 'function', function: { name: acc.name, arguments: repairedArgs } });
           }
-
-          const inputTokens = upstreamUsage?.prompt_tokens ?? estimatedInputTokens;
+const inputTokens = upstreamUsage?.prompt_tokens ?? estimatedInputTokens;
           const outputTokens = upstreamUsage?.completion_tokens ?? totalOutputTokens;
           const finalResponse = buildResponseObject({
             id: responseId, model: route.modelId, text: msgText,
@@ -1624,8 +1608,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
           keepaliveStop();
         }
       }
-
-      const result = await route.provider.chatCompletion(
+const result = await route.provider.chatCompletion(
         route.apiKey,
         messages,
         route.modelId,
@@ -1663,8 +1646,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
         const invalid = invalidToolCallReasons(toolCalls, toolSchemas);
         if (invalid.length > 0) throw invalidToolArgumentsError(route.displayName, invalid);
       }
-
-      const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
+const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       // #764: include reasoning tokens (message.reasoning_content / reasoning)
       // in the chars/4 estimate so thinking models aren't undercounted when the
       // provider omits `usage`.
@@ -1696,7 +1678,8 @@ export async function handleResponses(req: Request, res: Response): Promise<void
       // prose-wrapped JSON in place, fail over (skipBench + skipModelForRequest
       // — a sibling key would misbehave identically) when the model ignored the
       // requested format; finish_reason 'length' gets an honest "truncated"
-      // class instead, since the JSON was cut off by max_tokens, not ignored.
+      //
+class instead, since the JSON was cut off by max_tokens, not ignored.
       if (completionOpts.response_format && text && toolCalls.length === 0) {
         const enforced = enforceJsonContent(text);
         if (!enforced.ok) {
@@ -1755,7 +1738,7 @@ export async function handleResponses(req: Request, res: Response): Promise<void
     },
     onFatal: async (route, err, attempt) => {
       setFallbackHeaders(res, attempt, attemptLog);
-      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, async type: 'provider_error' } });
+      res.status(502).json({ error: { message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error' } });
     },
     onRoutingExhausted: async (lastError, routeErr, exhaustion, info) => {
       if (streamStarted) {

@@ -73,11 +73,10 @@ export async function cpuCanRunSharp(
   } catch {
     return true;
   }
-  const flags = cpuinfo.split('\n').find(line => /^flags\s*:/.test(line));
+const flags = cpuinfo.split('\n').find(line => /^flags\s*:/.test(line));
   if (!flags) return true;
   return /\bsse4_2\b/.test(flags);
 }
-
 async function loadSharp(): Promise<Sharp | null> {
   if (sharpModule !== undefined) return sharpModule;
   if (!cpuCanRunSharp()) {
@@ -99,27 +98,23 @@ async function loadSharp(): Promise<Sharp | null> {
   }
   return sharpModule;
 }
-
 export interface ImageNormalizeOptions {
   enabled?: boolean;
   maxDimension?: number;
   thresholdBytes?: number;
   quality?: number;
 }
-
 interface ResolvedOptions {
   enabled: boolean;
   maxDimension: number;
   thresholdBytes: number;
   quality: number;
 }
-
 async function envFlagOff(raw: string | undefined): boolean {
   if (!raw) return false;
   const lower = raw.trim().toLowerCase();
   return lower === 'off' || lower === 'false' || lower === '0' || lower === 'no';
 }
-
 async function envNumber(raw: string | undefined, fallback: number, min: number): number {
   if (raw === undefined || raw.trim() === '') return fallback;
   const n = Number(raw);
@@ -140,7 +135,6 @@ async function resolveOptions(overrides?: ImageNormalizeOptions): ResolvedOption
       ?? envNumber(process.env.IMAGE_NORMALIZE_QUALITY, DEFAULT_QUALITY, 1)),
   };
 }
-
 const DATA_URL_RE = /^data:([^;,]+)?(;base64)?,(.*)$/s;
 
 interface ImageSlot {
@@ -167,7 +161,6 @@ async function imageSlots(message: ChatMessage): ImageSlot[] {
   }
   return slots;
 }
-
 interface Candidate {
   mime: string;
   payload: string;
@@ -243,7 +236,7 @@ async function normalizeDataUrl(sharp: Sharp, candidate: Candidate, opts: Resolv
         keepAlpha = true; // unknown opacity: stay lossless
       }
     }
-    const out = keepAlpha
+const out = keepAlpha
       ? { buffer: await pipeline.png().toBuffer(), mime: 'image/png' }
       : {
         buffer: await pipeline
@@ -265,7 +258,6 @@ async function normalizeDataUrl(sharp: Sharp, candidate: Candidate, opts: Resolv
     return null;
   }
 }
-
 export interface ImageNormalizeSummary {
   messages: ChatMessage[];
   /** Number of images actually re-encoded. */

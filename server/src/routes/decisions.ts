@@ -8,7 +8,7 @@ import { listDecisionModels, runDecision, setDecisionModelEnabled, DecisionError
 // operator switch one off, and runs a test decision from the page.
 export const decisionsRouter = Router();
 
-decisionsRouter.get('/models', async (async _req: Request, res: Response) => {
+decisionsRouter.get('/models', async (_req: Request, res: Response) => {
   res.json(listDecisionModels());
 });
 
@@ -20,7 +20,7 @@ decisionsRouter.patch('/models/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid model id' } });
     return;
   }
-  const parsed = patchSchema.safeParse(req.body);
+const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: 'Provide enabled' } });
     return;
@@ -58,7 +58,7 @@ decisionsRouter.post('/models/:id/test', async (req: Request, res: Response) => 
     res.status(404).json({ error: { message: 'Decision model not found' } });
     return;
   }
-  const started = Date.now();
+const started = Date.now();
   try {
     const result = await runDecision(TEST_DECISION, { rowId: id, clientAgent: 'dashboard' });
     res.json({
@@ -88,7 +88,7 @@ decisionsRouter.post('/try', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Provide text, a question and at least two options' } });
     return;
   }
-  const { model, state, question, options } = parsed.data;
+const { model, state, question, options } = parsed.data;
   try {
     const result = await runDecision(
       {

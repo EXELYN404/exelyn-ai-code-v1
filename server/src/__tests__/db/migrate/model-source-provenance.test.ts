@@ -10,13 +10,11 @@ import { down, up } from '../../../db/migrations/20260726_000003_model_source_pr
 //  - rows the applied catalog (settings.catalog_applied_json) lists -> 'catalog'
 //  - rows it does NOT list -> 'user' (sync would have pruned catalog leftovers)
 //  - no applied catalog at all -> remaining rows are baseline seeds -> 'catalog'
-
 async function seededDb(): Database.Database {
   const db = new Database(':memory:');
   runLegacyBaseline(db);
   return db;
 }
-
 async function insertModel(
   db: Database.Database,
   platform: string,
@@ -28,14 +26,12 @@ async function insertModel(
     VALUES (?, ?, ?, 50, 50, ?, ?, 1)
   `).run(platform, modelId, modelId, over.sizeLabel ?? 'Large', over.keyId ?? null);
 }
-
 async function sourceOf(db: Database.Database, platform: string, modelId: string): string {
   const row = await db
     .prepare('SELECT source FROM models WHERE platform = ? AND model_id = ?')
     .get(platform, modelId) as { source: string };
   return row.source;
 }
-
 async function setAppliedCatalog(db: Database.Database, value: string): void {
   await db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
     .run('catalog_applied_json', value);

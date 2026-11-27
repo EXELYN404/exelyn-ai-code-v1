@@ -30,7 +30,7 @@ async function request(app: Express, method: string, path: string, body?: any) {
 }
 
 describe('Fallback API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -129,8 +129,7 @@ describe('Fallback API', async () => {
         VALUES (?, 'order', ?, ?, ?, 'healthy', 1)
       `).run(platform, secret.encrypted, secret.iv, secret.authTag);
     }
-
-    const { status, body } = await request(app, 'GET', '/api/fallback/token-usage');
+const { status, body } = await request(app, 'GET', '/api/fallback/token-usage');
     expect(status).toBe(200);
     const ranks: number[] = body.models.map((m: any) => m.intelligenceRank);
     expect(ranks.length).toBeGreaterThan(2);
@@ -141,7 +140,8 @@ describe('Fallback API', async () => {
     expect(new Set(body.models.map((m: any) => m.platform)).size).toBeGreaterThan(1);
   });
 
-  // async Regression: GET /routing must always carry customWeights, even before the
+  //
+async Regression: GET /routing must always carry customWeights, even before the
   // user has saved any — the dashboard's custom-weight sliders dereference it
   // and a missing field white-screened the Fallback page.
   it('GET /api/fallback/routing always includes customWeights', async () => {
@@ -198,8 +198,7 @@ describe('Fallback API', async () => {
     expect(row.cooldowns[0].expiresInMs).toBeGreaterThan(0);
     expect(row.recentErrorCount).toBe(1);
     expect(row.recentErrors[0]).toMatchObject({
-      keyId,
-      async keyLabel: 'inspector',
+      keyId, keyLabel: 'inspector',
       latencyMs: 321,
       error: 'Groq API error 429: rate limit',
     });

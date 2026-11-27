@@ -33,7 +33,6 @@ export function up(db: Db): void {
     END;
   `);
 }
-
 export function down(db: Db): void {
   db.exec('DROP TRIGGER IF EXISTS requests_key_monthly_usage; DROP TABLE IF EXISTS key_monthly_usage;');
 }

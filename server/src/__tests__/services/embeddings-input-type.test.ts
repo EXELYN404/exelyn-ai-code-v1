@@ -41,7 +41,6 @@ async function addCustomKey(baseUrl: string, raw = 'custom-test-key'): number {
   `).run(encrypted, iv, authTag, baseUrl);
   return Number(row.lastInsertRowid);
 }
-
 async function okEmbeddingResponse(dims: number, count = 1) {
   return new Response(JSON.stringify({
     data: Array.from({ length: count }, (_, i) => ({ index: i, embedding: Array(dims).fill(0.1) })),
@@ -56,7 +55,6 @@ async function mockFetch(impl: typeof fetch): MockedFunction<typeof fetch> {
   globalThis.fetch = m as unknown as typeof fetch;
   return m;
 }
-
 async function bodyOf(call: unknown[]): Record<string, unknown> {
   return JSON.parse(String((call[1] as RequestInit).body));
 }

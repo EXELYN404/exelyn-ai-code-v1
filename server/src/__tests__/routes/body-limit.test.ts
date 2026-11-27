@@ -26,7 +26,7 @@ async function post(app: Express, path: string, body: unknown, key: string) {
 const BIG_IMAGE = `data:image/png;base64,${'A'.repeat(11_500_000)}`;
 
 describe('Inference body limits (vision payloads)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -67,7 +67,7 @@ describe('Inference body limits (vision payloads)', async () => {
 });
 
 describe('Over-limit bodies (configurable ceiling)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

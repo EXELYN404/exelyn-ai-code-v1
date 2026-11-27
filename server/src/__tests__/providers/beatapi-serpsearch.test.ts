@@ -57,7 +57,7 @@ describe('BeatAPI key validation', async () => {
 
   it.each([429, 500, 503])('keeps HTTP %s inconclusive with retry hints', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json({}, status, { 'Retry-After': '60' }));
-    await expect(new BeatApiProvider().validateKey('unit-test-key')).rejects.toMatchObject({ status, async retryAfterMs: 60_000 });
+    await expect(new BeatApiProvider().validateKey('unit-test-key')).rejects.toMatchObject({ status, retryAfterMs: 60_000 });
   });
 
 });

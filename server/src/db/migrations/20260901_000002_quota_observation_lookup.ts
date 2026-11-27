@@ -31,7 +31,6 @@ export function up(db: Db): void {
       ON provider_quota_observations(created_at);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_provider_quota_observations_created_at;

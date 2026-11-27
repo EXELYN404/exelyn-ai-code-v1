@@ -33,7 +33,7 @@ const chatRes = () => ({
 /** Record every URL fetched and answer from a per-host table. */
 async function mockHosts(table: Array<[string, () => Response]>) {
   const urls: string[] = [];
-  vi.spyOn(global, 'fetch').mockImplementation((async (async url: string | URL | Request) => {
+  vi.spyOn(global, 'fetch').mockImplementation((async (url: string | URL | Request) => {
     const str = String(url);
     urls.push(str);
     const hit = table.find(([prefix]) => str.startsWith(prefix));
@@ -84,7 +84,7 @@ describe('ZhipuProvider console autodetect', async () => {
     await expect(provider.validateKey('uncertain-key')).rejects.toMatchObject({ status });
     expect(urls).toEqual([`${DOMESTIC}/models`, `${GLOBAL}/models`]);
 
-    vi.spyOn(global, 'fetch').mockImplementation((async (async url: string | URL | Request) => {
+    vi.spyOn(global, 'fetch').mockImplementation((async (url: string | URL | Request) => {
       urls.push(String(url));
       return chatRes();
     }) as typeof fetch);
@@ -143,7 +143,7 @@ describe('ZhipuProvider console autodetect', async () => {
     ]);
     await provider.validateKey('zai-key');
 
-    vi.spyOn(global, 'fetch').mockImplementation((async (async url: string | URL | Request) => {
+    vi.spyOn(global, 'fetch').mockImplementation((async (url: string | URL | Request) => {
       urls.push(String(url));
       return chatRes();
     }) as typeof fetch);

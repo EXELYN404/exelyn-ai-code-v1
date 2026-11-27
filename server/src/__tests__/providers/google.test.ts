@@ -3,7 +3,7 @@ import { GoogleProvider } from '../../providers/google.js';
 import { isStreamTruncatedError } from '../../lib/error-classify.js';
 
 describe('GoogleProvider', async () => {
-  let async provider: GoogleProvider;
+  let provider: GoogleProvider;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -81,7 +81,7 @@ describe('GoogleProvider', async () => {
 
     async function send(url: string, fetchImpl: (u: string) => Response) {
       const seen: string[] = [];
-      const spy = vi.spyOn(global, 'fetch').mockImplementation(async (async input: any) => {
+      const spy = vi.spyOn(global, 'fetch').mockImplementation(async (input: any) => {
         const u = String(input);
         if (u.includes('generativelanguage.googleapis.com')) return geminiOk();
         seen.push(u);
@@ -181,7 +181,7 @@ describe('GoogleProvider', async () => {
   it.each([
     [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }],
     [{ '@type': 'type.googleapis.com/google.rpc.Help', quotaId: 'PerDay' }],
-    [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', async violations: null }],
+    [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: null }],
   ])('does not invent daily exhaustion from other details (%j)', async (...details) => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: {
       message: 'Quota exceeded', details,
@@ -221,7 +221,7 @@ describe('GoogleProvider', async () => {
           code: 403,
           message: 'Generative Language API has not been used in project before or it is disabled.',
           status: 'PERMISSION_DENIED',
-          details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', async reason: 'SERVICE_DISABLED' }],
+          details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'SERVICE_DISABLED' }],
         },
       }),
     } as any);
@@ -229,7 +229,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('should translate system messages to systemInstruction', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -260,7 +260,7 @@ describe('GoogleProvider', async () => {
   // #582: tools must NOT be stripped anymore (Gemma 4 has native function
   // calling); the fold and tool pass-through coexist on the same request.
   it('folds system prompts into user content for Gemma models while passing tools through (#500, #582)', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -303,7 +303,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('passes tools/tool_choice through for Gemma on the streaming path (#582)', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       const stream = new ReadableStream<Uint8Array>({
@@ -370,7 +370,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('keeps functionCall/functionResponse history for Gemma multi-turn tool round-trips (#582)', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -451,7 +451,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('should translate OpenAI tools/tool_choice to Gemini tools/toolConfig', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -493,7 +493,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('maps a google_search tool to Gemini grounding, not a function declaration (#59)', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -518,7 +518,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('combines google_search grounding with real function tools (#59)', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -585,7 +585,7 @@ describe('GoogleProvider', async () => {
   });
 
   it('should preserve and pass through thought_signature', async () => {
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -711,7 +711,7 @@ describe('GoogleProvider', async () => {
     // provider, a restart, TTL expiry). Gemini 3 400s on a MISSING signature
     // and only accepts its two documented sentinel strings as a substitute;
     // a fabricated value (e.g. a hash) is not one of them.
-    let async capturedBody: any;
+    let capturedBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       capturedBody = JSON.parse((init as any).body);
       return {
@@ -764,8 +764,7 @@ describe('GoogleProvider', async () => {
     });
     return { ok: true, body: stream };
   }
-
-  async function collect<T>(gen: AsyncGenerator<T>): Promise<T[]> {
+async function collect<T>(gen: AsyncGenerator<T>): Promise<T[]> {
     const out: T[] = [];
     for await (const c of gen) out.push(c);
     return out;
@@ -896,7 +895,7 @@ describe('GoogleProvider', async () => {
   async function fetchWithAbort(): { signal: AbortSignal; restored: () => void } {
     const origFetch = global.fetch;
     const captured: { signal?: AbortSignal } = {};
-    global.fetch = (async (async _url: any, init: any) => {
+    global.fetch = (async (_url: any, init: any) => {
       captured.signal = init?.signal;
       return {
         ok: true,
@@ -951,7 +950,7 @@ describe('GoogleProvider', async () => {
     // Stream path: capture the signal attached to the stream call.
     const origFetch = global.fetch;
     let streamSignal: AbortSignal | undefined;
-    global.fetch = (async (async _url: any, init: any) => {
+    global.fetch = (async (_url: any, init: any) => {
       streamSignal = init?.signal;
       return sseResponse([
         'data: {"candidates":[{"content":{"parts":[{"text":"hi"}]}}]}\n\n',

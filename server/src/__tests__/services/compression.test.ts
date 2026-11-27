@@ -38,7 +38,6 @@ function config(mode: CompressionMode, patch: Partial<CompressionConfig> = {}): 
     ),
   };
 }
-
 function msg(role: ChatMessage['role'], content: string, extra: Partial<ChatMessage> = {}): ChatMessage {
   return { role, content, ...extra };
 }
@@ -430,7 +429,7 @@ describe('compression engines', () => {
     for (let i = 0; i < 20_000; i += 1) {
       traceLines.push(`processing item alpha beta gamma delta run ${'x'.repeat(20)}${i.toString(36)}`);
     }
-    const call = (content: string) => compressRequest([
+const call = (content: string) => compressRequest([
       msg('assistant', '', {
         tool_calls: [{ id: 'c1', type: 'function', function: { name: 'run_command', arguments: '{"command":"python x.py"}' } }],
       }),

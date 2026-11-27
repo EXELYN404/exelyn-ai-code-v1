@@ -45,7 +45,6 @@ async function startRelay(rejectTools: boolean): Promise<Relay> {
     resolve({ url: `http://127.0.0.1:${port}/v1`, hits, close: () => new Promise<void>(r => server.close(() => r())) });
   }));
 }
-
 const TOOLS = [{ type: 'function', function: { name: 'get_time', description: 'now', parameters: { type: 'object', properties: {} } } }];
 
 describe('a relay that rejects tool calls stops costing every tool request a hop (#1230)', async () => {
@@ -72,7 +71,7 @@ describe('a relay that rejects tool calls stops costing every tool request a hop
   // sticky-session pin nor the short transient bench on `bad` can explain where
   // a request lands: only the chain order and the tool deferral can.
   let turn = 0;
-  const chat = async (async withTools: boolean) => {
+  const chat = async (withTools: boolean) => {
     for (const k of getDb().prepare('SELECT id FROM api_keys').all() as { id: number }[]) clearCooldownsForKey(k.id);
     return call('/v1/chat/completions', {
       model: 'auto',

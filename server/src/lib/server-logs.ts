@@ -85,7 +85,6 @@ export interface ServerLogMeta {
   event?: string;
   requestId?: string;
 }
-
 export interface ServerLogEntry extends ServerLogMeta {
   id: number;
   tsMs: number;
@@ -143,11 +142,9 @@ function formatArg(arg: unknown): string {
   }
   return String(arg);
 }
-
 export function formatLogArgs(args: readonly unknown[]): string {
   return args.map(formatArg).join(' ');
 }
-
 function truncate(message: string): string {
   if (message.length <= MAX_MESSAGE_LENGTH) return message;
   return message.slice(0, MAX_MESSAGE_LENGTH - TRUNCATION_SUFFIX.length) + TRUNCATION_SUFFIX;
@@ -169,7 +166,6 @@ function trimField(value: string | undefined): string | undefined {
   const trimmed = value.trim();
   return trimmed === '' ? undefined : trimmed.slice(0, 200);
 }
-
 export interface RecordLogOptions extends ServerLogMeta {
   level: ServerLogLevel;
   message: string;
@@ -212,7 +208,6 @@ export function recordLogEntry(options: RecordLogOptions): ServerLogEntry | null
   if (PERSISTED_LEVELS.has(entry.level)) persistCapped(entry);
   return entry;
 }
-
 function persistCapped(entry: ServerLogEntry): void {
   if (entry.tsMs - persistWindowStartMs >= PERSIST_WINDOW_MS || entry.tsMs < persistWindowStartMs) {
     const dropped = persistSuppressed;
@@ -243,7 +238,6 @@ function persistCapped(entry: ServerLogEntry): void {
   persistWindowCount++;
   persist(entry);
 }
-
 function push(entry: ServerLogEntry): void {
   ring.push(entry);
   if (ring.length > RING_CAPACITY) ring.splice(0, ring.length - RING_CAPACITY);
@@ -313,7 +307,6 @@ interface ServerLogRow {
   message: string;
   created_at_ms: number;
 }
-
 function tryDb(): Db | null {
   try {
     return getDb();
@@ -322,7 +315,6 @@ function tryDb(): Db | null {
     return null;
   }
 }
-
 function hasTable(db: Db): boolean {
   try {
     return !!db
@@ -332,7 +324,6 @@ function hasTable(db: Db): boolean {
     return false;
   }
 }
-
 function persist(entry: ServerLogEntry): void {
   if (persisting) return;
   persisting = true;
@@ -361,7 +352,6 @@ function persist(entry: ServerLogEntry): void {
     persisting = false;
   }
 }
-
 function rowToEntry(row: ServerLogRow): ServerLogEntry {
   const entry: ServerLogEntry = {
     id: row.id,
@@ -400,7 +390,6 @@ function ensureSeeded(): void {
     seeding = false;
   }
 }
-
 function seedNow(): void {
   const db = tryDb();
   if (!db || !hasTable(db)) return;
@@ -450,7 +439,6 @@ export interface LogLevelCounts {
   warn: number;
   error: number;
 }
-
 export interface LogQuery {
   levels?: ServerLogLevel[];
   q?: string;
@@ -461,7 +449,6 @@ export interface LogQuery {
   sinceId?: number;
   limit?: number;
 }
-
 export const DEFAULT_LIMIT = 200;
 export const MAX_LIMIT = 500;
 export const MIN_LIMIT = 1;
@@ -477,7 +464,6 @@ export function currentMaxId(): number {
   ensureSeeded();
   return lastId;
 }
-
 export function levelCounts(): LogLevelCounts {
   ensureSeeded();
   const counts: LogLevelCounts = { debug: 0, info: 0, warn: 0, error: 0 };
@@ -487,14 +473,12 @@ export function levelCounts(): LogLevelCounts {
   }
   return counts;
 }
-
 interface LogFilters {
   levels: Set<ServerLogLevel> | null;
   needle: string | null;
   provider: string | null;
   event: string | null;
 }
-
 function matches(entry: ServerLogEntry, filters: LogFilters): boolean {
   if (filters.levels && !filters.levels.has(entry.level)) return false;
   if (filters.provider !== null && entry.provider !== filters.provider) return false;

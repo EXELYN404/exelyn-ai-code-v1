@@ -44,7 +44,6 @@ function renameModel(
   }
   apply(db);
 }
-
 export function up(db: Db): void {
   createTables(db);
   initEncryptionKey(db);
@@ -91,11 +90,9 @@ export function up(db: Db): void {
   ensureUnifiedKey(db);
   migrateProfilesInit(db);
 }
-
 export function down(_db: Db): void {
   throw new Error('Legacy baseline is irreversible - restore from backup');
 }
-
 function createTables(db: Db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS models (
@@ -292,7 +289,6 @@ function ensureRequestTtfbColumn(db: Db) {
     db.prepare('ALTER TABLE requests ADD COLUMN ttfb_ms INTEGER').run();
   }
 }
-
 function ensureRequestKeyIdColumn(db: Db) {
   const columns = db.prepare('PRAGMA table_info(requests)').all() as { name: string }[];
   if (!columns.some(col => col.name === 'key_id')) {
@@ -326,7 +322,6 @@ function ensureModelsKeyIdColumn(db: Db) {
     `).run();
   }
 }
-
 function seedModels(db: Db) {
   const count = db.prepare('SELECT COUNT(*) as cnt FROM models').get() as { cnt: number };
   if (count.cnt > 0) return;
@@ -404,7 +399,7 @@ function seedModels(db: Db) {
  */
 function migrateModels(db: Db) {
   // 1) Replace outdated models in-place (preserves fallback_config & any references)
-  const rename = (platform: string, from: string, to: string, apply: (db: Db) => void) =>
+const rename = (platform: string, from: string, to: string, apply: (db: Db) => void) =>
     renameModel(db, platform, from, to, apply);
   // DeepSeek R1 (free) -> DeepSeek V3.1 (free)
   rename('openrouter', 'deepseek/deepseek-r1:free', 'deepseek/deepseek-v3.1:free', (d) => {
@@ -439,7 +434,7 @@ function migrateModels(db: Db) {
   db.prepare(`UPDATE models SET monthly_token_budget = 'credits-based', enabled = 0 WHERE platform = 'nvidia' AND model_id = 'meta/llama-3.1-70b-instruct'`).run();
 
   // 3) Insert new models (UNIQUE(platform, model_id) makes this idempotent)
-  const insert = db.prepare(`
+const insert = db.prepare(`
     INSERT OR IGNORE INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label, rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
@@ -467,7 +462,7 @@ function migrateModels(db: Db) {
     for (const m of newModels) insert.run(...m);
 
     // Ensure every model has a fallback_config row (new inserts + any orphans)
-    const missing = db.prepare(`
+const missing = db.prepare(`
       SELECT m.id FROM models m
       LEFT JOIN fallback_config f ON m.id = f.model_db_id
       WHERE f.id IS NULL
@@ -492,7 +487,7 @@ function migrateModels(db: Db) {
  */
 function migrateModelsV2(db: Db) {
   // Helper: delete a model and its fallback_config entry (FK is RESTRICT-by-default)
-  const deleteModel = db.prepare(`DELETE FROM models WHERE platform = ? AND model_id = ?`);
+const deleteModel = db.prepare(`DELETE FROM models WHERE platform = ? AND model_id = ?`);
   const deleteFallback = db.prepare(`
     DELETE FROM fallback_config WHERE model_db_id IN (
       SELECT id FROM models WHERE platform = ? AND model_id = ?
@@ -1485,7 +1480,7 @@ function migrateModelsV16Vision(db: Db) {
   if (!columns.some(col => col.name === 'supports_vision')) {
     db.prepare('ALTER TABLE models ADD COLUMN supports_vision INTEGER NOT NULL DEFAULT 0').run();
   }
-  const apply = db.transaction(() => {
+const apply = db.transaction(() => {
     // Reset first so de-flagged models (e.g. an id that moved to Cloudflare)
     // don't keep a stale flag across re-runs.
     db.prepare('UPDATE models SET supports_vision = 0').run();
@@ -1785,7 +1780,8 @@ function migrateModelsV21PruneDead(db: Db) {
 // Rule-based by model family rather than a hardcoded id list, same reasoning
 // as V16Vision: the catalog churns through migrations and LIKE rules survive
 // renames. A family is flagged only when (a) it has native, documented
-// function calling AND (b) we've seen structured tool_calls from it through
+//
+function calling AND (b) we've seen structured tool_calls from it through
 // this gateway (the 2026-06-01 live tool-calling benchmark, V4's probe pass,
 // or production traffic). Conservative on purpose: a false negative just
 // narrows the pool, while a false positive reproduces the silent-garbage
@@ -1801,7 +1797,7 @@ function migrateModelsV22Tools(db: Db) {
   if (!columns.some(col => col.name === 'supports_tools')) {
     db.prepare('ALTER TABLE models ADD COLUMN supports_tools INTEGER NOT NULL DEFAULT 0').run();
   }
-  const apply = db.transaction(() => {
+const apply = db.transaction(() => {
     // Reset first so a de-flagged model doesn't keep a stale flag across re-runs.
     db.prepare('UPDATE models SET supports_tools = 0').run();
     db.prepare(`
@@ -1898,8 +1894,7 @@ function migrateModelsV23FreeTierAudit(db: Db) {
       db.prepare('DELETE FROM models WHERE platform = ?').run(platform);
       db.prepare('DELETE FROM api_keys WHERE platform = ?').run(platform);
     }
-
-    const insert = db.prepare(`
+const insert = db.prepare(`
       INSERT OR IGNORE INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label, rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window, enabled, supports_vision, supports_tools)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
@@ -2035,8 +2030,7 @@ function migrateEmbeddingsV1(db: Db) {
   if (!columns.some(col => col.name === 'request_type')) {
     db.prepare("ALTER TABLE requests ADD COLUMN request_type TEXT NOT NULL DEFAULT 'chat'").run();
   }
-
-  const seed = db.prepare(`
+const seed = db.prepare(`
     INSERT OR IGNORE INTO embedding_models
       (family, platform, model_id, display_name, dimensions, max_input_tokens, priority, enabled, quota_label)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -2285,7 +2279,6 @@ function backfillFallback(db: Db) {
     for (let i = 0; i < missing.length; i++) addFb.run(missing[i].id, maxPriority + i + 1);
   }
 }
-
 function ensureUnifiedKey(db: Db) {
   const existing = db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string } | undefined;
   if (!existing) {
@@ -2305,7 +2298,6 @@ function ensureUnifiedKey(db: Db) {
     }
   }
 }
-
 function isInteractiveLocalDevelopment(): boolean {
   const nodeEnv = process.env.NODE_ENV?.trim().toLowerCase() || 'development';
   return nodeEnv === 'development'

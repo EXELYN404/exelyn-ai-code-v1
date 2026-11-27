@@ -25,7 +25,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 }
 
 describe('/api/settings/provider-moment-attribution (#1347 PR 1)', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

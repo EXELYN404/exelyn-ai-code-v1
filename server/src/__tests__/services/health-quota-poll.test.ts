@@ -36,7 +36,6 @@ async function seedKey(): number {
   `).run(id, key.encrypted, key.iv, key.authTag);
   return id;
 }
-
 async function seedQuotaApiObservation(keyId: number, ageMs: number): void {
   const seen = new Date(Date.now() - ageMs).toISOString().replace('T', ' ').replace('Z', '');
   getDb().prepare(`

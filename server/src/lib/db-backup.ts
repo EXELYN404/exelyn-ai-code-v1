@@ -19,7 +19,6 @@ export interface DbBackupResult {
   restored?: boolean;
   skipped?: string;
 }
-
 async function backupTarget(): string | null {
   const raw = process.env.FREEAPI_DB_BACKUP_TARGET
     ?? process.env.FREEAPI_DB_BACKUP_URL
@@ -28,18 +27,15 @@ async function backupTarget(): string | null {
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
-
 async function backupIntervalMs(): number {
   const raw = process.env.FREEAPI_DB_BACKUP_INTERVAL_MS;
   if (!raw) return DEFAULT_INTERVAL_MS;
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_INTERVAL_MS;
 }
-
 async function isHttpTarget(target: string): boolean {
   return target.startsWith('https://') || target.startsWith('http://');
 }
-
 async function parseBackupKey(): Buffer {
   const raw = (process.env.FREEAPI_DB_BACKUP_KEY || process.env.ENCRYPTION_KEY || '').trim();
   if (!raw || raw === PLACEHOLDER_KEY || !/^[0-9a-fA-F]{64}$/.test(raw)) {
@@ -47,7 +43,6 @@ async function parseBackupKey(): Buffer {
   }
   return Buffer.from(raw, 'hex');
 }
-
 async function encryptBackup(plain: Buffer): Buffer {
   const key = parseBackupKey();
   const iv = crypto.randomBytes(12);
@@ -56,12 +51,11 @@ async function encryptBackup(plain: Buffer): Buffer {
   const tag = cipher.getAuthTag();
   return Buffer.concat([MAGIC, iv, tag, ciphertext]);
 }
-
 async function decryptBackup(payload: Buffer): Buffer {
   if (payload.length < MAGIC.length + 12 + 16 || !payload.subarray(0, MAGIC.length).equals(MAGIC)) {
     throw new Error('backup payload has an unsupported format');
   }
-  const key = parseBackupKey();
+const key = parseBackupKey();
   const ivStart = MAGIC.length;
   const tagStart = ivStart + 12;
   const bodyStart = tagStart + 16;
@@ -155,7 +149,6 @@ async function decodeHuggingFacePayload(raw: Buffer): Buffer {
   if (raw.subarray(0, MAGIC.length).equals(MAGIC)) return raw;
   return Buffer.from(raw.toString('utf8'), 'base64');
 }
-
 async function readTarget(target: string): Promise<Buffer | null> {
   if (isHttpTarget(target)) {
     const headers: Record<string, string> = {};
@@ -171,7 +164,6 @@ async function readTarget(target: string): Promise<Buffer | null> {
   if (!fs.existsSync(target)) return null;
   return fs.readFileSync(target);
 }
-
 async function writeTarget(target: string, payload: Buffer): Promise<void> {
   if (isHttpTarget(target)) {
     const token = process.env.FREEAPI_DB_BACKUP_TOKEN?.trim();
@@ -183,8 +175,7 @@ async function writeTarget(target: string, payload: Buffer): Promise<void> {
       await uploadToHuggingFace(huggingFace.commitUrl, huggingFace.filePath, payload, token);
       return;
     }
-
-    const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
+const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(target, {
       method: 'PUT',
@@ -223,7 +214,6 @@ export async function _resetDbBackupStateForTesting(): void {
   bootedWithoutBackup = false;
   lastUploadedSha256 = null;
 }
-
 export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Promise<DbBackupResult> {
   const target = backupTarget();
   if (!target) return { ok: true, skipped: 'not configured' };
@@ -235,8 +225,7 @@ export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Prom
     bootedWithoutBackup = true;
     return { ok: true, target, skipped: 'no backup found' };
   }
-
-  let restored: Buffer;
+let restored: Buffer;
   try {
     restored = gunzipSync(decryptBackup(payload));
   } catch (err) {
@@ -260,7 +249,6 @@ export async function restoreDbBackupIfNeeded(dbPath = getDefaultDbPath()): Prom
   console.log(`[db-backup] restored ${restored.length} bytes from ${target}`);
   return { ok: true, target, bytes: restored.length, restored: true };
 }
-
 export async function backupDbNow(db: Db, dbPath = getDefaultDbPath()): Promise<DbBackupResult> {
   const target = backupTarget();
   if (!target) return { ok: true, skipped: 'not configured' };
@@ -280,15 +268,13 @@ export async function backupDbNow(db: Db, dbPath = getDefaultDbPath()): Promise<
       return { ok: false, target, skipped: 'foreign backup at target' };
     }
   }
-
-  const plain = fs.readFileSync(dbPath);
+const plain = fs.readFileSync(dbPath);
   const payload = encryptBackup(gzipSync(plain));
   await writeTarget(target, payload);
   lastUploadedSha256 = sha256(payload);
   console.log(`[db-backup] uploaded ${plain.length} bytes to ${target}`);
   return { ok: true, target, bytes: plain.length };
 }
-
 export async function startDbBackupPump(db: Db, scheduler: Scheduler, dbPath = getDefaultDbPath()): (() => void) | null {
   if (!backupTarget()) return null;
   const run = async () => {

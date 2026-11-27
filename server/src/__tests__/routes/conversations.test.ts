@@ -29,7 +29,6 @@ async function request(
   server.close();
   return { status: res.status, body };
 }
-
 const USER_TURN = { role: 'user', content: 'hi' };
 const ASSISTANT_TURN = {
   role: 'assistant',
@@ -47,7 +46,7 @@ const ASSISTANT_TURN = {
 };
 
 describe('playground conversations', async () => {
-  let async app: Express;
+  let app: Express;
   let dashToken: string;
   let unifiedKey: string;
 

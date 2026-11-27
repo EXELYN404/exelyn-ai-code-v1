@@ -45,7 +45,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(candidate => candidate.name === column);
 }
-
 export function up(db: Db): void {
   if (!hasColumn(db, 'embedding_models', 'source')) {
     db.prepare("ALTER TABLE embedding_models ADD COLUMN source TEXT NOT NULL DEFAULT 'catalog'").run();
@@ -98,7 +97,6 @@ export function up(db: Db): void {
     // already enforced.
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'embedding_models', 'source')) {
     db.prepare('ALTER TABLE embedding_models DROP COLUMN source').run();

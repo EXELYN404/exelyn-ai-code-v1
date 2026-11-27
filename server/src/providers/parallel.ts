@@ -25,8 +25,7 @@ export class ParallelProvider extends SearchOnlyProvider {
   override get supportsKeyPolling(): boolean {
     return false;
   }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     if (isAnonymousCredential(apiKey)) {
       return this.probe(PARALLEL_MCP_URL, {
         method: 'POST',

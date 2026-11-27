@@ -19,7 +19,7 @@ describe('ElectronHub image dispatch', async () => {
     expect(await runImageGeneration(model, { prompt: 'A blue circle' })).toMatchObject({ platform: 'electronhub', modelId: model, images: [{ b64_json: image }] });
     const [url, init] = fetch.mock.calls[0]; expect(url).toBe('https://api.electronhub.ai/v1/images/generations'); expect(init?.redirect).toBe('error');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer electronhub-synthetic-key');
-    expect(JSON.parse(String(init?.body))).toEqual({ model, async prompt: 'A blue circle', n: 1, size: '1024x1024', response_format: 'b64_json' });
+    expect(JSON.parse(String(init?.body))).toEqual({ model, prompt: 'A blue circle', n: 1, size: '1024x1024', response_format: 'b64_json' });
   });
   it('does not send an untested premium image route upstream', async () => {
     seed('krea-2-raw'); const fetch = vi.spyOn(global, 'fetch');

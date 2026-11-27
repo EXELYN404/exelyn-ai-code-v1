@@ -50,14 +50,12 @@ async function addRequests(platform: string, modelId: string, opts: {
       opts.latencyMs ?? 0, opts.error ?? null, opts.ttfbMs ?? null);
   }
 }
-
 async function speedOf(modelId: string): number {
   const { scores } = getRoutingScores();
   const row = scores.find(s => s.modelId === modelId);
   if (!row) throw new Error(`no score row for ${modelId}`);
   return row.speed;
 }
-
 async function speedRankOf(platform: string, modelId: string): number {
   return (getDb().prepare('SELECT speed_rank FROM models WHERE platform = ? AND model_id = ?')
     .get(platform, modelId) as { async speed_rank: number }).speed_rank;

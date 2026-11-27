@@ -41,12 +41,10 @@ interface SailUsage {
   input_tokens_details?: { cached_tokens?: number };
   output_tokens_details?: { reasoning_tokens?: number };
 }
-
 interface SailOutputContent {
   type?: string;
   text?: string;
 }
-
 interface SailOutputItem {
   id?: string;
   type?: string;
@@ -56,7 +54,6 @@ interface SailOutputItem {
   name?: string;
   arguments?: string;
 }
-
 interface SailResponse {
   id?: string;
   model?: string;
@@ -67,7 +64,6 @@ interface SailResponse {
   error?: { message?: string } | null;
   incomplete_details?: { reason?: string } | null;
 }
-
 interface SailProviderOptions {
   timeoutMs?: number;
   pollIntervalMs?: number;
@@ -347,8 +343,7 @@ export class SailProvider extends BaseProvider {
     out._routed_via = { platform: this.platform, model: modelId };
     return out;
   }
-
-  async chatCompletion(
+async chatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -360,8 +355,7 @@ export class SailProvider extends BaseProvider {
       modelId,
     );
   }
-
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -385,8 +379,7 @@ export class SailProvider extends BaseProvider {
     }
     yield { ...base, choices: [{ index: 0, delta: {}, finish_reason: choice.finish_reason }] };
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     const res = await this.fetchWithTimeout(`${BASE_URL}/models`, {
       method: 'GET',
       headers: this.authHeaders(apiKey),

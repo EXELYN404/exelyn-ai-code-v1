@@ -122,11 +122,9 @@ async function chunk(delta: Record<string, unknown>, finish: string | null = nul
     choices: [{ index: 0, delta: delta as ChatCompletionChunk['choices'][0]['delta'], finish_reason: finish }],
   };
 }
-
 async function* gen(chunks: ChatCompletionChunk[]): AsyncGenerator<ChatCompletionChunk> {
   for (const c of chunks) yield c;
 }
-
 async function collect(source: AsyncGenerator<ChatCompletionChunk>): Promise<ChatCompletionChunk[]> {
   const out: ChatCompletionChunk[] = [];
   for await (const c of source) out.push(c);

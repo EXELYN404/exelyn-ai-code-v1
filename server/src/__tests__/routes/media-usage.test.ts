@@ -26,7 +26,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function seedModels() {
   const insert = await getDb().prepare(`
     INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label)
@@ -43,7 +42,6 @@ async function seedModels() {
   // accept the modality too (it used to 400).
   insert.run('groq', 'whisper-large-v3', 'Whisper Large v3', 'transcription', 1, 1, 'MP3 output - multilingual');
 }
-
 async function seedRequest(platform: string, modelId: string, type: string, when: string) {
   getDb().prepare(`
     INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, created_at, request_type)
@@ -52,7 +50,7 @@ async function seedRequest(platform: string, modelId: string, type: string, when
 }
 
 describe('GET /api/media/usage', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

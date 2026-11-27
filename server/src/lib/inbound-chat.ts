@@ -68,7 +68,6 @@ export interface InboundChatRequest {
   sessionId?: string;
   endpoint: string;
 }
-
 export interface InboundChatResult {
   route: RouteResult;
   text: string;
@@ -78,7 +77,6 @@ export interface InboundChatResult {
   promptTokens: number;
   completionTokens: number;
 }
-
 export interface InboundChatWire {
   sendError(res: Response, status: number, message: string, code?: string): void;
   sendNonStream(res: Response, result: InboundChatResult): void;
@@ -89,20 +87,17 @@ export interface InboundChatWire {
   finishStream(res: Response, result: InboundChatResult): void;
   sendStreamError?(res: Response, message: string): void;
 }
-
 async function hasImages(messages: ChatMessage[]): boolean {
   return messages.some(message =>
     Array.isArray(message.content)
     && message.content.some(block =>
       !!block && typeof block === 'object' && (block as { type?: string }).type === 'image_url'));
 }
-
 interface ResolvedPin {
   preferredModel?: number;
   strictChain?: ChainRow[];
   pinnedLabel: string | null;
 }
-
 async function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): ResolvedPin {
   const requested = model?.trim();
   const auto = !requested || requested.toLowerCase() === 'auto' || requested.toLowerCase().startsWith('auto:');
@@ -112,8 +107,7 @@ async function resolvePin(model: string | undefined, messages: ChatMessage[], se
       pinnedLabel: null,
     };
   }
-
-  const db = getDb();
+const db = getDb();
   const resolved = isUnifyEnabled()
     ? resolveRequestedIdForDispatch(requested, getModelGroups())
     : null;
@@ -126,7 +120,7 @@ async function resolvePin(model: string | undefined, messages: ChatMessage[], se
       err.code = 'no_providers_configured';
       throw err;
     }
-    const sticky = getStickyModel(messages, sessionId, requested);
+const sticky = getStickyModel(messages, sessionId, requested);
     return {
       preferredModel: sticky != null && strictChain.some(row => row.model_db_id === sticky)
         ? sticky
@@ -135,8 +129,7 @@ async function resolvePin(model: string | undefined, messages: ChatMessage[], se
       pinnedLabel: requested,
     };
   }
-
-  const enabled = db.prepare(
+const enabled = db.prepare(
     'SELECT id FROM models WHERE model_id = ? AND enabled = 1',
   ).get(requested) as { id: number } | undefined;
   if (!enabled) {
@@ -147,7 +140,6 @@ async function resolvePin(model: string | undefined, messages: ChatMessage[], se
   }
   return { preferredModel: enabled.id, pinnedLabel: requested };
 }
-
 async function sendExhaustion(
   res: Response,
   wire: InboundChatWire,
@@ -182,7 +174,7 @@ export async function runInboundChat(
     wire.sendError(res, 413, tokenBudgetMessage(budget.rejection), 'request_token_budget');
     return;
   }
-  const defaultMaxTokens = input.defaultMaxTokens ?? 1024;
+const defaultMaxTokens = input.defaultMaxTokens ?? 1024;
   const maxTokens = input.maxTokens
     ?? (budget.maxTokens != null ? Math.min(defaultMaxTokens, budget.maxTokens) : defaultMaxTokens);
 
@@ -193,8 +185,7 @@ export async function runInboundChat(
     wire.sendError(res, error.status ?? 404, error.message, error.code ?? 'model_not_found');
     return;
   }
-
-  const state = newFallbackState();
+const state = newFallbackState();
   const attemptLog: AttemptRecord[] = [];
   const wantsTools = (input.tools?.length ?? 0) > 0;
   // Lets the failover loop learn which models reject tool calls (#1230).
@@ -234,8 +225,7 @@ export async function runInboundChat(
     state,
     attemptLog,
     logIdentity: { surface: 'inbound chat', requestedModel: input.model ?? 'auto' },
-    clientGone: () => clientGone,
-    async route: async () => {
+    clientGone: () => clientGone, route: async () => {
       // #507: after the first 413 / context-length rejection the parser
       // latches the provider-reported REQUESTED size onto state. Inflate the
       // routing estimate on the next attempt so low-tpm / small-window models
@@ -322,7 +312,7 @@ export async function runInboundChat(
           const invalid = invalidToolCallReasons(toolCalls, schemas);
           if (invalid.length > 0) throw invalidToolArgumentsError(route.displayName, invalid);
         }
-        const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
+const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
         const completionTokens = result.usage?.completion_tokens
           ?? Math.ceil((text.length + reasoning.length + toolCalls.reduce(
             (n, call) => n + call.function.name.length + call.function.arguments.length,
@@ -358,8 +348,7 @@ export async function runInboundChat(
         wire.sendNonStream(res, normalized);
         return 'done';
       }
-
-      let committed = false;
+let committed = false;
       let text = '';
       let reasoning = '';
       let finishReason: string | null = null;
@@ -399,7 +388,7 @@ export async function runInboundChat(
           if (anyChunk.error && !anyChunk.choices) {
             throw new Error(anyChunk.error.message ?? `in-band provider error from ${route.displayName}`);
           }
-          const choice = anyChunk.choices?.[0];
+const choice = anyChunk.choices?.[0];
           if (!choice) continue;
           if (choice.finish_reason) finishReason = choice.finish_reason;
           const deltaText = typeof choice.delta?.content === 'string' ? choice.delta.content : '';
@@ -476,8 +465,7 @@ export async function runInboundChat(
           }
           heldText = '';
         }
-
-        const toolCalls: ChatToolCall[] = [...toolAcc.values()]
+const toolCalls: ChatToolCall[] = [...toolAcc.values()]
           .filter(call => call.name)
           .map((call, index) => ({
             id: call.id || `call_${Date.now()}_${index}`,
@@ -526,8 +514,7 @@ export async function runInboundChat(
             finishReason === 'length' ? { skipBench: true } : {},
           );
         }
-
-        const normalized: InboundChatResult = {
+const normalized: InboundChatResult = {
           route,
           text,
           reasoning,
@@ -574,8 +561,7 @@ export async function runInboundChat(
         );
         return 'committed';
       }
-    },
-    async logFailure: async (route, error) => {
+    }, logFailure: async (route, error) => {
       logRequest(
         route.platform,
         route.modelId,
@@ -590,8 +576,7 @@ export async function runInboundChat(
         null,
         'http',
       );
-    },
-    async onFatal: async (route, error, attempt) => {
+    }, onFatal: async (route, error, attempt) => {
       setFallbackHeaders(res, attempt, attemptLog);
       wire.sendError(
         res,
@@ -599,11 +584,9 @@ export async function runInboundChat(
         `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(error.message)}`,
         'upstream_error',
       );
-    },
-    async onRoutingExhausted: async (_lastError, _routeError, exhaustion, info) => {
+    }, onRoutingExhausted: async (_lastError, _routeError, exhaustion, info) => {
       sendExhaustion(res, wire, exhaustion, info.attempts);
-    },
-    async onExhausted: async (exhaustion, info) => {
+    }, onExhausted: async (exhaustion, info) => {
       sendExhaustion(res, wire, exhaustion, info.attempts);
     },
   });

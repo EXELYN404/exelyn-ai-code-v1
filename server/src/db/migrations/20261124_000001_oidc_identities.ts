@@ -9,7 +9,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(col => col.name === column);
 }
-
 export function up(db: Db): void {
   db.prepare(`
     CREATE TABLE IF NOT EXISTS user_oidc_identities (
@@ -37,7 +36,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE sessions ADD COLUMN reauthenticated_at_ms INTEGER').run();
   }
 }
-
 export function down(db: Db): void {
   db.prepare('DROP INDEX IF EXISTS idx_user_oidc_identities_user').run();
   db.prepare('DROP TABLE IF EXISTS user_oidc_identities').run();

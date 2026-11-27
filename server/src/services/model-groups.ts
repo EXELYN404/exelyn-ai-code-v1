@@ -72,7 +72,6 @@ export interface TieredMember {
   modelDbId: number;
   tier: MatchTier;
 }
-
 export interface ModelGroup {
   groupKey: string;        // normalized display name — the grouping identity
   canonicalId: string;     // stable slug advertised on /v1/models
@@ -94,11 +93,9 @@ export interface ModelGroup {
 export function isUnifyEnabled(): boolean {
   return true;
 }
-
 export function setUnifyEnabled(on: boolean): void {
   setSetting(UNIFY_ENABLED_KEY, on ? '1' : '0');
 }
-
 export function getUnifyOverrides(): UnifyOverrides {
   const raw = getSetting(UNIFY_OVERRIDES_KEY);
   if (!raw) return EMPTY_OVERRIDES;
@@ -108,7 +105,6 @@ export function getUnifyOverrides(): UnifyOverrides {
   } catch { /* corrupt JSON → safe default */ }
   return EMPTY_OVERRIDES;
 }
-
 export function setUnifyOverrides(input: unknown): UnifyOverrides {
   const norm = unifyOverridesSchema.parse(input);
   setSetting(UNIFY_OVERRIDES_KEY, JSON.stringify(norm));
@@ -128,7 +124,7 @@ export function stripProviderSuffix(displayName: string): string {
   // — "DeepSeek V4 Flash Free" is the same model as "DeepSeek V4 Flash" — so it's
   // normalized away so the two group together. (A model literally named just
   // "Free" is left alone: the regex needs a word before it.)
-  let prev: string;
+let prev: string;
   do {
     prev = s;
     s = s.replace(/\s*\([^()]*\)\s*$/, '').trim();
@@ -185,8 +181,7 @@ function tokenSourceForRow(row: GroupableRow, ov: UnifyOverrides): { token: stri
       ? { token: normalizeGroupKey(split.groupKey), userDefined: true }
       : { token: `__split__:${split.member}`, userDefined: true };
   }
-
-  const base = normalizeGroupKey(row.display_name);
+const base = normalizeGroupKey(row.display_name);
   const merge = ov.merges.find(mg => mg.keys.some(k => names(k) || normalizeGroupKey(k) === base));
   return merge
     ? { token: normalizeGroupKey(merge.into), userDefined: true }
@@ -236,8 +231,7 @@ export function groupRows(rows: GroupableRow[], ov: UnifyOverrides): ModelGroup[
       || a.model_db_id - b.model_db_id)[0];
     g.groupLabel = stripProviderSuffix(rep.display_name);
   }
-
-  const groups = [...map.values()];
+const groups = [...map.values()];
   assignCanonicalIds(groups);
   return groups;
 }
@@ -283,7 +277,7 @@ export function resolveRequestedIdToTieredMembers(requested: string, groups: Mod
         }
       }
     }
-    const inGroup = groups.flatMap(g => g.members.filter(m =>
+const inGroup = groups.flatMap(g => g.members.filter(m =>
       m.platform === 'custom'
       && (memberId(m) === base || m.model_id === base)
       && groupRefMatches(endpointRef, m.endpoint_group)));
@@ -329,7 +323,7 @@ export function resolveRequestedIdToTieredMembers(requested: string, groups: Mod
       bucket.push({ modelDbId: m.model_db_id, tier });
     }
   }
-  const matched = [...literal, ...slugOnly];
+const matched = [...literal, ...slugOnly];
   return matched.length > 0 ? matched : null;
 }
 
@@ -346,7 +340,6 @@ export function resolveRequestedIdToMembers(requested: string, groups: ModelGrou
 export function demotedMemberIds(members: readonly TieredMember[]): Set<number> {
   return new Set(members.filter(m => m.tier === 'slug').map(m => m.modelDbId));
 }
-
 export interface DispatchMembers {
   /** Every member, in tier order. */
   memberDbIds: number[];

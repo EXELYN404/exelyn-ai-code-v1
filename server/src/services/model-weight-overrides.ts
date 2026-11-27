@@ -143,8 +143,7 @@ export function warnOnRoutingOverrideDrift(
     );
     return drift;
   }
-
-  const accepted = parseModelWeightOverrides(raw);
+const accepted = parseModelWeightOverrides(raw);
   for (const [modelId, value] of Object.entries(parsed)) {
     if (!modelId.trim() || accepted.has(modelId)) continue;
     drift.rejectedValues.push(modelId);

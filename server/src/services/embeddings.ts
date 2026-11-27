@@ -107,7 +107,6 @@ export async function asEmbeddingInputType(value: string | null | undefined): Em
 export async function embeddingRateLimitModelId(modelId: string): string {
   return `embedding:${modelId}`;
 }
-
 export interface EmbeddingsResult {
   family: string;
   platform: string;
@@ -116,7 +115,6 @@ export interface EmbeddingsResult {
   vectors: number[][];
   inputTokens: number;
 }
-
 export class EmbeddingsError extends Error {
   status: number;
   code?: string;
@@ -145,13 +143,11 @@ async function upstreamEmbeddingsError(r: Response): Promise<EmbeddingsError> {
     retryAfterMs,
   );
 }
-
 export async function listEmbeddingModels(): EmbeddingModelRow[] {
   return getDb().prepare(
     'SELECT * FROM embedding_models ORDER BY family, priority',
   ).all() as EmbeddingModelRow[];
 }
-
 export async function getDefaultFamily(): string {
   return getSetting('embeddings_default_family') ?? 'gemini-embedding-001';
 }
@@ -165,7 +161,6 @@ export async function resolveFamily(model: string | undefined): string | null {
   const byModelId = rows.find(r => r.model_id === model);
   return byModelId?.family ?? null;
 }
-
 interface ProviderCredential {
   id: number;
   key: string;
@@ -176,7 +171,6 @@ interface ProviderCredential {
 async function estimateTokens(inputs: string[]): number {
   return Math.ceil(inputs.reduce((n, s) => n + s.length, 0) / 4);
 }
-
 const FETCH_TIMEOUT_MS = 30_000;
 
 /** Provider adapters that can safely receive catalog-managed embedding rows. */
@@ -203,7 +197,6 @@ interface ProviderCallResult {
   vectors: number[][];
   inputTokens: number | null; // provider-reported, when available
 }
-
 async function openAiStyleEmbed(
   url: string,
   platform: string,
@@ -241,7 +234,7 @@ async function openAiStyleEmbed(
     }
     throw await upstreamEmbeddingsError(r);
   }
-  const j = (await r.json()) as {
+const j = (await r.json()) as {
     model?: string;
     data?: { index?: number; embedding: number[] }[];
     usage?: { prompt_tokens?: number; total_tokens?: number };
@@ -272,7 +265,7 @@ async function freeInferenceEmbed(row: EmbeddingModelRow, key: string, inputs: s
   if (row.model_id !== 'bge-m3' || row.dimensions !== 1024 || (dimensions !== undefined && dimensions !== 1024)) {
     throw new EmbeddingsError('FreeInference embeddings support only bge-m3 at 1024 dimensions', 400);
   }
-  const r = await proxyFetch(`${FREEINFERENCE_BASE_URL}/embeddings`, {
+const r = await proxyFetch(`${FREEINFERENCE_BASE_URL}/embeddings`, {
     method: 'POST', redirect: 'error',
     headers: { 'Content-Type': 'application/json', ...bearerAuthHeader(key) },
     body: JSON.stringify({ model: row.model_id, input: inputs, encoding_format: 'float' }),
@@ -287,12 +280,12 @@ async function freeInferenceEmbed(row: EmbeddingModelRow, key: string, inputs: s
       j.data.length !== inputs.length || j.data.some(d => !d || !Number.isInteger(d.index))) {
     throw new EmbeddingsError('FreeInference returned mismatched or malformed embeddings', 502);
   }
-  const data = [...j.data].sort((a, b) => a.index! - b.index!);
+const data = [...j.data].sort((a, b) => a.index! - b.index!);
   if (data.some((d, i) => d.index !== i || !Array.isArray(d.embedding) || d.embedding.length !== 1024 ||
       d.embedding.some(v => typeof v !== 'number' || !Number.isFinite(v)))) {
     throw new EmbeddingsError('FreeInference returned mismatched or malformed embeddings', 502);
   }
-  const tokens = j.usage?.prompt_tokens ?? j.usage?.total_tokens;
+const tokens = j.usage?.prompt_tokens ?? j.usage?.total_tokens;
   return { vectors: data.map(d => d.embedding!), inputTokens: typeof tokens === 'number' && Number.isFinite(tokens) && tokens >= 0 ? tokens : null };
 }
 
@@ -302,7 +295,7 @@ async function cloudflareEmbeddingGemma2(row: EmbeddingModelRow, accountId: stri
   if (row.dimensions !== 768 || (dimensions !== undefined && dimensions !== 768)) {
     throw new EmbeddingsError('EmbeddingGemma 2 supports 768 dimensions', 400);
   }
-  const r = await proxyFetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/google/embeddinggemma-2`, {
+const r = await proxyFetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/google/embeddinggemma-2`, {
     method: 'POST', redirect: 'error',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ input: inputs }), signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -317,11 +310,11 @@ async function cloudflareEmbeddingGemma2(row: EmbeddingModelRow, accountId: stri
       data.some(d => !d || !Number.isInteger(d.index))) {
     throw new EmbeddingsError('Cloudflare returned mismatched or malformed embeddings', 502);
   }
-  const ordered = [...data].sort((a, b) => a.index! - b.index!);
+const ordered = [...data].sort((a, b) => a.index! - b.index!);
   if (ordered.some((d, i) => d.index !== i || !Array.isArray(d.embedding) || d.embedding.length !== 768 || d.embedding.some(v => !Number.isFinite(v)))) {
     throw new EmbeddingsError('Cloudflare returned mismatched or malformed embeddings', 502);
   }
-  const tokens = json.result?.usage?.prompt_tokens;
+const tokens = json.result?.usage?.prompt_tokens;
   return { vectors: ordered.map(d => d.embedding!), inputTokens: typeof tokens === 'number' && Number.isFinite(tokens) && tokens >= 0 ? tokens : null };
 }
 
@@ -351,7 +344,6 @@ export async function probeEmbeddingDimensions(
   }
   return vector.length;
 }
-
 export interface CustomEmbeddingRegistration {
   keyId: number;
   modelId: string;
@@ -403,8 +395,7 @@ export async function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingR
       400,
     );
   }
-
-  const endpointKeyIds = customEndpointKeyIds(db, reg.keyId);
+const endpointKeyIds = customEndpointKeyIds(db, reg.keyId);
   const existingModel = db.prepare(`
     SELECT id, priority, key_id, rpm_limit, rpd_limit, tpm_limit, tpd_limit
       FROM embedding_models
@@ -479,8 +470,7 @@ export async function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingR
     );
     return { modelDbId: existingModel.id, created: false };
   }
-
-  const model = db.prepare(`
+const model = db.prepare(`
     INSERT INTO embedding_models
       (family, platform, model_id, display_name, dimensions, max_input_tokens, priority, enabled, quota_label, key_id,
        input_type, rpm_limit, rpd_limit, tpm_limit, tpd_limit, source)
@@ -501,7 +491,6 @@ export async function registerCustomEmbeddingModel(db: Db, reg: CustomEmbeddingR
   );
   return { modelDbId: Number(model.lastInsertRowid), created: true };
 }
-
 async function callProvider(row: EmbeddingModelRow, credential: ProviderCredential, inputs: string[], dimensions?: number): Promise<ProviderCallResult> {
   const { key } = credential;
   switch (row.platform) {
@@ -555,7 +544,7 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
         await r.body?.cancel();
         throw new EmbeddingsError('Free.ai embeddings error (HTTP ' + r.status + ')', r.status, undefined, parseRetryAfterMs(r.headers.get('retry-after')));
       }
-      const body = await r.json().catch(() => null) as { model?: string; embeddings?: number[][]; count?: number; dimensions?: number; tokens_used?: number } | null;
+const body = await r.json().catch(() => null) as { model?: string; embeddings?: number[][]; count?: number; dimensions?: number; tokens_used?: number } | null;
       if (body?.model !== row.model_id || body.dimensions !== expected || body.count !== inputs.length ||
           !Array.isArray(body.embeddings) || body.embeddings.length !== inputs.length ||
           body.embeddings.some(v => !Array.isArray(v) || v.length !== expected || !v.every(Number.isFinite) || !v.some(x => x !== 0)))
@@ -641,7 +630,6 @@ async function callProvider(row: EmbeddingModelRow, credential: ProviderCredenti
       throw new EmbeddingsError(`no embeddings adapter for platform '${row.platform}'`, 500);
   }
 }
-
 async function logEmbeddingRequest(
   row: EmbeddingModelRow,
   keyId: number | null,
@@ -680,15 +668,13 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
       `Unknown embedding model '${model}'. Use 'auto', a family name, or a provider model id.`, 400,
     );
   }
-
-  const chain = (getDb().prepare(
+const chain = (getDb().prepare(
     'SELECT * FROM embedding_models WHERE family = ? AND enabled = 1 ORDER BY priority',
   ).all(family) as EmbeddingModelRow[]);
   if (chain.length === 0) {
     throw new EmbeddingsError(`No enabled providers for embedding family '${family}'.`, 503);
   }
-
-  const estimatedTokens = estimateTokens(inputs);
+const estimatedTokens = estimateTokens(inputs);
   let lastError: EmbeddingsError | null = null;
   // Upstream back-offs across the whole chain: only a chain that was rate
   // limited end to end earns a Retry-After, and then the soonest one.
@@ -703,7 +689,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
   // Keyed reason → platforms, so a family with several dry providers names each
   // cause once rather than repeating it per row.
   const limitBlocks = new Map<string, Set<string>>();
-  const noteLimitBlock = async (async kind: string, platform: string) => {
+  const noteLimitBlock = async (kind: string, platform: string) => {
     const platforms = limitBlocks.get(kind) ?? new Set<string>();
     platforms.add(platform);
     limitBlocks.set(kind, platforms);
@@ -778,8 +764,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         retryKey = true;
         continue;
       }
-
-      const started = Date.now();
+const started = Date.now();
       // Make the attempt visible while it is in the air: every gate above adds
       // in-flight leases on top of recorded usage (ratelimit.ts), which is what
       // stops N concurrent embeddings from all passing the same pre-check and
@@ -791,7 +776,7 @@ export async function runEmbeddings(model: string | undefined, inputs: string[],
         if (out.vectors.length !== inputs.length || out.vectors.some(v => !Array.isArray(v) || v.length === 0)) {
           throw new EmbeddingsError('upstream returned malformed embeddings', 502);
         }
-        const tokens = out.inputTokens ?? estimatedTokens;
+const tokens = out.inputTokens ?? estimatedTokens;
         logEmbeddingRequest(row, credential.id, 'success', tokens, Date.now() - started, null);
         // A served embedding spends provider quota exactly like a served chat
         // request, so it must advance the same windows the gates above read.

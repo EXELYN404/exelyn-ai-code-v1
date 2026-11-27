@@ -20,7 +20,6 @@ export interface QuotaObservationContext {
   endpoint?: string | null;
   origin?: 'health' | 'proxy' | 'responses' | 'manual' | 'probe';
 }
-
 export interface QuotaObservationInput {
   platform?: Platform;
   keyId?: number;
@@ -41,7 +40,6 @@ export interface QuotaObservationInput {
   confidence?: number;
   observedAt?: string;
 }
-
 export interface QuotaObservationView extends ProviderQuotaState {
   providerAccountId: string | null;
   modelId: string | null;
@@ -51,7 +49,6 @@ export interface QuotaObservationView extends ProviderQuotaState {
   rawJson: string | null;
   createdAt: string;
 }
-
 const DEFAULT_CONFIDENCE: Record<QuotaObservationSource, number> = {
   header: 1,
   quota_api: 1,
@@ -64,18 +61,15 @@ const DEFAULT_CONFIDENCE: Record<QuotaObservationSource, number> = {
 function isoNow(): string {
   return new Date().toISOString();
 }
-
 function toSqliteUtc(value: Date | string | number): string {
   const date = value instanceof Date ? value : new Date(value);
   return date.toISOString().replace('T', ' ').replace('Z', '');
 }
-
 function parseHeaderNumber(raw: string | null): number | null {
   if (!raw) return null;
   const n = Number(raw.trim());
   return Number.isFinite(n) ? n : null;
 }
-
 function parseResetAtFromHeader(raw: string | null, now = Date.now()): string | null {
   if (!raw?.trim()) return null;
   const value = raw.trim();
@@ -97,7 +91,6 @@ function parseResetAtFromHeader(raw: string | null, now = Date.now()): string | 
   const date = new Date(milliseconds);
   return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
-
 export function inferPoolForPlatform(platform: Platform, modelId?: string | null): string {
   const normalizedModelId = modelId?.trim() ?? '';
   if (platform === 'openrouter') return normalizedModelId.endsWith(':free') ? 'openrouter::free' : 'openrouter::account';
@@ -191,7 +184,6 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'modelscope') return 'modelscope::account';
   return normalizedModelId ? `${platform}::${normalizedModelId}` : `${platform}::account`;
 }
-
 function isSharedPool(platform: Platform): boolean {
   if (platform === 'varosity') return true;
   if (platform === 'rime') return true;
@@ -208,7 +200,6 @@ function isSharedPool(platform: Platform): boolean {
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'].includes(platform)) return true;
   return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'powertokens', 'cheapllm', 'llmkiwi', 'puter', 'modelscope', 'aihorde'].includes(platform);
 }
-
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };
 
 const HEADER_SPECS: Partial<Record<Platform, HeaderSpec[]>> = {
@@ -281,7 +272,6 @@ function extractContext(opts: Pick<QuotaObservationInput, 'platform' | 'modelId'
     endpoint: opts.endpoint ?? null,
   };
 }
-
 function maybeAddObservation(
   observations: QuotaObservationInput[],
   base: NonNullable<ReturnType<typeof extractContext>>,
@@ -306,11 +296,9 @@ function maybeAddObservation(
     confidence: 1,
   });
 }
-
 export function inferQuotaPoolKey(platform: Platform, modelId?: string | null): string {
   return inferPoolForPlatform(platform, modelId);
 }
-
 export function parseQuotaObservationsFromResponse(
   response: Response,
   opts: Pick<QuotaObservationInput, 'platform' | 'modelId' | 'quotaPoolKey' | 'keyId' | 'providerAccountId' | 'endpoint'> = {},
@@ -336,8 +324,7 @@ export function parseQuotaObservationsFromResponse(
         get(`x-ratelimit-remaining-${metric}`), get(`x-ratelimit-reset-${metric}`), 'provider_reported');
     }
   }
-
-  const retryAfterMs = parseRetryAfterMs(get('retry-after')) ?? null;
+const retryAfterMs = parseRetryAfterMs(get('retry-after')) ?? null;
   if ((response.status === 429 || response.status === 402)
       && !observations.some(row => row.metric === 'requests' && row.remaining != null)) {
     // A cooldown alone is not proof of an exhausted daily request allowance.
@@ -376,7 +363,6 @@ export function parseQuotaObservationsFromResponse(
 
   return observations;
 }
-
 export function recordQuotaObservation(input: QuotaObservationInput): ProviderQuotaObservation | null {
   const platform = input.platform;
   if (!platform) return null;
@@ -404,7 +390,7 @@ export function recordQuotaObservation(input: QuotaObservationInput): ProviderQu
   } catch {
     return null;
   }
-  const id = crypto.randomUUID();
+const id = crypto.randomUUID();
   const nowSql = toSqliteUtc(observedAt);
   const updatedAt = nowSql;
 
@@ -474,7 +460,6 @@ export function recordQuotaObservation(input: QuotaObservationInput): ProviderQu
     createdAt: nowSql,
   };
 }
-
 export function recordQuotaObservationsFromResponse(
   response: Response,
   opts: Pick<QuotaObservationInput, 'platform' | 'modelId' | 'quotaPoolKey' | 'keyId' | 'providerAccountId' | 'endpoint'> = {},
@@ -518,7 +503,7 @@ export function getKeyQuotaHeadroom(platform: Platform): Map<number, number> {
   } catch {
     return new Map();
   }
-  const now = Date.now();
+const now = Date.now();
   const cached = headroomCache.get(platform);
   if (cached && cached.db === db && now - cached.at < HEADROOM_TTL_MS) return cached.map;
 
@@ -559,7 +544,6 @@ export function invalidateKeyQuotaHeadroom(platform?: Platform): void {
   if (platform) headroomCache.delete(platform);
   else headroomCache.clear();
 }
-
 export function getQuotaStateForKeys(options: { normalizeExpired?: boolean } = {}): QuotaObservationView[] {
   let db;
   try {

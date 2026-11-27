@@ -27,7 +27,6 @@ function tempFile(contents = 'x'): string {
   created.push(p);
   return p;
 }
-
 function tempDir(): string {
   const p = fs.mkdtempSync(path.join(os.tmpdir(), 'freeapi-fileperms-dir-'));
   createdDirs.push(p);

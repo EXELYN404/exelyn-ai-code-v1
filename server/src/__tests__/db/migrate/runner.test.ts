@@ -23,8 +23,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS widgets (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS widgets');
       }
     `);
@@ -34,8 +33,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS gadgets (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS gadgets');
       }
     `);
@@ -64,8 +62,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS widgets (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS widgets');
       }
     `);
@@ -75,8 +72,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS gadgets (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS gadgets');
       }
     `);
@@ -104,8 +100,7 @@ describe('migration runner', async () => {
         await db.exec('CREATE TABLE IF NOT EXISTS run_counter (value INTEGER NOT NULL)');
         await db.prepare('INSERT INTO run_counter (value) VALUES (1)').run();
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS run_counter');
       }
     `);
@@ -133,8 +128,7 @@ describe('migration runner', async () => {
         await db.exec('CREATE TABLE failed_table (id INTEGER PRIMARY KEY)');
         throw new Error('boom');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS failed_table');
       }
     `);
@@ -159,8 +153,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS baseline_ran (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(_db: Database.Database): void {
+export async function down(_db: Database.Database): void {
         throw new Error('baseline is irreversible');
       }
     `);
@@ -170,8 +163,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE IF NOT EXISTS after_baseline (id INTEGER PRIMARY KEY)');
       }
-
-      export async function down(db: Database.Database): void {
+export async function down(db: Database.Database): void {
         await db.exec('DROP TABLE IF EXISTS after_baseline');
       }
     `);
@@ -207,8 +199,7 @@ describe('migration runner', async () => {
       export async function up(db: Database.Database): void {
         await db.exec('CREATE TABLE models (id INTEGER PRIMARY KEY, supports_tools INTEGER NOT NULL DEFAULT 0)');
       }
-
-      export async function down(_db: Database.Database): void {
+export async function down(_db: Database.Database): void {
         throw new Error('baseline is irreversible');
       }
     `);
@@ -232,11 +223,9 @@ async function createMigrationsDir(): string {
   tempDirs.push(dir);
   return dir;
 }
-
 async function writeMigration(migrationsDir: string, filename: string, source: string): void {
   fs.writeFileSync(path.join(migrationsDir, filename), source.trimStart());
 }
-
 async function hasTable(db: Database.Database, tableName: string): boolean {
   const row = await db.prepare(`
     SELECT name
@@ -247,12 +236,10 @@ async function hasTable(db: Database.Database, tableName: string): boolean {
 
   return Boolean(row);
 }
-
 async function hasColumn(db: Database.Database, tableName: string, columnName: string): boolean {
   const columns = await db.prepare(`PRAGMA table_info(${quoteIdentifier(tableName)})`).all() as { name: string }[];
   return columns.some(column => column.name === columnName);
 }
-
 async function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`;
 }

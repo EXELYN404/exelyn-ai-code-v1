@@ -22,7 +22,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE requests ADD COLUMN failure_attribution TEXT').run();
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'requests', 'failure_attribution')) {
     db.prepare('ALTER TABLE requests DROP COLUMN failure_attribution').run();

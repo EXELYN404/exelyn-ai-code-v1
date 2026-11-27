@@ -8,11 +8,9 @@ export const FREEMODEL_BASE_URL = 'https://freemodel.in/v1';
 async function requireKey(key: string): void {
   if (!key.trim() || key === 'no-key') throw Object.assign(new Error('FreeModel API key is required'), { status: 401 });
 }
-
 async function upstreamError(message: string): Error {
   return Object.assign(new Error(`FreeModel ${message}`), { status: 502 });
 }
-
 async function checkIdentity(requested: string, returned: unknown): void {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }

@@ -17,7 +17,7 @@ const { applyProxyUrl, applyProxyEnabled, applyProxyBypass, proxyFetch } = await
 // The agent handed to https.request carries the SOCKS proxy's port, so which
 // proxy a validation call went through is directly observable.
 async function stubHttpsRequest() {
-  return vi.spyOn(https, 'request').mockImplementation((async (async _opts: any, cb: any) => {
+  return vi.spyOn(https, 'request').mockImplementation((async (_opts: any, cb: any) => {
     const req = new EventEmitter() as any;
     req.write = async () => {};
     req.destroy = async () => {};
@@ -73,14 +73,13 @@ describe('Key health — per-key proxy override (#590)', async () => {
   }
 
   /** A provider whose validateKey actually reaches out, like the real ones. */
-  async function validatingProvider(): void {
+async function validatingProvider(): void {
     validateKey.mockImplementation(async () => {
       await proxyFetch('https://api.mistral.ai/v1/models', undefined, 'mistral');
       return true;
     });
   }
-
-  const agentPortOf = (spy: ReturnType<typeof stubHttpsRequest>): unknown =>
+const agentPortOf = (spy: ReturnType<typeof stubHttpsRequest>): unknown =>
     ((spy.mock.calls[0]?.[0] as any)?.agent)?.proxy?.port;
 
   it('checkKeyHealth validates through the key\'s own proxy', async () => {

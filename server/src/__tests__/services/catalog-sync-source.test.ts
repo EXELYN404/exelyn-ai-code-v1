@@ -32,7 +32,6 @@ async function baseModel(over: Partial<AnyCatalog['models'][number]> = {}): AnyC
     ...over,
   };
 }
-
 async function catalogOf(models: AnyCatalog['models']): AnyCatalog {
   return {
     version: '2099.01.01',
@@ -75,7 +74,6 @@ async function existingAsCatalogModels(): AnyCatalog['models'] {
     }),
   );
 }
-
 async function modelRow(platform: string, modelId: string): { id: number; display_name: string; source: string } | undefined {
   return getDb()
     .prepare('SELECT id, display_name, source FROM models WHERE platform = ? AND model_id = ?')

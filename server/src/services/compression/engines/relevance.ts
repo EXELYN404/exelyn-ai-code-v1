@@ -7,11 +7,9 @@ import type { CompressionEngine } from '../types.js';
 function words(text: string): Set<string> {
   return new Set((text.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) ?? []));
 }
-
 function sentences(text: string): string[] {
   return text.match(/[^.!?\n]+(?:[.!?]+|$)|[^\n]+\n/g)?.filter(Boolean) ?? [text];
 }
-
 const relevanceEngine: CompressionEngine = {
   id: 'relevance',
   priority: 18,
@@ -61,7 +59,7 @@ const relevanceEngine: CompressionEngine = {
         selected.add(unit.index);
         used += unit.text.length;
       }
-      const next = units.filter(unit => selected.has(unit.index)).map(unit => unit.text).join('').trim();
+const next = units.filter(unit => selected.has(unit.index)).map(unit => unit.text).join('').trim();
       if (next && next.length < row.content!.length) {
         sentencesDropped += units.length - selected.size;
         output[row.index] = withTextContent(row.message, next);

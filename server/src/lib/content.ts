@@ -49,7 +49,6 @@ export function estimateInputTokens(messages: ChatMessage[], tools?: readonly un
   const toolTokens = tools && tools.length > 0 ? Math.ceil(JSON.stringify(tools).length / 4) : 0;
   return messageTokens + toolTokens;
 }
-
 export function flattenMessageContent(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((m) => ({
     ...m,
@@ -134,7 +133,7 @@ export function normalizeOutboundContent<T>(payload: T): T {
     if (delta && Array.isArray(delta.content)) {
       delta.content = contentToString(delta.content);
     }
-    const message = (choice as { message?: { content?: unknown } })?.message;
+const message = (choice as { message?: { content?: unknown } })?.message;
     if (message && Array.isArray(message.content)) {
       message.content = contentToString(message.content);
     }

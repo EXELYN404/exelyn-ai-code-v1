@@ -28,7 +28,6 @@ async function request(
   try { json = JSON.parse(text); } catch { json = null; }
   return { status: response.status, text, body: json, headers: response.headers };
 }
-
 async function seedGroq(): void {
   const key = encrypt('gsk_gemini_surface_test');
   await getDb().prepare(`
@@ -36,7 +35,6 @@ async function seedGroq(): void {
     VALUES ('groq', 'gemini-test', ?, ?, ?, 'healthy', 1)
   `).run(key.encrypted, key.iv, key.authTag);
 }
-
 const completion = {
   id: 'chatcmpl-gemini',
   object: 'chat.completion',
@@ -51,7 +49,7 @@ const completion = {
 };
 
 describe('native Gemini /v1beta surface', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

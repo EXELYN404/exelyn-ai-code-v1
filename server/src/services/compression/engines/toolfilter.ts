@@ -17,7 +17,6 @@ function safeRegex(source: string, flags = 'i'): RegExp | null {
     return null;
   }
 }
-
 function matches(rule: ToolFilterRule, content: string, origin?: ToolCallOrigin): boolean {
   if (rule.id === 'fallback') return true;
   const name = origin?.name.toLowerCase();
@@ -27,7 +26,6 @@ function matches(rule: ToolFilterRule, content: string, origin?: ToolCallOrigin)
   }
   return rule.detect.content.some(pattern => safeRegex(pattern, 'im')?.test(content));
 }
-
 function rawMustKeep(line: string): boolean {
   return ERROR_GUARD_RE.test(line) || hasProtectedSpan(line);
 }
@@ -43,7 +41,6 @@ function mustKeep(line: string): boolean {
   mustKeepCache.set(line, result);
   return result;
 }
-
 function collapseRuns(lines: string[], minimum: number): string[] {
   const output: string[] = [];
   for (let index = 0; index < lines.length;) {
@@ -59,7 +56,6 @@ function collapseRuns(lines: string[], minimum: number): string[] {
   }
   return output;
 }
-
 function selectHeadTail(lines: string[], head: number, tail: number): string[] {
   if (lines.length <= head + tail) return lines;
   const selected = new Set<number>();
@@ -74,13 +70,12 @@ function selectHeadTail(lines: string[], head: number, tail: number): string[] {
       index += 1;
       continue;
     }
-    const start = index;
+const start = index;
     while (index < lines.length && !selected.has(index)) index += 1;
     output.push(`[… ${index - start} lines omitted …]`);
   }
   return output;
 }
-
 const OMISSION_MARKER_RE = /^\[… \d+ (?:lines|identical lines) omitted …\]$/;
 
 function enforceMaxChars(lines: string[], maxChars: number): string[] {
@@ -102,7 +97,6 @@ function enforceMaxChars(lines: string[], maxChars: number): string[] {
   if (removed.size === 0) return lines;
   return lines.filter((_line, index) => !removed.has(index));
 }
-
 function applyRule(
   content: string,
   rule: ToolFilterRule,
@@ -154,7 +148,6 @@ function applyRule(
   mustKeepCache = new Map();
   return result;
 }
-
 const toolFilterEngine: CompressionEngine = {
   id: 'toolfilter',
   priority: 10,

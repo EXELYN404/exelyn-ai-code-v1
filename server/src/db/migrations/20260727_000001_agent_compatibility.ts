@@ -4,7 +4,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(entry => entry.name === column);
 }
-
 export function up(db: Db): void {
   if (!hasColumn(db, 'requests', 'client_agent')) {
     db.prepare('ALTER TABLE requests ADD COLUMN client_agent TEXT').run();
@@ -34,7 +33,6 @@ export function up(db: Db): void {
     "INSERT INTO settings (key, value) VALUES ('expose_cc_discovery_aliases', '0') ON CONFLICT(key) DO NOTHING",
   ).run();
 }
-
 export function down(db: Db): void {
   db.prepare('DROP TABLE IF EXISTS url_tokens').run();
   db.prepare('DROP INDEX IF EXISTS idx_requests_client_agent_created').run();

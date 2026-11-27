@@ -5,7 +5,6 @@ import type { SpeechParams } from './media.js';
 export class FreeTtsMediaError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string, readonly retryAfterMs?: number) { super(message); }
 }
-
 const BASE = 'https://freetts.org';
 const OPENAI_VOICES = new Set(['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar']);
 
@@ -13,7 +12,7 @@ async function boundedBody(response: Response, maximum: number): Promise<Buffer>
   if (!response.body || Number(response.headers.get('content-length')) > maximum) {
     await response.body?.cancel(); throw new FreeTtsMediaError('FreeTTS response is missing or too large', 502);
   }
-  const reader = response.body.getReader(), chunks: Buffer[] = [];
+const reader = response.body.getReader(), chunks: Buffer[] = [];
   let bytes = 0;
   try {
     while (true) {
@@ -70,7 +69,7 @@ export async function freeTtsSpeech(model: string, key: string | null, p: Speech
       await response.body?.cancel();
       throw new FreeTtsMediaError(`FreeTTS generation failed (${response.status})`, response.status, undefined, parseRetryAfterMs(response.headers.get('retry-after')));
     }
-    const body = await boundedBody(response, 64 * 1024);
+const body = await boundedBody(response, 64 * 1024);
     let result: { file_id?: unknown; voice?: unknown; downgraded?: unknown; format?: unknown; error?: unknown };
     try { result = JSON.parse(body.toString('utf8')); } catch { throw new FreeTtsMediaError('FreeTTS returned invalid generation metadata', 502); }
     if (!result || typeof result.file_id !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(result.file_id)
@@ -84,7 +83,7 @@ export async function freeTtsSpeech(model: string, key: string | null, p: Speech
       await download.body?.cancel();
       throw new FreeTtsMediaError(`FreeTTS audio download failed (${download.status})`, download.status, undefined, parseRetryAfterMs(download.headers.get('retry-after')));
     }
-    const audio = await boundedBody(download, 20 * 1024 * 1024);
+const audio = await boundedBody(download, 20 * 1024 * 1024);
     if (!isMp3(audio)) throw new FreeTtsMediaError('FreeTTS returned no valid MP3 audio', 502);
     return { audio, contentType: 'audio/mpeg' };
   } catch (error) {

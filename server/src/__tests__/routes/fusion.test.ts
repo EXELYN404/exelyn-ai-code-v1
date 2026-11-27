@@ -26,7 +26,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(text); } catch { /* non-JSON (SSE) */ }
   return { status: res.status, body: json, text };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
@@ -45,7 +44,6 @@ async function sseBody(content: string): ReadableStream<Uint8Array> {
   ];
   return new ReadableStream({ start(c) { for (const f of frames) c.enqueue(enc.encode(f)); c.close(); } });
 }
-
 type MockAnswer = string | {
   content?: string | null;
   tool_calls?: any[];
@@ -171,7 +169,7 @@ describe('fusionConfigSchema', async () => {
 });
 
 describe('fusion route (/v1/chat/completions, model: "fusion")', async () => {
-  let async app: Express;
+  let app: Express;
   let groqModel: string;
   let cerebrasModel: string;
   let openrouterModel: string;

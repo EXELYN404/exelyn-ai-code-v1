@@ -12,23 +12,19 @@ export interface MigrationRunnerOptions {
   migrationsDir?: string;
   migrationFileExtension?: '.ts' | '.js';
 }
-
 export interface MigrationStatus {
   filename: string;
   status: MigrationState;
   appliedAt: string | null;
 }
-
 interface AppliedMigrationRow {
   filename: string;
   applied_at: string;
 }
-
 interface MigrationRecord {
   filename: string;
   module?: MigrationModule;
 }
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MIGRATIONS_DIR = path.resolve(__dirname, '../migrations');
 
@@ -60,7 +56,6 @@ export async function runMigrations(
 
   throw new Error(`Unknown migration direction: ${direction}`);
 }
-
 export async function runMigrationsSync(
   db: Db,
   direction: MigrationDirection = 'up',
@@ -80,7 +75,6 @@ export async function runMigrationsSync(
 
   throw new Error(`Unknown migration direction: ${direction}`);
 }
-
 export async function getMigrationStatuses(
   db: Db,
   options: MigrationRunnerOptions = {},
@@ -94,15 +88,12 @@ export async function getMigrationStatuses(
     appliedAt: applied.get(record.filename) ?? null,
   }));
 }
-
 async function initializeMigrationTracking(db: Db): void {
   ensureMigrationsTable(db);
 }
-
 async function ensureMigrationsTable(db: Db): void {
   db.exec(CREATE_MIGRATIONS_TABLE_SQL);
 }
-
 async function runPendingMigrations(
   db: Db,
   records: readonly MigrationRecord[],
@@ -123,7 +114,6 @@ async function runPendingMigrations(
     applied.set(record.filename, new Date().toISOString());
   }
 }
-
 async function runLatestDownMigration(
   db: Db,
   records: readonly MigrationRecord[],
@@ -149,7 +139,6 @@ async function runLatestDownMigration(
 
   revertMigration();
 }
-
 async function runPendingMigrationsSync(
   db: Db,
   records: readonly MigrationRecord[],
@@ -169,7 +158,6 @@ async function runPendingMigrationsSync(
     applied.set(record.filename, new Date().toISOString());
   }
 }
-
 async function runLatestDownMigrationSync(
   db: Db,
   records: readonly MigrationRecord[],
@@ -193,7 +181,6 @@ async function runLatestDownMigrationSync(
 
   revertMigration();
 }
-
 async function getAppliedMigrations(db: Db): Map<string, string> {
   const rows = db.prepare(`
     SELECT filename, applied_at
@@ -203,20 +190,17 @@ async function getAppliedMigrations(db: Db): Map<string, string> {
 
   return new Map(rows.map(row => [row.filename, row.applied_at]));
 }
-
 async function getMigrationRecords(options: MigrationRunnerOptions): MigrationRecord[] {
   if (isDefaultMigrationSet(options)) return getDefaultMigrationRecords();
 
   return getMigrationFilenames(options).map(filename => ({ filename }));
 }
-
 async function getDefaultMigrationRecords(): MigrationRecord[] {
   return DEFAULT_MIGRATIONS.map(migration => ({
     filename: migration.filename,
     module: migration.module,
   }));
 }
-
 async function getMigrationFilenames(options: MigrationRunnerOptions): string[] {
   const migrationsDir = getMigrationsDir(options);
   if (!fs.existsSync(migrationsDir)) return [];
@@ -228,7 +212,6 @@ async function getMigrationFilenames(options: MigrationRunnerOptions): string[] 
     .filter(filename => filename.endsWith(extension) && !filename.endsWith('.d.ts'))
     .sort((left, right) => left.localeCompare(right));
 }
-
 async function loadMigrationModule(
   record: MigrationRecord,
   options: MigrationRunnerOptions,
@@ -239,8 +222,7 @@ async function loadMigrationModule(
   if (!fs.existsSync(migrationPath)) {
     throw new Error(`Migration file not found: ${record.filename}`);
   }
-
-  const imported = await import(pathToFileURL(migrationPath).href) as Partial<MigrationModule>;
+const imported = await import(pathToFileURL(migrationPath).href) as Partial<MigrationModule>;
   if (typeof imported.up !== 'function' || typeof imported.down !== 'function') {
     throw new Error(`Migration ${record.filename} must export up(db) and down(db) functions`);
   }
@@ -250,15 +232,12 @@ async function loadMigrationModule(
     down: imported.down,
   };
 }
-
 async function isDefaultMigrationSet(options: MigrationRunnerOptions): boolean {
   return options.migrationsDir === undefined && options.migrationFileExtension === undefined;
 }
-
 async function getMigrationsDir(options: MigrationRunnerOptions): string {
   return options.migrationsDir ?? DEFAULT_MIGRATIONS_DIR;
 }
-
 async function getMigrationFileExtension(options: MigrationRunnerOptions): '.ts' | '.js' {
   if (options.migrationFileExtension) return options.migrationFileExtension;
   return fileURLToPath(import.meta.url).endsWith('.ts') ? '.ts' : '.js';

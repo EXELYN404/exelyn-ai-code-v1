@@ -17,7 +17,7 @@ async function get(app: Express, path: string, token: string) {
 }
 
 describe('GET /api/analytics/by-client', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

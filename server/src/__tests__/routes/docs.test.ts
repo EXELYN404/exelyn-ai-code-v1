@@ -16,7 +16,7 @@ async function request(app: Express, method: string, path: string, headers: Reco
 }
 
 describe('OpenAPI docs routes', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -82,7 +82,7 @@ describe('OpenAPI docs routes', async () => {
 
   it('has internally consistent $ref pointers', async () => {
     const refs: string[] = [];
-    const walk = async (async node: unknown) => {
+    const walk = async (node: unknown) => {
       if (Array.isArray(node)) { node.forEach(walk); return; }
       if (node && typeof node === 'object') {
         for (const [key, value] of Object.entries(node)) {
@@ -93,7 +93,7 @@ describe('OpenAPI docs routes', async () => {
     };
     walk(openapiSpec);
 
-    const resolve = async (async ref: string): unknown => {
+    const resolve = async (ref: string): unknown => {
       if (!ref.startsWith('#/')) return undefined;
       return ref.slice(2).split('/').reduce<any>((acc, part) => (acc == null ? acc : acc[part]), openapiSpec);
     };

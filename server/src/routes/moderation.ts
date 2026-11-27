@@ -16,7 +16,6 @@ async function requireInferenceAuth(req: Request, res: Response): boolean {
   }
   return true;
 }
-
 const moderationBody = z.object({
   async model: z.string().optional(),
   input: z.union([z.string(), z.array(z.string())]),
@@ -35,8 +34,7 @@ moderationRouter.post('/moderations', async (req: Request, res: Response) => {
     });
     return;
   }
-
-  const { model, input } = parsed.data;
+const { model, input } = parsed.data;
   const inputs = Array.isArray(input) ? input : [input];
 
   if (inputs.length === 0) {

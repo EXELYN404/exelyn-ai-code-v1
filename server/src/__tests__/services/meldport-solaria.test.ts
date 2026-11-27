@@ -36,7 +36,7 @@ const host = 'oai.endpoints.kepler.ai.cloud.ovh.net';
 const file = Buffer.alloc(364); file.write('RIFF'); file.writeUInt32LE(356, 4); file.write('WAVEfmt ', 8); file.writeUInt32LE(16, 16);
 file.writeUInt16LE(1,20); file.writeUInt16LE(1,22); file.writeUInt32LE(16000,24); file.writeUInt32LE(32000,28); file.writeUInt16LE(2,32);
 file.writeUInt16LE(16,34); file.write('data',36); file.writeUInt32LE(320,40);
-const params = { file, async filename: 'test.wav', responseFormat: 'json' };
+const params = { file, filename: 'test.wav', responseFormat: 'json' };
 describe('Solaria live transcription', async () => {
   it.each(['async wss://other.invalid/listen','https://' + host, 'wss://user@' + host])('rejects unsafe session destinations', async url => {
     vi.spyOn(proxy, 'proxyFetch').mockResolvedValue(Response.json({ id:'id', url })); const open = vi.spyOn(proxy, 'openProviderWebSocket');

@@ -15,7 +15,6 @@ async function makeDb(): Database.Database {
   await db.prepare("INSERT INTO models (platform, model_id, endpoint_scope) VALUES ('custom', 'model-a', 'http://relay:9999')").run();
   return db;
 }
-
 const dbs: Database.Database[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) db.close();

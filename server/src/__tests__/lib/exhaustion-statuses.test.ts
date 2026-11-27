@@ -37,21 +37,15 @@ async function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
     ...overrides,
   };
 }
-
 async function hooksSkeleton(overrides: Partial<FallbackHooks>): FallbackHooks {
   return {
     state: newFallbackState(),
     timeBudgetMs: 0,
     route: () => fakeRoute(),
-    dispatch: async () => 'done',
-    async logFailure: async () => {},
-    async onFatal: async () => {},
-    async onRoutingExhausted: async () => {},
-    async onExhausted: async () => {},
+    dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async () => {}, onExhausted: async () => {},
     ...overrides,
   };
 }
-
 const record = (classes: AttemptErrorClass[]): AttemptRecord[] =>
   classes.map((errorClass, i) => ({ platform: 'fake', modelId: `m${i}`, keyOrdinal: i + 1, errorClass }));
 

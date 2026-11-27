@@ -6,7 +6,6 @@ export interface ParsedModelEntry {
   supportsTools?: boolean;
   supportsVision?: boolean;
 }
-
 export interface ParsedKey {
   rawKey: string;
   prefix: string;
@@ -37,12 +36,10 @@ interface KeyPair {
   label?: string;
   models?: ParsedModelEntry[];
 }
-
 export interface ParseResult {
   keys: ParsedKey[];
   skipped: string[];
 }
-
 export const PREFIX_MAP: Record<string, string> = {
   ACLIDE_: 'aclide',
   SPEKA_: 'speka',
@@ -333,7 +330,6 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
 export function detectPlatform(prefix: string): string | null {
   return PREFIX_MAP[prefix] ?? null;
 }
-
 export function parseDotEnv(content: string): Array<{ key: string; value: string }> {
   let text = content;
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
@@ -378,7 +374,6 @@ export function parseDotEnv(content: string): Array<{ key: string; value: string
 
   return Array.from(result.entries()).map(([key, value]) => ({ key, value }));
 }
-
 export function stripJsoncComments(text: string): string {
   const out: string[] = [];
   let i = 0;
@@ -424,7 +419,6 @@ export function stripJsoncComments(text: string): string {
 
   return out.join('');
 }
-
 export function stripTrailingCommas(text: string): string {
   const out: string[] = [];
   let i = 0;
@@ -466,7 +460,6 @@ export function stripTrailingCommas(text: string): string {
 
   return out.join('');
 }
-
 export function parseJson(content: string): Array<{ key: string; value: string }> {
   let parsed: unknown;
   try {
@@ -500,14 +493,13 @@ export function parseExportJson(content: string): ParseResult | null {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     return null;
   }
-
-  const obj = parsed as Record<string, unknown>;
+const obj = parsed as Record<string, unknown>;
   if (!('keys' in obj) || !Array.isArray(obj.keys)) {
     return null;
   }
 
   // Validate it looks like our export format (has version + keys array of objects)
-  const keys = obj.keys as unknown[];
+const keys = obj.keys as unknown[];
   if (keys.length > 0 && typeof keys[0] === 'object' && keys[0] !== null && 'platform' in (keys[0] as any) && 'key' in (keys[0] as any)) {
     const result: ParseResult = { keys: [], skipped: [] };
     for (const entry of keys) {
@@ -521,8 +513,7 @@ export function parseExportJson(content: string): ParseResult | null {
         result.skipped.push(`${label}: empty key value`);
         continue;
       }
-
-      const prefix = platform
+const prefix = platform
         ? (Object.entries(PREFIX_MAP).find(([, v]) => v === platform)?.[0] ?? `${platform.toUpperCase()}_`)
         : '';
       const baseUrl = typeof row.baseUrl === 'string' ? row.baseUrl.trim() : '';
@@ -627,7 +618,6 @@ export function parseCsv(content: string): KeyPair[] {
 
   return result;
 }
-
 export function parseAuthJson(content: string): ParseResult {
   let parsed: unknown;
   try {
@@ -639,13 +629,11 @@ export function parseAuthJson(content: string): ParseResult {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     return { keys: [], skipped: [] };
   }
-
-  const pool = (parsed as Record<string, unknown>).credential_pool;
+const pool = (parsed as Record<string, unknown>).credential_pool;
   if (typeof pool !== 'object' || pool === null || Array.isArray(pool)) {
     return { keys: [], skipped: [] };
   }
-
-  const keys: ParsedKey[] = [];
+const keys: ParsedKey[] = [];
   const skipped: string[] = [];
 
   for (const [providerName, credentials] of Object.entries(pool)) {
@@ -671,14 +659,12 @@ export function parseAuthJson(content: string): ParseResult {
         skipped.push(`${providerName}/${label}: no access_token`);
         continue;
       }
-
-      const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? null;
+const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? null;
       if (!platform) {
         skipped.push(`${providerName}/${label}: no platform mapping`);
         continue;
       }
-
-      const prefix = Object.entries(PREFIX_MAP).find(([, value]) => value === platform)?.[0] ?? `${platform.toUpperCase()}_`;
+const prefix = Object.entries(PREFIX_MAP).find(([, value]) => value === platform)?.[0] ?? `${platform.toUpperCase()}_`;
       keys.push({ rawKey: `${label}=${row.access_token}`, prefix, platform });
     }
   }
@@ -715,7 +701,6 @@ export function parseModelList(value: string): ParsedModelEntry[] {
   }
   return entries;
 }
-
 interface CustomEnvFold {
   pairs: KeyPair[];
   skipped: string[];
@@ -749,7 +734,7 @@ function pairCustomEndpointEnv(pairs: Array<{ key: string; value: string }>): Cu
     m = upper.match(/^(.+)_CUSTOM_MODELS$/);
     if (m) prefixModels.set(m[1]!, parseModelList(value));
   }
-  const prefixUrls = new Map<string, string>();
+const prefixUrls = new Map<string, string>();
   for (const { key, value } of pairs) {
     const m = key.toUpperCase().match(/^(.+)_BASE_URL$/);
     if (m && prefixModels.has(m[1]!) && value.trim()) prefixUrls.set(m[1]!, value.trim());
@@ -757,8 +742,7 @@ function pairCustomEndpointEnv(pairs: Array<{ key: string; value: string }>): Cu
   if (baseUrls.size === 0 && modelLists.size === 0 && prefixModels.size === 0) {
     return { pairs, skipped: [] };
   }
-
-  const out: KeyPair[] = [];
+const out: KeyPair[] = [];
   const attachedLists = new Set<string>();
   const attachedPrefixes = new Set<string>();
   for (const pair of pairs) {
@@ -796,8 +780,7 @@ function pairCustomEndpointEnv(pairs: Array<{ key: string; value: string }>): Cu
 
     out.push(pair);
   }
-
-  const skipped: string[] = [];
+const skipped: string[] = [];
   for (const n of modelLists.keys()) {
     if (!attachedLists.has(n)) skipped.push(`CUSTOM_${n}_MODELS: no CUSTOM_${n}_BASE_URL / CUSTOM_${n}_KEY pair to attach to`);
   }
@@ -806,7 +789,6 @@ function pairCustomEndpointEnv(pairs: Array<{ key: string; value: string }>): Cu
   }
   return { pairs: out, skipped };
 }
-
 function extractPrefix(key: string): string {
   const upper = key.toUpperCase();
   const direct = Object.keys(PREFIX_MAP)
@@ -820,7 +802,6 @@ function extractPrefix(key: string): string {
   const rest = upper.slice(firstUnderscore + 1);
   return rest.includes('_') ? candidate : '';
 }
-
 export function looksLikeApiKey(value: string): boolean {
   if (value.length < 8) return false;
   const lower = value.toLowerCase();
@@ -830,7 +811,6 @@ export function looksLikeApiKey(value: string): boolean {
   if (value.includes('/')) return false;
   return /[a-z]/i.test(value);
 }
-
 function toParsedKeys(pairs: KeyPair[]): ParseResult {
   const keys: ParsedKey[] = [];
   const skipped: string[] = [];
@@ -869,13 +849,11 @@ function toParsedKeys(pairs: KeyPair[]): ParseResult {
 
   return { keys, skipped };
 }
-
 function parseEnvText(text: string): ParseResult {
   const folded = pairCustomEndpointEnv(parseDotEnv(text));
   const result = toParsedKeys(folded.pairs);
   return { keys: result.keys, skipped: [...result.skipped, ...folded.skipped] };
 }
-
 export function parseKeysFromFile(content: string, filename: string): ParseResult {
   let text = content;
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
@@ -886,7 +864,7 @@ export function parseKeysFromFile(content: string, filename: string): ParseResul
     const clean = stripTrailingCommas(stripJsoncComments(text));
 
     // Check for EXELYN AI export format first (version + keys array)
-    const exportResult = parseExportJson(clean);
+const exportResult = parseExportJson(clean);
     if (exportResult) return exportResult;
 
     let parsed: unknown;

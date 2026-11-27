@@ -22,7 +22,6 @@ function addKey(platform: string): number {
   `).run(platform, platform, encrypted, iv, authTag);
   return Number(r.lastInsertRowid);
 }
-
 function addModel(platform: string, modelId: string): number {
   const r = getDb().prepare(`
     INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, enabled, source)
@@ -39,7 +38,6 @@ function logSuccesses(platform: string, modelId: string, keyId: number, n: numbe
   `);
   for (let i = 0; i < n; i++) stmt.run(platform, modelId, keyId);
 }
-
 function logFailures(platform: string, modelId: string, keyId: number, n: number) {
   const stmt = getDb().prepare(`
     INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, request_type)

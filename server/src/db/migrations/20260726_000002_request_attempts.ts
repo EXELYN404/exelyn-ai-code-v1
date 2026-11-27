@@ -37,7 +37,6 @@ export function up(db: Db): void {
       ON request_attempts(request_id, ordinal);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_request_attempts_request_id;

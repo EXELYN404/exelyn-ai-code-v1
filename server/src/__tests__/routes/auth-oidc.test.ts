@@ -21,14 +21,12 @@ interface MockUserClaims {
   /** Put groups only in /userinfo instead of the ID token to test UserInfo fallback. */
   groupsOnlyInUserInfo?: boolean;
 }
-
 const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const publicJwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key-1', use: 'sig', alg: 'RS256' };
 
 async function base64url(input: string | Buffer): string {
   return Buffer.from(input).toString('base64url');
 }
-
 async function signJwt(payload: Record<string, unknown>): string {
   const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'test-key-1' }));
   const body = base64url(JSON.stringify(payload));
@@ -36,7 +34,6 @@ async function signJwt(payload: Record<string, unknown>): string {
   const sig = crypto.sign('RSA-SHA256', Buffer.from(data), privateKey).toString('base64url');
   return `${data}.${sig}`;
 }
-
 let idpServer: http.Server;
 let idpIssuer = '';
 let nextClaims: MockUserClaims = { sub: 'sub-admin-1', email: 'admin@example.com', email_verified: true };
@@ -67,7 +64,6 @@ const OIDC_ENV_KEYS = [
 async function clearOidcEnv(): void {
   for (const key of OIDC_ENV_KEYS) delete process.env[key];
 }
-
 async function startMockIdp(): Promise<void> {
   idpServer = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', idpIssuer || 'http://127.0.0.1');
@@ -132,7 +128,7 @@ async function startMockIdp(): Promise<void> {
           return;
         }
       }
-      const nowSec = Math.floor(Date.now() / 1000);
+const nowSec = Math.floor(Date.now() / 1000);
       const idPayload: Record<string, unknown> = {
         iss: idpIssuer,
         sub: entry.claims.sub,
@@ -147,7 +143,7 @@ async function startMockIdp(): Promise<void> {
       if (entry.claims.groups && !entry.claims.groupsOnlyInUserInfo) {
         idPayload.groups = entry.claims.groups;
       }
-      const accessToken = crypto.randomBytes(16).toString('base64url');
+const accessToken = crypto.randomBytes(16).toString('base64url');
       accessTokens.set(accessToken, entry.claims);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
@@ -185,7 +181,6 @@ async function startMockIdp(): Promise<void> {
   const port = (idpServer.address() as AddressInfo).port;
   idpIssuer = `http://127.0.0.1:${port}`;
 }
-
 async function runBrowserOidcFlow(startPath = '/api/auth/oidc/login'): Promise<{ location: string; status: number }> {
   const loginRes = await fetch(`${appOrigin}${startPath}`, { redirect: 'manual' });
   expect(loginRes.status).toBe(302);

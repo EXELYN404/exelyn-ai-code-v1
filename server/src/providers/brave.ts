@@ -19,8 +19,7 @@ export class BraveProvider extends SearchOnlyProvider {
   override get supportsKeyPolling(): boolean {
     return false;
   }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     let res: Response;
     try {
       res = await proxyFetch(`${BRAVE_BASE_URL}/web/search`, {
@@ -31,7 +30,7 @@ export class BraveProvider extends SearchOnlyProvider {
     } catch (err) {
       return { valid: false, error: `${this.name} key validation inconclusive: ${err instanceof Error ? err.message : String(err)}` };
     }
-    const body = await res.text().catch(() => '');
+const body = await res.text().catch(() => '');
     if (res.status === 401 || res.status === 403 || body.includes(BRAVE_BAD_KEY_CODE)) {
       return { valid: false, error: `${this.name} key validation failed (HTTP ${res.status}): invalid API key` };
     }

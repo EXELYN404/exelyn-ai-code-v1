@@ -17,13 +17,11 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(col => col.name === column);
 }
-
 export function up(db: Db): void {
   if (!hasColumn(db, 'api_keys', 'group_label')) {
     db.prepare('ALTER TABLE api_keys ADD COLUMN group_label TEXT').run();
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'api_keys', 'group_label')) {
     db.prepare('ALTER TABLE api_keys DROP COLUMN group_label').run();

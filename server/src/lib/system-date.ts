@@ -60,12 +60,10 @@ export function getSystemDateMode(): SystemDateMode {
   }
   return parseSystemDateMode(process.env.FREELLMAPI_INJECT_SYSTEM_DATE) ?? 'off';
 }
-
 export function setSystemDateMode(mode: SystemDateMode): SystemDateMode {
   setSetting(SYSTEM_DATE_SETTING, mode);
   return mode;
 }
-
 export function formatSystemDatePrompt(now: Date = new Date()): string {
   const isoDate = now.toISOString().slice(0, 10);
   return `Current date: ${isoDate} (UTC).`;

@@ -49,8 +49,7 @@ describe('last_healthy_at (#1493)', async () => {
     `).run(id, `lh-${id}`, enc.encrypted, enc.iv, enc.authTag, status);
     return id;
   }
-
-  async function row(id: number): { last_healthy_at: string | null; last_checked_at: string | null; status: string } {
+async function row(id: number): { last_healthy_at: string | null; last_checked_at: string | null; status: string } {
     return getDb().prepare('SELECT last_healthy_at, last_checked_at, status FROM api_keys WHERE id = ?')
       .get(id) as any;
   }

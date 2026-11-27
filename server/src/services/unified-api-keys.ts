@@ -10,15 +10,12 @@ export interface UnifiedApiKeyRow {
   last_used_at: string | null;
   revoked_at: string | null;
 }
-
 export async function hashUnifiedKey(key: string): string {
   return crypto.createHash('sha256').update(key).digest('hex');
 }
-
 export async function mintUnifiedKey(): string {
   return `exelyn-${crypto.randomBytes(24).toString('hex')}`;
 }
-
 export async function createUnifiedApiKey(userId: string, name = 'Default'): Promise<{ id: string; key: string; name: string; keyPrefix: string }> {
   const db = getDb();
   const key = mintUnifiedKey();
@@ -31,7 +28,6 @@ export async function createUnifiedApiKey(userId: string, name = 'Default'): Pro
   `).run(id, userId, name, keyHash, keyPrefix);
   return { id, key, name, keyPrefix };
 }
-
 export async function listUnifiedApiKeys(userId: string): Promise<UnifiedApiKeyRow[]> {
   return getDb().prepare(`
     SELECT id, user_id, name, key_prefix, created_at, last_used_at, revoked_at
@@ -40,7 +36,6 @@ export async function listUnifiedApiKeys(userId: string): Promise<UnifiedApiKeyR
     ORDER BY created_at DESC
   `).all<UnifiedApiKeyRow>(userId);
 }
-
 export async function revokeUnifiedApiKey(userId: string, id: string): Promise<boolean> {
   const result = await getDb().prepare(`
     UPDATE unified_api_keys SET revoked_at = NOW()
@@ -48,7 +43,6 @@ export async function revokeUnifiedApiKey(userId: string, id: string): Promise<b
   `).run(id, userId);
   return (result.changes ?? 0) > 0;
 }
-
 export async function resolveUnifiedApiKey(token: string): Promise<{ userId: string; keyId: string } | null> {
   const row = await getDb().prepare(`
     SELECT id, user_id

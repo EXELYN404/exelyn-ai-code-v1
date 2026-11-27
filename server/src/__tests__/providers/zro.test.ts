@@ -122,7 +122,7 @@ describe('Zro completions', async () => {
     for await (const chunk of new ZroProvider().streamChatCompletion('sk-test-key', messages, model)) chunks.push(chunk);
     expect(chunks[0].choices[0].delta.content).toBe('OK');
     expect(chunks.some(chunk => chunk.usage?.total_tokens === 11)).toBe(true);
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, async stream: true });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, stream: true });
   });
 
   it('allows the documented alias in SSE', async () => {

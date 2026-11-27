@@ -86,7 +86,6 @@ export interface PeakHoursConfig {
   /** IANA timezone name the hours are interpreted in. */
   timezone: string;
 }
-
 export const DEFAULT_PEAK_START_HOUR = 18;
 export const DEFAULT_PEAK_END_HOUR = 6; // default window spans midnight: [18, 24) ∪ [0, 6)
 export const DEFAULT_PEAK_TIMEZONE = 'UTC';
@@ -223,7 +222,6 @@ export const TASK_EXEMPT_STRATEGIES: readonly RoutingStrategy[] = [...PEAK_EXEMP
 export function isTaskExemptStrategy(strategy: RoutingStrategy): boolean {
   return TASK_EXEMPT_STRATEGIES.includes(strategy);
 }
-
 export function taskAdjustedWeights(
   base: RoutingWeights,
   task: 'code' | 'chat',
@@ -246,7 +244,7 @@ export function taskAdjustedWeights(
       adjusted: true,
     };
   }
-  const shift = base.intelligence * share;
+const shift = base.intelligence * share;
   if (shift <= 0) return { weights: base, adjusted: false };
   return {
     weights: {
@@ -274,7 +272,6 @@ export interface CommunityReliabilityPrior {
   successes: number;
   failures: number;
 }
-
 export function reliabilityPosterior(
   successes: number,
   failures: number,
@@ -312,7 +309,6 @@ function throughputScore(tokPerSec: number): number {
   if (tokPerSec <= 0) return 0;
   return 1 - Math.exp(-tokPerSec / SPEED_SCALE_TOK_S);
 }
-
 function ttfbScore(ttfbMs: number): number {
   if (ttfbMs <= TTFB_BEST_MS) return 1;
   if (ttfbMs >= TTFB_WORST_MS) return 0;
@@ -427,7 +423,6 @@ export interface HeadroomThresholds {
   /** Score floor while a model is at 0 remaining budget (0..1). */
   floor?: number;
 }
-
 export function headroomFactor(usedTokens: number, budgetTokens: number, opts?: HeadroomThresholds): number {
   if (!budgetTokens || budgetTokens <= 0) return 1; // unknown budget → no opinion
   return headroomRamp(1 - usedTokens / budgetTokens, opts);
@@ -495,7 +490,6 @@ function randomNormal(): number {
   const u1 = Math.random() || Number.EPSILON;
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * Math.random());
 }
-
 function sampleGamma(shape: number): number {
   if (shape < 1) return sampleGamma(shape + 1) * Math.pow(Math.random() || Number.EPSILON, 1 / shape);
   const d = shape - 1 / 3;
@@ -509,7 +503,6 @@ function sampleGamma(shape: number): number {
     if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
   }
 }
-
 export function sampleBeta(alpha: number, beta: number): number {
   const x = sampleGamma(alpha);
   const y = sampleGamma(beta);

@@ -36,14 +36,12 @@ interface Observation {
   // across sibling keys cannot corroborate itself.
   lastRequest: unknown;
 }
-
 const observations = new Map<string, Observation>();
 
 /** Test seam: the counters are process-local and deliberately not persisted. */
 export function resetModelRetirementObservations(): void {
   observations.clear();
 }
-
 export interface RetirementRoute {
   modelDbId: number;
   platform: string;

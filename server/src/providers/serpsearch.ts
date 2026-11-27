@@ -20,8 +20,7 @@ export class SerpSearchProvider extends SearchOnlyProvider {
   override get supportsKeyPolling(): boolean {
     return false;
   }
-
-  async validateKey(): Promise<KeyValidationResult> {
+async validateKey(): Promise<KeyValidationResult> {
     // Never turn this into a request: an empty search is what got accounts
     // revoked (#1599), and a real search would spend the user's credits.
     throw new Error('SerpSearch keys are not validated with a request; the first real search confirms the key (no request sent)');

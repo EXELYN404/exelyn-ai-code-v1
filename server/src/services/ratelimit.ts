@@ -24,12 +24,10 @@ function getWindow(key: string): Window {
   }
   return w;
 }
-
 function pruneTimestamps(timestamps: number[], windowMs: number, now: number): number[] {
   const cutoff = now - windowMs;
   return timestamps.filter(ts => ts > cutoff);
 }
-
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -39,7 +37,6 @@ const DAY = 24 * 60 * MINUTE;
 function msSinceUtcMidnight(now: number): number {
   return now - new Date(now).setUTCHours(0, 0, 0, 0);
 }
-
 const pacificDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
 });
@@ -67,7 +64,6 @@ export function pacificMidnight(now: number, dayOffset = 0): number {
 function dailyWindowMs(platform: string, now: number): number {
   return platform === 'google' ? now - pacificMidnight(now) : DAY;
 }
-
 function withDb<T>(fn: (db: RateLimitDb) => T): T | undefined {
   try {
     return fn(getDb());
@@ -94,7 +90,6 @@ interface Lease {
   tokens: number;
   createdAt: number;
 }
-
 const leases = new Map<number, Lease>();
 let nextLeaseId = 1;
 
@@ -122,7 +117,6 @@ function leaseMaxAgeMs(platform: string): number {
   if (timeout === 0) return Number.POSITIVE_INFINITY;
   return Math.max(LEASE_BACKSTOP_FLOOR_MS, timeout * 2 + LEASE_BACKSTOP_MARGIN_MS);
 }
-
 function pruneLeases(now: number): void {
   if (leases.size === 0) return;
   for (const [id, lease] of leases) {
@@ -216,7 +210,6 @@ function provisionalRequests(platform: string, modelId: string, keyId: number, n
   }
   return count;
 }
-
 function provisionalTokens(platform: string, modelId: string, keyId: number, now: number): number {
   pruneLeases(now);
   let total = 0;
@@ -231,7 +224,6 @@ function provisionalTokens(platform: string, modelId: string, keyId: number, now
 function provisionalProviderRequests(platform: string, keyId: number, now: number): number {
   return inFlightForKey(platform, keyId, now);
 }
-
 function provisionalProviderTokens(platform: string, keyId: number, now: number): number {
   pruneLeases(now);
   let total = 0;
@@ -276,7 +268,6 @@ function recordUsage(
     return true;
   }) ?? false;
 }
-
 function countPersistedRequests(
   platform: string,
   modelId: string,
@@ -297,7 +288,6 @@ function countPersistedRequests(
     return row.used;
   });
 }
-
 function sumPersistedTokens(
   platform: string,
   modelId: string,
@@ -318,19 +308,16 @@ function sumPersistedTokens(
     return row.used;
   });
 }
-
 function memoryRequestCount(key: string, windowMs: number, now: number): number {
   const w = getWindow(key);
   w.timestamps = pruneTimestamps(w.timestamps, windowMs, now);
   return w.timestamps.length;
 }
-
 function memoryTokenCount(key: string, windowMs: number, now: number): number {
   const w = getWindow(key);
   w.tokenTimestamps = w.tokenTimestamps.filter(t => t.ts > now - windowMs);
   return w.tokenTimestamps.reduce((sum, t) => sum + t.tokens, 0);
 }
-
 function requestCount(
   platform: string,
   modelId: string,
@@ -343,7 +330,6 @@ function requestCount(
   const type = windowMs === MINUTE ? 'rpm' : 'rpd';
   return memoryRequestCount(`${platform}:${modelId}:${keyId}:${type}`, windowMs, now);
 }
-
 function tokenCount(
   platform: string,
   modelId: string,
@@ -356,7 +342,6 @@ function tokenCount(
   const type = windowMs === MINUTE ? 'tpm' : 'tpd';
   return memoryTokenCount(`${platform}:${modelId}:${keyId}:${type}`, windowMs, now);
 }
-
 export function canMakeRequest(
   platform: string,
   modelId: string,
@@ -378,7 +363,6 @@ export function canMakeRequest(
 
   return true;
 }
-
 export function canUseTokens(
   platform: string,
   modelId: string,
@@ -424,12 +408,10 @@ export interface WindowLimits {
   tpm: number | null;
   tpd: number | null;
 }
-
 interface KeyWindowUsage { rpm: number; rpd: number; tpm: number; tpd: number }
 const NO_WINDOW_USAGE: KeyWindowUsage = { rpm: 0, rpd: 0, tpm: 0, tpd: 0 };
 
 interface EligibleKey { id: number; baseUrl: string | null; scope: Set<string> | null }
-
 interface WindowUsageSnapshot {
   db: unknown;
   at: number;
@@ -452,7 +434,6 @@ let windowUsageSnapshot: WindowUsageSnapshot | null = null;
 function usageCacheKey(platform: string, modelId: string, keyId: number): string {
   return `${platform}\u0000${modelId}\u0000${keyId}`;
 }
-
 function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
   return withDb(db => {
     // One grouped scan replaces four counts per model × key. Same windows the
@@ -504,7 +485,6 @@ function buildWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
     return { db, at: now, usage, keysByPlatform, baseUrlByKeyId };
   }) ?? null;
 }
-
 function getWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
   let db;
   try {
@@ -512,11 +492,11 @@ function getWindowUsageSnapshot(now: number): WindowUsageSnapshot | null {
   } catch {
     return null;
   }
-  const cached = windowUsageSnapshot;
+const cached = windowUsageSnapshot;
   if (cached && cached.db === db && now - cached.at < WINDOW_USAGE_TTL_MS && now >= cached.at) {
     return cached;
   }
-  const built = buildWindowUsageSnapshot(now);
+const built = buildWindowUsageSnapshot(now);
   windowUsageSnapshot = built;
   return built;
 }
@@ -587,7 +567,7 @@ export function modelWindowUsedFraction(
     if (model.platform === 'custom' && model.keyId != null) {
       if (endpointBaseUrl == null ? k.id !== model.keyId : k.baseUrl !== endpointBaseUrl) continue;
     }
-    const usage = snap.usage.get(usageCacheKey(model.platform, model.modelId, k.id)) ?? NO_WINDOW_USAGE;
+const usage = snap.usage.get(usageCacheKey(model.platform, model.modelId, k.id)) ?? NO_WINDOW_USAGE;
     const pressure = keyWindowPressure(usage, limits);
     if (best === null || pressure < best) best = pressure;
     if (best === 0) break; // an untouched key is as good as it gets
@@ -660,7 +640,6 @@ export function getProviderMinuteRequestCap(platform: string): number | null {
   }
   return DEFAULT_PROVIDER_MINUTE_REQUEST_CAPS[platform] ?? null;
 }
-
 export function getProviderDailyTokenCap(platform: string): number | null {
   const raw = process.env[`PROVIDER_DAILY_TOKEN_CAP_${platform.toUpperCase()}`];
   if (raw !== undefined && raw.trim() !== '') {
@@ -669,7 +648,6 @@ export function getProviderDailyTokenCap(platform: string): number | null {
   }
   return DEFAULT_PROVIDER_DAILY_TOKEN_CAPS[platform] ?? null;
 }
-
 function countPersistedProviderRequests(
   platform: string,
   keyId: number,
@@ -741,7 +719,6 @@ export function canUseProviderMinute(platform: string, keyId: number, now = Date
   const used = providerMinuteRequestCount(platform, keyId, now) + provisionalProviderRequests(platform, keyId, now);
   return used < cap;
 }
-
 type ModelQuotaRow = { tpd_limit: number | null; monthly_token_budget: string | null };
 
 function multiplierFromQuotaRow(row: ModelQuotaRow | undefined, dailyCap: number): number {
@@ -752,12 +729,10 @@ function multiplierFromQuotaRow(row: ModelQuotaRow | undefined, dailyCap: number
     const n = Number(fromLabel[1]);
     if (Number.isFinite(n) && n > 0) return n;
   }
-
-  const tpd = row.tpd_limit;
+const tpd = row.tpd_limit;
   if (tpd != null && tpd > 0 && tpd < dailyCap) return dailyCap / tpd;
   return 1;
 }
-
 function getProviderTokenMultiplier(platform: string, modelId: string, dailyCap: number): number {
   if (platform !== 'navy') return 1;
   return withDb(db => {
@@ -770,7 +745,6 @@ function getProviderTokenMultiplier(platform: string, modelId: string, dailyCap:
     return multiplierFromQuotaRow(row, dailyCap);
   }) ?? 1;
 }
-
 function providerBilledTokens(platform: string, modelId: string, rawTokens: number): number {
   if (rawTokens <= 0) return 0;
   const dailyCap = getProviderDailyTokenCap(platform);
@@ -778,7 +752,6 @@ function providerBilledTokens(platform: string, modelId: string, rawTokens: numb
   const multiplier = getProviderTokenMultiplier(platform, modelId, dailyCap);
   return Math.ceil(rawTokens * multiplier);
 }
-
 function sumPersistedProviderTokens(
   platform: string,
   keyId: number,
@@ -828,7 +801,6 @@ export function providerDailyTokenCount(platform: string, keyId: number, now = D
   }
   return total;
 }
-
 export function canUseProviderTokens(
   platform: string,
   keyId: number,
@@ -860,13 +832,11 @@ function pushMemoryRequest(key: string, windowMs: number, now: number) {
   w.timestamps = pruneTimestamps(w.timestamps, windowMs, now);
   w.timestamps.push(now);
 }
-
 function pushMemoryTokens(key: string, windowMs: number, now: number, tokens: number) {
   const w = getWindow(key);
   w.tokenTimestamps = w.tokenTimestamps.filter(t => t.ts > now - windowMs);
   w.tokenTimestamps.push({ ts: now, tokens });
 }
-
 export function recordRequest(platform: string, modelId: string, keyId: number) {
   const now = Date.now();
 
@@ -878,7 +848,6 @@ export function recordRequest(platform: string, modelId: string, keyId: number) 
   clearNullLimitHits(platform, modelId, keyId);
   clearCooldownHits(platform, modelId, keyId);
 }
-
 export function recordTokens(
   platform: string,
   modelId: string,
@@ -977,7 +946,6 @@ export function capCooldownMs(durationMs: number): number {
   const ceiling = getCooldownCeilingMs();
   return ceiling === null ? durationMs : Math.min(durationMs, ceiling);
 }
-
 export function getNextCooldownDuration(platform: string, modelId: string, keyId: number): number {
   const key = `${platform}:${modelId}:${keyId}`;
   const now = Date.now();
@@ -987,7 +955,6 @@ export function getNextCooldownDuration(platform: string, modelId: string, keyId
   const idx = Math.min(hits.length - 1, COOLDOWN_DURATIONS.length - 1);
   return capCooldownMs(COOLDOWN_DURATIONS[idx]!);
 }
-
 function clearCooldownHits(platform: string, modelId: string, keyId: number): void {
   cooldownHits.delete(`${platform}:${modelId}:${keyId}`);
 }
@@ -1058,11 +1025,9 @@ function recordNullLimitHit(platform: string, modelId: string, keyId: number, no
   hits.push(now);
   nullLimitHits.set(key, hits);
 }
-
 function clearNullLimitHits(platform: string, modelId: string, keyId: number): void {
   nullLimitHits.delete(`${platform}:${modelId}:${keyId}`);
 }
-
 export function recentHitCount(
   platform: string,
   modelId: string,
@@ -1129,7 +1094,6 @@ export function isLocalEndpointKey(keyId: number): boolean {
 export function resetKeyLocalityCache(): void {
   keyLocality.clear();
 }
-
 export interface CooldownLimitOptions {
   /** Whether the triggering failure is an actual provider quota signal (a real
    *  429 / rate-limit-classified error — see isRateLimitSignal in
@@ -1140,7 +1104,6 @@ export interface CooldownLimitOptions {
    *  empty-completion benches) keep their pre-#592 behavior. */
   quotaSignal?: boolean;
 }
-
 export function getCooldownDurationForLimit(
   platform: string,
   modelId: string,
@@ -1177,7 +1140,7 @@ export function getCooldownDecisionForLimit(
   if (isLocalEndpointKey(keyId)) {
     return { durationMs: LOCAL_ENDPOINT_COOLDOWN_MS, source: 'heuristic' };
   }
-  const quotaSignal = opts?.quotaSignal ?? true;
+const quotaSignal = opts?.quotaSignal ?? true;
   const now = Date.now();
   const rpdExhausted =
     limits.rpd !== null && requestCount(platform, modelId, keyId, dailyWindowMs(platform, now), now) >= limits.rpd;
@@ -1199,7 +1162,7 @@ export function getCooldownDecisionForLimit(
     heuristicallyExhausted =
       recentHitCount(platform, modelId, keyId, now) >= NULL_LIMIT_HIT_THRESHOLD;
   }
-  const dailyExhausted = rpdExhausted || tpdExhausted;
+const dailyExhausted = rpdExhausted || tpdExhausted;
   let base = TRANSIENT_COOLDOWN_MS;
   if (dailyExhausted || heuristicallyExhausted) {
     // The ladder step is taken either way, so a route whose real limits get
@@ -1217,7 +1180,6 @@ export function getCooldownDecisionForLimit(
   }
   return { durationMs: base, source: 'heuristic' };
 }
-
 function persistedCooldownExpiry(
   platform: string,
   modelId: string,
@@ -1234,7 +1196,6 @@ function persistedCooldownExpiry(
     return row?.expires_at_ms ?? null;
   });
 }
-
 function persistCooldown(
   platform: string,
   modelId: string,
@@ -1268,7 +1229,6 @@ function persistCooldown(
     return Number(result.changes ?? 0) > 0;
   });
 }
-
 function clearPersistedCooldown(platform: string, modelId: string, keyId: number) {
   withDb(db => {
     db.prepare(`
@@ -1302,7 +1262,6 @@ export function cleanupExpiredCooldowns(now = Date.now()): number {
   }
   return cleared;
 }
-
 export function setCooldown(
   platform: string,
   modelId: string,
@@ -1356,7 +1315,6 @@ export function setCooldown(
     cooldowns.set(key, expiresAtMs);
   }
 }
-
 export function isOnCooldown(platform: string, modelId: string, keyId: number): boolean {
   const key = `${platform}:${modelId}:${keyId}:cooldown`;
   const now = Date.now();
@@ -1370,8 +1328,7 @@ export function isOnCooldown(platform: string, modelId: string, keyId: number): 
     cooldowns.set(key, persistedExpiry);
     return true;
   }
-
-  const expiry = cooldowns.get(key);
+const expiry = cooldowns.get(key);
   if (!expiry) return false;
   if (now > expiry) {
     cooldowns.delete(key);
@@ -1390,7 +1347,6 @@ export function getCooldownSource(platform: string, modelId: string, keyId: numb
     return row?.source ?? null;
   }) ?? null;
 }
-
 export interface ActiveCooldown {
   source: CooldownSource;
   platform: string;
@@ -1588,7 +1544,6 @@ export function getSoonestCooldownExpiry(now = Date.now()): number | null {
     return row?.soonest ?? null;
   }) ?? null;
 }
-
 export function getRateLimitStatus(
   platform: string,
   modelId: string,

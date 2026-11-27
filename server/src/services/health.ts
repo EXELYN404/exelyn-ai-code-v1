@@ -72,7 +72,6 @@ async function getHealthCheckConcurrency(): number {
 async function getMinSpacingMs(): number {
   return positiveIntEnv(process.env.HEALTH_CHECK_MIN_SPACING_MS, DEFAULT_MIN_SPACING_MS);
 }
-
 async function positiveIntEnv(raw: string | undefined, fallback: number): number {
   if (raw !== undefined && raw.trim() !== '') {
     const n = Number(raw);
@@ -109,7 +108,6 @@ export const SUGGESTED_TRANSPORT_PARK_AFTER = 6;
 export async function getTransportParkAfter(): number {
   return positiveIntEnv(process.env.HEALTH_TRANSPORT_PARK_AFTER, 0);
 }
-
 const transportFailures = new Map<number, number>();
 
 /** Test seam: drop transport-parking state. */
@@ -174,7 +172,6 @@ export async function recordValidationRateLimited(keyId: number, atMs = Date.now
 export async function clearValidationRateLimitState(): void {
   validationRateLimitedAt.clear();
 }
-
 async function recordInvalidFailure(keyId: number, platform?: string): void {
   const count = (failureCount.get(keyId) ?? 0) + 1;
   failureCount.set(keyId, count);
@@ -217,7 +214,6 @@ async function quotaPollDue(keyId: number, now = Date.now()): boolean {
   if (!Number.isFinite(seen)) return true;
   return now - seen >= QUOTA_POLL_INTERVAL_MS;
 }
-
 export async function pollKeyQuota(
   keyId: number,
   // The api_keys row as stored (encrypted key columns + the proxy columns
@@ -263,7 +259,6 @@ export async function maybePollKeyQuota(keyId: number): Promise<boolean> {
     return false;
   }
 }
-
 export async function checkKeyHealth(keyId: number): Promise<KeyStatus> {
   const db = getDb();
   const row = db.prepare('SELECT * FROM api_keys WHERE id = ?').get(keyId) as any;
@@ -438,7 +433,8 @@ export async function probeKeyValidity(keyId: number): Promise<KeyProbeOutcome> 
 /**
  * #1493: throttle for the last_healthy_at write from live traffic. The probe
  * path already writes the column at most once per health pass, but this
- * function runs on every successful proxied request, and an unthrottled UPDATE
+ *
+function runs on every successful proxied request, and an unthrottled UPDATE
  * would put a DB write on the hot path. One stamp per key per minute is plenty
  * for "last worked N ago".
  */
@@ -505,7 +501,6 @@ interface HealthKeyRow {
   status: string;
   age_ms: number | null;
 }
-
 export interface HealthPassOptions {
   /** Probe every enabled key now: no recency skip, no per-provider spacing.
    *  Used by the dashboard's "check all" button and the post-wake re-probe,
@@ -523,7 +518,6 @@ export interface HealthPassOptions {
   concurrency?: number;
   minSpacingMs?: number;
 }
-
 export interface HealthPassResult {
   /** Keys probed this pass, in the order the pass started them. */
   checkedKeyIds: number[];
@@ -551,7 +545,7 @@ export function interleaveByProvider<T>(rows: T[], bucketOf: (row: T) => string)
     if (list) list.push(row);
     else buckets.set(key, [row]);
   }
-  const lists = [...buckets.values()];
+const lists = [...buckets.values()];
   const out: T[] = [];
   for (let i = 0; out.length < rows.length; i++) {
     for (const list of lists) {
@@ -560,7 +554,6 @@ export function interleaveByProvider<T>(rows: T[], bucketOf: (row: T) => string)
   }
   return out;
 }
-
 const realSleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function checkAllKeys(opts: HealthPassOptions = {}): Promise<HealthPassResult> {
@@ -577,7 +570,6 @@ export async function checkAllKeys(opts: HealthPassOptions = {}): Promise<Health
   void checkAllInFlight.then(() => updateDegradationState());
   return checkAllInFlight;
 }
-
 async function runHealthPass(opts: HealthPassOptions): Promise<HealthPassResult> {
   const now = opts.now ?? Date.now;
   const sleep = opts.sleep ?? realSleep;
@@ -631,7 +623,7 @@ async function runHealthPass(opts: HealthPassOptions): Promise<HealthPassResult>
     const bucket = providerBucket(row);
     perBucket.set(bucket, (perBucket.get(bucket) ?? 0) + 1);
   }
-  const largestBucket = Math.max(0, ...perBucket.values());
+const largestBucket = Math.max(0, ...perBucket.values());
   // Spacing shrinks rather than letting a big fleet run past the budget: the
   // provider with the most keys sets the pass length, so its gaps are what the
   // budget has to divide.
@@ -689,7 +681,6 @@ async function runHealthPass(opts: HealthPassOptions): Promise<HealthPassResult>
 export async function nextHealthCheckDelayMs(jitter: () => number = Math.random): number {
   return Math.round(CHECK_INTERVAL_MS * (1 + (jitter() * 2 - 1) * CHECK_INTERVAL_JITTER));
 }
-
 let cancelHealthCheck: (() => void) | null = null;
 let healthCheckerRunning = false;
 
@@ -702,7 +693,7 @@ export async function startHealthChecker(scheduler: Scheduler): void {
   // Self-rescheduling one-shot timers rather than a fixed interval: each pass
   // picks its own jittered delay (see nextHealthCheckDelayMs), and the next one
   // is only armed once the current pass has finished.
-  const scheduleNext = async (): async void => {
+  const scheduleNext = async (): void => {
     cancelHealthCheck = scheduler.after(nextHealthCheckDelayMs(), async () => {
       try {
         await checkAllKeys();
@@ -714,7 +705,6 @@ export async function startHealthChecker(scheduler: Scheduler): void {
   };
   scheduleNext();
 }
-
 export async function stopHealthChecker(): void {
   healthCheckerRunning = false;
   if (cancelHealthCheck) {

@@ -9,7 +9,8 @@ import { mintDashboardToken } from '../helpers/auth.js';
 // but the dashboard never calls that route — the Add-key dialog does
 // /preview then /import-selected, and /import-selected rejected every custom
 // row outright. So a custom endpoint still could not be restored from its own
-// export file through the UI. These cover the route the dashboard actually uses.
+//
+export file through the UI. These cover the route the dashboard actually uses.
 
 let dashToken = '';
 
@@ -26,7 +27,6 @@ async function post(app: Express, path: string, body: unknown) {
   server.close();
   return { status: res.status, body: json as any };
 }
-
 async function previewFile(app: Express, filename: string, content: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -42,7 +42,6 @@ async function previewFile(app: Express, filename: string, content: string) {
   server.close();
   return { status: res.status, body: json as any };
 }
-
 async function customRows() {
   return await getDb()
     .prepare("SELECT id, platform, label, base_url FROM api_keys WHERE platform = 'custom' ORDER BY id")
@@ -50,7 +49,7 @@ async function customRows() {
 }
 
 describe('POST /api/keys/import-selected — custom endpoints (#687)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

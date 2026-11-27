@@ -21,8 +21,7 @@ async function main(): Promise<void> {
     createMigrationFile();
     return;
   }
-
-  const db = connectDb();
+const db = connectDb();
 
   switch (command) {
     case 'up':
@@ -42,7 +41,6 @@ async function main(): Promise<void> {
       process.exit(1);
   }
 }
-
 async function runFresh(db: Db): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     console.error('db:migration:fresh is not allowed in production');
@@ -52,7 +50,6 @@ async function runFresh(db: Db): Promise<void> {
   dropAllUserTables(db);
   await runMigrations(db, 'up');
 }
-
 async function printStatus(db: Db): void {
   const statuses = getMigrationStatuses(db);
   console.table(statuses.map(status => ({
@@ -61,21 +58,18 @@ async function printStatus(db: Db): void {
     applied_at: status.appliedAt ?? '',
   })));
 }
-
 async function createMigrationFile(): void {
   const rawName = getMigrationName();
   if (!rawName) {
     console.error('Error: --name is required. Usage: npm run db:migration:create --name=<description>');
     process.exit(1);
   }
-
-  const sanitisedName = sanitiseMigrationName(rawName);
+const sanitisedName = sanitiseMigrationName(rawName);
   if (!sanitisedName) {
     console.error('Error: --name must contain at least one letter or digit');
     process.exit(1);
   }
-
-  const now = new Date();
+const now = new Date();
   const filename = `${formatTimestamp(now)}_${sanitisedName}.ts`;
   const outputPath = path.join(MIGRATIONS_DIR, filename);
   const relativeOutputPath = toPosixPath(path.relative(process.cwd(), outputPath));
@@ -100,14 +94,12 @@ async function createMigrationFile(): void {
   updateDefaultMigrationRegistry(filename);
   console.log(`Created ${relativeOutputPath}`);
 }
-
 async function updateDefaultMigrationRegistry(filename: string): void {
   if (!fs.existsSync(DEFAULTS_PATH)) {
     console.error(`Error: migration registry not found at ${toPosixPath(DEFAULTS_PATH)}`);
     process.exit(1);
   }
-
-  const bindingName = toMigrationBindingName(filename);
+const bindingName = toMigrationBindingName(filename);
   const importPath = `../migrations/${filename.replace(/\.ts$/, '.js')}`;
   const importLine = `import * as ${bindingName} from '${importPath}';`;
   const entryLine = `  { filename: '${filename}', module: ${bindingName} },`;
@@ -124,8 +116,7 @@ async function updateDefaultMigrationRegistry(filename: string): void {
     console.error('Error: could not update migration registry imports');
     process.exit(1);
   }
-
-  const withEntry = withImport.replace(
+const withEntry = withImport.replace(
     /\n\];\s*$/,
     `\n${entryLine}\n];\n`,
   );
@@ -137,7 +128,6 @@ async function updateDefaultMigrationRegistry(filename: string): void {
 
   fs.writeFileSync(DEFAULTS_PATH, withEntry);
 }
-
 async function getMigrationName(): string | undefined {
   const argvName = process.argv
     .map(arg => arg.match(/^--name=(.+)$/)?.[1]?.trim())
@@ -145,7 +135,6 @@ async function getMigrationName(): string | undefined {
 
   return argvName || process.env.npm_config_name?.trim();
 }
-
 async function sanitiseMigrationName(name: string): string {
   return name
     .toLowerCase()
@@ -154,7 +143,6 @@ async function sanitiseMigrationName(name: string): string {
     .replace(/_+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
-
 async function formatTimestamp(date: Date): string {
   return [
     date.getUTCFullYear(),
@@ -166,7 +154,6 @@ async function formatTimestamp(date: Date): string {
     pad(date.getUTCSeconds()),
   ].join('');
 }
-
 async function formatDate(date: Date): string {
   return [
     date.getUTCFullYear(),
@@ -174,15 +161,12 @@ async function formatDate(date: Date): string {
     pad(date.getUTCDate()),
   ].join('-');
 }
-
 async function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
-
 async function toMigrationBindingName(filename: string): string {
   return `migration${filename.replace(/\.ts$/, '').replace(/[^a-zA-Z0-9_]/g, '_')}`;
 }
-
 async function dropAllUserTables(db: Db): void {
   const tables = db.prepare(`
     SELECT name
@@ -204,16 +188,14 @@ async function dropAllUserTables(db: Db): void {
     db.pragma('foreign_keys = ON');
   }
 }
-
 async function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`;
 }
-
 async function toPosixPath(value: string): string {
   return value.replaceAll(path.sep, '/');
 }
 
-main().catch(async (async err: unknown) => {
+main().catch(async (err: unknown) => {
   console.error(err);
   process.exit(1);
 });

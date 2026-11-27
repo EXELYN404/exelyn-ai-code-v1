@@ -25,7 +25,6 @@ async function fileDb(): { db: Database.Database; keyFile: string } {
   openDbs.push(db);
   return { db, keyFile: path.join(dir, '.encryption-key') };
 }
-
 async function restoreEnv() {
   if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = ORIGINAL_NODE_ENV;

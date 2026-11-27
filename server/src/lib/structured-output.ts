@@ -54,7 +54,6 @@ function candidateJsonSlices(text: string): string[] {
   }
   return out.sort((a, b) => b.length - a.length);
 }
-
 export function enforceJsonContent(content: string): JsonEnforcement {
   const trimmed = content.trim();
   if (trimmed.length === 0) return { ok: false };

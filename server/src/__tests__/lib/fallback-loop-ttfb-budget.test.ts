@@ -12,7 +12,6 @@ interface Attempt {
   delayMs: number;
   result: 'retry' | 'done' | 'stalled' | 'stream' | 'client_abort';
 }
-
 let nextKey = 50_000;
 async function scenario(plan: Attempt[], overrides: Partial<FallbackHooks> = {}) {
   const controller = new AbortController();
@@ -43,8 +42,7 @@ async function scenario(plan: Attempt[], overrides: Partial<FallbackHooks> = {})
       };
       routed.push(route);
       return route;
-    }),
-    async dispatch: vi.fn<FallbackHooks['dispatch']>(async (_route, attempt, ctx) => {
+    }), dispatch: vi.fn<FallbackHooks['dispatch']>(async (_route, attempt, ctx) => {
       const target = plan[attempt];
       if (target.result === 'stalled') {
         return await new Promise<never>(async (_resolve, reject) => {
@@ -69,7 +67,6 @@ async function scenario(plan: Attempt[], overrides: Partial<FallbackHooks> = {})
   };
   return { hooks, routed };
 }
-
 async function history(platform: string, ttfbMs: number, endpointScope = ''): void {
   let keyId: number | null = null;
   if (endpointScope) {
@@ -84,14 +81,12 @@ async function history(platform: string, ttfbMs: number, endpointScope = ''): vo
     VALUES (?, 'historical-model', ?, 'success', ?, ?)
   `).run(platform, keyId, ttfbMs, new Date(Date.now() - 1_000).toISOString());
 }
-
 async function warmups(delayMs = 1_000): Attempt[] {
   return [
     { platform: 'warmup-a', delayMs, result: 'retry' },
     { platform: 'warmup-b', delayMs, result: 'retry' },
   ];
 }
-
 async function expectReleased(routes: RouteResult[]): void {
   for (const route of routes) {
     expect(route.release).toHaveBeenCalledTimes(1);

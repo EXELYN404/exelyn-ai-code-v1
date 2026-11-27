@@ -97,7 +97,6 @@ function oldIsCatalog(value: unknown): boolean {
     c.quirks.every((q: any) => typeof q?.slug === 'string' && Array.isArray(q?.targets))
   );
 }
-
 const model = { platform: 'groq', modelId: 'm', displayName: 'M', enabled: true, limits: {} };
 const quirk = { slug: 'q', targets: [] };
 function base(extra: Record<string, unknown> = {}) {

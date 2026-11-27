@@ -30,7 +30,7 @@ async function request(app: Express, method: string, path: string, body?: any) {
 }
 
 describe('LLMTR keys stuck off and unchecked (#1459)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -47,8 +47,7 @@ describe('LLMTR keys stuck off and unchecked (#1459)', async () => {
     const { body } = await request(app, 'POST', '/api/keys', { platform, key, label: platform });
     return body.id as number;
   }
-
-  const row = (id: number) =>
+const row = (id: number) =>
     await getDb().prepare('SELECT enabled, status, last_health_error FROM api_keys WHERE id = ?').get(id) as any;
 
   it('pasting in a new key switches an auto-disabled key back on', async () => {

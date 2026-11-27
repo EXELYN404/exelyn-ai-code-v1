@@ -30,7 +30,6 @@ export interface NormalizedModel {
   // so a request would fail immediately).
   executionStatus: 'ready' | 'needsKey' | 'exhausted';
 }
-
 export interface ModelListing {
   // Full catalog, sorted usable-first; callers apply their own `available` filter.
   models: NormalizedModel[];
@@ -80,13 +79,11 @@ export function advertisedContextWindow(raw: number | null | undefined): number 
   if (typeof raw !== 'number' || raw <= 0) return null;
   return Math.floor(raw / CONTEXT_WINDOW_SAFETY_FACTOR);
 }
-
 export function servableContextWindow(windows: readonly (number | null | undefined)[]): number | null {
   const known = windows.filter((w): w is number => typeof w === 'number' && w > 0).sort((a, b) => b - a);
   if (known.length === 0) return null;
   return known[Math.floor(known.length / 2)]!;
 }
-
 export function buildModelListing(): ModelListing {
   const availableExpr = `
     (CASE WHEN m.enabled = 1 AND EXISTS (

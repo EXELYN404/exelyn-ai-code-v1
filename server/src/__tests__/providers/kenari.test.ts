@@ -47,7 +47,7 @@ describe('Kenari provider', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json(completion()));
     await expect(new KenariProvider().chatCompletion('unit-test', [{ role: 'user', content: 'OK' }], model, { max_tokens: 64 })).resolves.toMatchObject({ model });
     expect(fetch.mock.calls[0][0]).toBe('https://kenari.id/v1/chat/completions');
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, async max_tokens: 64 });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, max_tokens: 64 });
   });
   it.each(['', 'another-model'])('rejects missing or substituted identity %s', async returned => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json(completion('OK', returned)));

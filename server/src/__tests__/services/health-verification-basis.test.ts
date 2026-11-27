@@ -51,8 +51,7 @@ describe('verification_basis (#1516, display-only)', async () => {
     `).run(id, `vb-${id}`, enc.encrypted, enc.iv, enc.authTag, status, basis);
     return id;
   }
-
-  async function row(id: number): { status: string; verification_basis: string | null } {
+async function row(id: number): { status: string; verification_basis: string | null } {
     return getDb().prepare('SELECT status, verification_basis FROM api_keys WHERE id = ?')
       .get(id) as any;
   }

@@ -23,7 +23,6 @@ async function jsonResponse(): any {
     headers: new Headers(),
   };
 }
-
 async function sseResponse(): any {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -33,7 +32,6 @@ async function sseResponse(): any {
   });
   return { ok: true, body: stream, headers: new Headers() };
 }
-
 async function captureBody(response: () => any): { body: () => any } {
   let captured: any = null;
   vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {

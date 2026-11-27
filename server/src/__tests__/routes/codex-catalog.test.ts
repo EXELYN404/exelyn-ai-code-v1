@@ -19,7 +19,6 @@ async function get(path: string, headers: Record<string, string> = {}) {
   try { json = JSON.parse(text); } catch { /* non-JSON */ }
   return { status: res.status, body: json };
 }
-
 async function addModel(modelId: string, priority: number, vision = 0): void {
   const db = getDb();
   const inserted = await db.prepare(`

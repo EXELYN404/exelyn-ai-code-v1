@@ -43,7 +43,6 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, keyId: number): RouteResult {
   return {
     provider: {} as any,
@@ -67,7 +66,6 @@ async function failOnce(model: { id: number; model_id: string }, keyId: number, 
   // Fresh state per call: each failure stands for a separate request.
   recordRetryableFailure(routeFor(model, keyId), upstream500(), newFallbackState(), now);
 }
-
 async function cooldownFor(model: { id: number; model_id: string }, keyId: number) {
   return getActiveCooldownsForKeys([keyId])
     .get(keyId)

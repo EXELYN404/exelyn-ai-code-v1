@@ -68,16 +68,15 @@ async function nonStreamToolTurn(args: string) {
     usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
   };
 }
-
 async function streamToolTurn(args: string) {
   return async function* () {
     yield { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_1', function: { name: 'read_file', arguments: args } }] } }] };
-    yield { choices: [{ delta: {}, async finish_reason: 'tool_calls' }] };
+    yield { choices: [{ delta: {}, finish_reason: 'tool_calls' }] };
   };
 }
 
 describe('tool-argument schema verdict — remaining surfaces', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -181,7 +180,8 @@ describe('tool-argument schema verdict — remaining surfaces', async () => {
       }, { 'x-api-key': key });
 
       // Tool calls are buffered to the end of the stream here, so nothing was
-      // async committed: no tool_use block reaches the client.
+      //
+async committed: no tool_use block reaches the client.
       expect(raw).not.toContain('tool_use');
       expect(raw).not.toContain('nope');
     });

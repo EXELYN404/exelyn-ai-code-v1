@@ -100,7 +100,6 @@ function isHttpsRequest(req: express.Request): boolean {
 function isTrustworthyOrigin(req: express.Request): boolean {
   return isHttpsRequest(req) || LOOPBACK_HOST_RE.test(req.hostname ?? '');
 }
-
 const NON_COMPRESSIBLE_API_PREFIXES = ['/api/chat', '/api/generate'];
 
 /** Compression filter for /api: never touch streaming responses. */
@@ -112,7 +111,6 @@ export function apiCompressionFilter(req: express.Request, res: express.Response
   if (type.includes('text/event-stream') || type.includes('application/x-ndjson')) return false;
   return compression.filter(req, res);
 }
-
 export function createApp(config?: Config) {
   const cfg = config ?? loadConfig();
   const app = express();

@@ -30,13 +30,12 @@ async function request(app: Express, method: string, path: string, body?: any, h
 
   return { status: res.status, body: json, headers: res.headers, raw: data };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
 
 describe('Provider error redaction', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

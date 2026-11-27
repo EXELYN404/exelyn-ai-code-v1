@@ -26,7 +26,7 @@ describe('SilvR catalog-only chat', async () => {
     expect(await new SilvrProvider().chatCompletion('synthetic-key', messages, model, { temperature: 0.2, max_tokens: 128 })).toMatchObject({ model, _routed_via: { platform: 'silvr', model } });
     expect(fetch.mock.calls[0][0]).toBe(`${SILVR_BASE_URL}/chat/completions`);
     expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: 'error', headers: { Authorization: 'Bearer synthetic-key' } });
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, messages, async temperature: 0.2, max_tokens: 128 });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, messages, temperature: 0.2, max_tokens: 128 });
   });
   it.each(['glm-5.2', '', null])('rejects a substituted or missing completion identity: %j', async id => {
     vi.spyOn(global, 'fetch').mockResolvedValue(Response.json(completion(id)));

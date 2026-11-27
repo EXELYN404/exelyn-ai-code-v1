@@ -21,7 +21,6 @@ async function insertKey(value: string): number {
     "INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled) VALUES ('cloudflare', 'test', ?, ?, ?, 'healthy', 1)",
   ).run(encrypted, iv, authTag).lastInsertRowid);
 }
-
 async function cloudflareModels(): string[] {
   return (getDb().prepare("SELECT model_id FROM models WHERE platform = 'cloudflare' AND enabled = 1").all() as { model_id: string }[])
     .map(r => r.model_id);

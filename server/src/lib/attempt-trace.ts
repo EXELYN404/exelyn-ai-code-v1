@@ -50,24 +50,20 @@ export interface AttemptTraceRecord {
   // 200 chars). Null for successful hops ('ok'/'committed').
   errorSummary: string | null;
 }
-
 export interface RequestTrace {
   records: AttemptTraceRecord[];
   // Rowid of the most recent `requests` row logged during this trace's run;
   // null until the first logRequest lands (e.g. a client abort on attempt 1).
   lastRequestRowId: number | null;
 }
-
 const storage = new AsyncLocalStorage<RequestTrace>();
 
 export function newRequestTrace(): RequestTrace {
   return { records: [], lastRequestRowId: null };
 }
-
 export function runWithRequestTrace<T>(trace: RequestTrace, fn: () => T): T {
   return storage.run(trace, fn);
 }
-
 export function getRequestTrace(): RequestTrace | undefined {
   return storage.getStore();
 }

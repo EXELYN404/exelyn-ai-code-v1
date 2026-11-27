@@ -19,7 +19,6 @@ async function makeProvider(spec?: {
     ...(spec ? { quotaProbe: spec } : {}),
   } as any);
 }
-
 async function stateRows(platform = 'openrouter') {
   return await getDb().prepare(
     'SELECT metric, limit_value, remaining_value, source FROM provider_quota_state WHERE platform = ?',

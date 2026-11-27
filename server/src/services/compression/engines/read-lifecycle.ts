@@ -11,7 +11,6 @@ function commandPath(command: string): string | null {
   const match = command.match(/(?:^|[;&|]\s*)(?:cat|sed\s+-n\s+\S+|head(?:\s+-\S+)*|tail(?:\s+-\S+)*)\s+["']?([^"'|;&\n]+)["']?/);
   return match?.[1]?.trim() ?? null;
 }
-
 function originInfo(origin: ToolCallOrigin): { kind: 'read' | 'write'; path: string } | null {
   const name = origin.name.toLowerCase();
   let args: Record<string, unknown> = {};
@@ -21,7 +20,7 @@ function originInfo(origin: ToolCallOrigin): { kind: 'read' | 'write'; path: str
   } catch {
     // Shell tools often carry a plain command string.
   }
-  const explicitPath = PATH_KEYS.map(key => args[key]).find(value => typeof value === 'string') as string | undefined;
+const explicitPath = PATH_KEYS.map(key => args[key]).find(value => typeof value === 'string') as string | undefined;
   const command = typeof args.command === 'string' ? args.command : origin.arguments;
   const path = explicitPath ?? commandPath(command);
   if (!path) return null;
@@ -29,7 +28,6 @@ function originInfo(origin: ToolCallOrigin): { kind: 'read' | 'write'; path: str
   if (WRITE_TOOLS.has(name)) return { kind: 'write', path };
   return null;
 }
-
 const readLifecycleEngine: CompressionEngine = {
   id: 'read-lifecycle',
   priority: 6,

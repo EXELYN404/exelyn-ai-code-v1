@@ -6,7 +6,7 @@ import { initDb, getDb, getUnifiedApiKey, setSetting } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import { nextMonthResetAt } from '../../services/key-budget.js';
 
-let async server: Server;
+let server: Server;
 let baseUrl: string;
 let token: string;
 let model: string;

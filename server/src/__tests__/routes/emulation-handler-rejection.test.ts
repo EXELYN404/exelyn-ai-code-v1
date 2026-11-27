@@ -9,8 +9,7 @@ let failNormalize = false;
 vi.mock('../../lib/image-normalize.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/image-normalize.js')>();
   return {
-    ...actual,
-    async normalizeMessageImages: async (...args: Parameters<typeof actual.normalizeMessageImages>) => {
+    ...actual, normalizeMessageImages: async (...args: Parameters<typeof actual.normalizeMessageImages>) => {
       if (failNormalize) throw new Error('boom from image normalization');
       return actual.normalizeMessageImages(...args);
     },
@@ -47,11 +46,12 @@ async function request(
 }
 
 // A handler that voids its promise never answers and never reaches
-// async errorHandler: the request hangs until the client gives up, and the
+//
+async errorHandler: the request hangs until the client gives up, and the
 // rejection escapes to `unhandledRejection`, which lib/process-safety-net.ts
 // treats as fatal for non-transport errors. Both surfaces must answer 500.
 describe('emulation surfaces forward handler rejections to the error handler', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

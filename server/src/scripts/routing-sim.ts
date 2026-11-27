@@ -59,7 +59,6 @@ function seed() {
     for (let f = 0; f < p.failures; f++) insHist.run(p.platform, p.modelId, 'error', 0, p.latencyMs, 'sim-fail', p.ttfbMs);
   });
 }
-
 function distribution(runs: number): Map<string, number> {
   const counts = new Map<string, number>();
   for (let i = 0; i < runs; i++) {
@@ -68,11 +67,9 @@ function distribution(runs: number): Map<string, number> {
   }
   return counts;
 }
-
 function pct(n: number, total: number): string {
   return `${((n / total) * 100).toFixed(1)}%`.padStart(6);
 }
-
 function printDistribution(title: string, counts: Map<string, number>, runs: number) {
   console.log(`\n  ${title}`);
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -81,7 +78,6 @@ function printDistribution(title: string, counts: Map<string, number>, runs: num
     console.log(`    ${name.padEnd(22)} ${pct(n, runs)}  ${bar}`);
   }
 }
-
 function printScores() {
   const { scores } = getRoutingScores();
   console.log('    model                  rel  spd  int  guard  score');
@@ -97,7 +93,6 @@ function printScores() {
     );
   }
 }
-
 function main() {
   initDb(':memory:');
   seed();
@@ -112,8 +107,7 @@ function main() {
     const tps = (p.outTokens * 1000 / p.latencyMs).toFixed(0);
     console.log(`    ${p.name.padEnd(22)} ${p.sizeLabel.padEnd(9)} success ${rate}%  ${tps} tok/s  ${p.ttfbMs}ms ttfb`);
   }
-
-  const strategies: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable'];
+const strategies: RoutingStrategy[] = ['priority', 'balanced', 'smartest', 'fastest', 'reliable'];
   for (const strat of strategies) {
     setRoutingStrategy(strat);
     refreshStatsCache(getDb(), true);

@@ -21,13 +21,11 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(col => col.name === column);
 }
-
 export function up(db: Db): void {
   if (!hasColumn(db, 'profiles', 'routing_strategy')) {
     db.prepare('ALTER TABLE profiles ADD COLUMN routing_strategy TEXT').run();
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'profiles', 'routing_strategy')) {
     db.prepare('ALTER TABLE profiles DROP COLUMN routing_strategy').run();

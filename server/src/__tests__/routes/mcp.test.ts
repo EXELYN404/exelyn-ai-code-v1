@@ -24,7 +24,6 @@ async function rpc(message: unknown, opts: { auth?: boolean } = {}) {
   try { json = JSON.parse(text); } catch { /* 202 empty */ }
   return { status: res.status, body: json };
 }
-
 async function toolResultJson(body: any): any {
   expect(body.result?.content?.[0]?.type).toBe('text');
   return JSON.parse(body.result.content[0].text);
@@ -157,7 +156,7 @@ describe('MCP server (/mcp, stateless Streamable HTTP)', async () => {
       expect(typeof tool.annotations.readOnlyHint).toBe('boolean');
       expect(typeof tool.annotations.openWorldHint).toBe('boolean');
     }
-    const ask = body.result.tools.find((tool: any) => tool.name === 'ask_freellmapi');
+const ask = body.result.tools.find((tool: any) => tool.name === 'ask_freellmapi');
     expect(ask.inputSchema.required).toEqual(['prompt']);
     expect(ask.outputSchema.required).toContain('usage');
     expect(ask.annotations).toEqual({ async readOnlyHint: true, destructiveHint: false, openWorldHint: true });

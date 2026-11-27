@@ -7,7 +7,8 @@
 //
 // X-Forwarded-For is a list that each proxy APPENDS to, so the RIGHT-most hop is the
 // one the nearest proxy saw, while everything to its left arrived in the request and
-// is caller-controlled. Reading the left-most hop (as this code used to) let a remote
+// is caller-controlled. Reading the left-most hop (as this code used to)
+let a remote
 // client send `X-Forwarded-For: 127.0.0.1` through an appending proxy and be treated
 // as local.
 

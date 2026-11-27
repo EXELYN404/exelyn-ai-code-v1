@@ -46,7 +46,6 @@ function envFlag(name: string, fallback: boolean): boolean {
   if (raw === undefined || raw.trim() === '') return fallback;
   return /^(1|true|on|yes)$/i.test(raw.trim());
 }
-
 function envNum(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw.trim() === '') return fallback;
@@ -117,7 +116,8 @@ export function isCacheableTemperature(temperature?: number | null): boolean {
 }
 
 // ── Per-request directive ──
-// `X-FreeLLM-Cache: off|on` (and the standard `Cache-Control: no-store`) let a
+// `X-FreeLLM-Cache: off|on` (and the standard `Cache-Control: no-store`)
+let a
 // caller override the global switch for one request, e.g. force a fresh
 // generation, or opt a single call into caching on an otherwise cache-off
 // install.
@@ -159,7 +159,6 @@ function stableStringify(value: unknown): string {
     .map(k => `${JSON.stringify(k)}:${stableStringify(obj[k])}`);
   return `{${parts.join(',')}}`;
 }
-
 export interface CacheKeyInput {
   model: string | undefined; // the client's `model` field ('auto'/pinned/omitted)
   messages: ChatMessage[];
@@ -194,13 +193,11 @@ export interface CacheKeyInput {
   // produced from a different compressed prompt shape.
   compression?: unknown;
 }
-
 function normModel(model: string | undefined): string {
   // Omitted and the explicit "auto" sentinel mean the same thing (let the router
   // decide), so they must share a cache bucket.
   return !model || model === 'auto' ? 'auto' : model;
 }
-
 export function computeCacheKey(input: CacheKeyInput): string {
   const canonical = stableStringify({
     v: 4, // explicit-but-default-valued sampling params dropped from the key
@@ -261,7 +258,6 @@ export interface CachedResponse {
   promptTokens: number;
   completionTokens: number;
 }
-
 export interface StoreInput {
   body: unknown;
   platform: string;
@@ -270,7 +266,6 @@ export interface StoreInput {
   promptTokens: number;
   completionTokens: number;
 }
-
 interface CacheEntry {
   body: unknown;
   platform: string;
@@ -371,7 +366,6 @@ function schedulePersist(op: () => void): void {
   drainScheduled = true;
   setImmediate(drainPendingWrites);
 }
-
 function drainPendingWrites(): void {
   drainScheduled = false;
   const ops = pendingWrites.splice(0, pendingWrites.length);
@@ -383,7 +377,6 @@ function drainPendingWrites(): void {
     }
   }
 }
-
 function scheduleRowDelete(cacheKey: string): void {
   schedulePersist(() => {
     getDb().prepare('DELETE FROM response_cache WHERE cache_key = ?').run(cacheKey);
@@ -411,7 +404,6 @@ function scheduleHitCountFlush(): void {
   }, HIT_FLUSH_DELAY_MS);
   hitFlushTimer.unref();
 }
-
 function dropPendingHitCounts(): void {
   dirtyHitCounts.clear();
   if (hitFlushTimer) clearTimeout(hitFlushTimer);
@@ -645,7 +637,6 @@ export interface CachedStreamResponse {
   promptTokens: number;
   completionTokens: number;
 }
-
 export interface StoreStreamInput {
   frames: string[];
   platform: string;
@@ -766,7 +757,7 @@ export function getCacheStats(): CacheStats {
     savedPromptTokens += entry.hitCount * entry.promptTokens;
     savedCompletionTokens += entry.hitCount * entry.completionTokens;
   }
-  const lookups = lookupHits + lookupMisses;
+const lookups = lookupHits + lookupMisses;
   return {
     entries: store.size + streamStore.size,
     totalHits,

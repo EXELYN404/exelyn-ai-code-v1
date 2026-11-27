@@ -23,7 +23,6 @@ import { markKeyHealthyFromRequest } from './health.js';
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
-
 export interface ModerationModelRow {
   platform: string;
   modelId: string;
@@ -33,13 +32,11 @@ export interface ModerationModelRow {
   iv: string;
   authTag: string;
 }
-
 export interface ModerationResult {
   provider: string;
   model: string;
   result: Record<string, unknown>;
 }
-
 export class ModerationError extends Error {
   status: number;
   /** Seconds the caller should wait before retrying (429 exhaustion). */
@@ -54,12 +51,10 @@ export class ModerationError extends Error {
 /* ------------------------------------------------------------------ */
 /*  Provider registry (hardcoded for v1)                               */
 /* ------------------------------------------------------------------ */
-
 interface ModerationEndpoint {
   baseUrl: string;
   modelId: string;
 }
-
 const MODERATION_MODELS: Record<string, ModerationEndpoint> = {
   openai:     { baseUrl: 'https://api.openai.com',     modelId: 'omni-moderation-latest' },
   openrouter: { baseUrl: 'https://openrouter.ai/api',  modelId: 'openai/omni-moderation-latest' },
@@ -71,7 +66,6 @@ const PLATFORM_ORDER = ['openai', 'openrouter', 'nvidia'] as const;
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
-
 export async function listModerationModels(): ModerationModelRow[] {
   const db = getDb();
   const rows: ModerationModelRow[] = [];
@@ -104,17 +98,15 @@ export async function listModerationModels(): ModerationModelRow[] {
   }
   return rows;
 }
-
 async function getDefaultModel(): string | null {
   const models = listModerationModels();
   return models.length > 0 ? models[0].modelId : null;
 }
-
 export async function resolveModel(requestedModel: string | undefined): string | null {
   if (!requestedModel || requestedModel === 'text-moderation-stable' || requestedModel === 'text-moderation-latest') {
     return getDefaultModel();
   }
-  const models = listModerationModels();
+const models = listModerationModels();
   const match = models.find(m => m.modelId === requestedModel);
   return match ? match.modelId : getDefaultModel();
 }
@@ -122,7 +114,6 @@ export async function resolveModel(requestedModel: string | undefined): string |
 /* ------------------------------------------------------------------ */
 /*  Provider call                                                      */
 /* ------------------------------------------------------------------ */
-
 async function callProvider(
   row: ModerationModelRow,
   apiKey: string,
@@ -143,8 +134,7 @@ async function callProvider(
     const body = await res.text().catch(() => '');
     throw new ModerationError(`moderation provider ${row.platform} returned ${res.status}: ${body.slice(0, 200)}`, res.status);
   }
-
-  const json = await res.json() as Record<string, unknown>;
+const json = await res.json() as Record<string, unknown>;
   if (!json.results || !Array.isArray(json.results)) {
     throw new ModerationError('upstream returned malformed moderation response', 502);
   }
@@ -154,7 +144,6 @@ async function callProvider(
 /* ------------------------------------------------------------------ */
 /*  Logging                                                            */
 /* ------------------------------------------------------------------ */
-
 async function logModerationRequest(
   row: ModerationModelRow,
   status: 'success' | 'error',
@@ -178,7 +167,6 @@ async function logModerationRequest(
 /* ------------------------------------------------------------------ */
 /*  Main entry point                                                   */
 /* ------------------------------------------------------------------ */
-
 export async function runModerations(
   model: string | undefined,
   inputs: string[],
@@ -190,8 +178,7 @@ export async function runModerations(
       503,
     );
   }
-
-  const models = listModerationModels();
+const models = listModerationModels();
   // A default/legacy request walks EVERY available platform in order — each
   // provider calls its own catalog model, which is what makes the cross-
   // platform failover below real (OpenRouter's omni-moderation id carries an
@@ -206,8 +193,7 @@ export async function runModerations(
   if (chain.length === 0) {
     throw new ModerationError(`No enabled providers for moderation model '${resolved}'.`, 503);
   }
-
-  let lastError: ModerationError | null = null;
+let lastError: ModerationError | null = null;
   // #1158: a moderation call spends real provider quota, so a key at its
   // monthly cap must not serve one. Every other inference surface checks the
   // caps before dispatch (router, embeddings, media, search); moderation was
@@ -224,7 +210,7 @@ export async function runModerations(
       budgetBlocked = true;
       continue;
     }
-    const started = Date.now();
+const started = Date.now();
     try {
       const json = await callProvider(row, apiKey, inputs);
       logModerationRequest(row, 'success', Date.now() - started, null);

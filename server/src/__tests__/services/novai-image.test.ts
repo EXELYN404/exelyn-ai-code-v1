@@ -10,7 +10,7 @@ import * as imageLibrary from '../../lib/image-normalize.js';
 const model = 'cogview-3-flash';
 const url = 'https://maas-watermark-prod-new.cn-wlcb.ufileos.com/image.png?Signature=test';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
-let async jpeg: Buffer, png: Buffer;
+let jpeg: Buffer, png: Buffer;
 beforeAll(async () => {
   const options = { create: { width: 16, height: 8, channels: 3 as const, background: '#ff0000' } };
   jpeg = await sharp(options).jpeg().toBuffer();

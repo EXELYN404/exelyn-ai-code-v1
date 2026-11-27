@@ -65,13 +65,11 @@ class AnswerFilter {
   push(text: string): string { return this.inner.push(this.outer.push(text)); }
   flush(): string { return this.inner.push(this.outer.flush()) + this.inner.flush(); }
 }
-
 async function checkModel(model: string): void {
   if (!CHAT_MODELS.has(model)) {
     throw providerRequestError('NovAI chat supports only the tested daily-free GLM routes', 'model');
   }
 }
-
 async function checkIdentity(requested: string, returned: unknown): void {
   if (returned !== requested) {
     throw Object.assign(new Error('NovAI returned a different or missing model identity'), { status: 502 });
@@ -85,8 +83,7 @@ export class NovaiProvider extends OpenAICompatProvider {
     super({ platform: 'novai', name: 'NovAI', baseUrl: NOVAI_BASE_URL });
   }
   override get supportsKeyValidation(): boolean { return false; }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     if (!apiKey.trim()) return { valid: false, error: 'NovAI API key is required' };
     // /models is public and cannot authenticate a credential. Do not spend a
     // video generation (or pretend that a public roster validates the key).

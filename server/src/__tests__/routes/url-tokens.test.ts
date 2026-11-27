@@ -28,7 +28,7 @@ async function request(
 }
 
 describe('revocable URL-token aliases', async () => {
-  let async app: Express;
+  let app: Express;
   let dashboardToken: string;
 
   beforeAll(async () => {

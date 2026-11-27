@@ -64,7 +64,7 @@ describe('POST /api/auth/desktop-session (#1399)', async () => {
     const status = await call(app(), 'GET', '/api/auth/status');
     expect(status.body).toMatchObject({ authenticated: false, desktop: true });
 
-    const res = await call(app(), 'POST', '/api/auth/desktop-session', { 'sec-fetch-site': 'same-origin', async origin: 'http://127.0.0.1:31415' });
+    const res = await call(app(), 'POST', '/api/auth/desktop-session', { 'sec-fetch-site': 'same-origin', origin: 'http://127.0.0.1:31415' });
     expect(res.status).toBe(200);
     expect(validateSession(res.body.token)?.email).toBe('desktop@localhost');
     expect(userCount()).toBe(1);

@@ -5,7 +5,8 @@ import { resolveQuirksByModel, quirkKey, listQuirkDefinitions } from '../../serv
 // The quirks layer is the catalog product's data integrity: one quirk is
 // applied to many models by selector parameters (migrateQuirksV1). These lock
 // the platform / glob / global selectors and the resolver that the catalog
-// export depends on.
+//
+export depends on.
 describe('quirks resolution (migrateQuirksV1)', () => {
   beforeAll(() => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -28,7 +29,7 @@ describe('quirks resolution (migrateQuirksV1)', () => {
 
   it('applies a glob quirk only to matching model ids', () => {
     // or-ultra-hangs targets openrouter '*nemotron-3-ultra*'
-    const ultra = getDb()
+const ultra = getDb()
       .prepare("SELECT model_id FROM models WHERE platform = 'openrouter' AND model_id GLOB '*nemotron-3-ultra*'")
       .get() as { model_id: string } | undefined;
     if (ultra) expect(slugsFor('openrouter', ultra.model_id)).toContain('or-ultra-hangs');

@@ -75,7 +75,6 @@ export async function formatResetEta(soonestResetMs: number | null | undefined, 
   if (mins < 90) return `~${mins}m`;
   return `~${Math.round(mins / 60)}h`;
 }
-
 const EXHAUSTION_ADVICE = 'Add more API keys or wait for rate limits to reset.';
 
 // Roll the per-model diagnostics (see RouteError.diagnostics) up into a short,
@@ -100,9 +99,8 @@ export async function summarizeExhaustion(
   if (!diag || diag.length === 0) {
     return `All models exhausted. ${EXHAUSTION_ADVICE}${etaSuffix}${keylessSuffix}`;
   }
-
-  const counts: Record<string, number> = {};
-  const bump = async (async bucket: string) => { counts[bucket] = (counts[bucket] ?? 0) + 1; };
+const counts: Record<string, number> = {};
+  const bump = async (bucket: string) => { counts[bucket] = (counts[bucket] ?? 0) + 1; };
   for (const line of diag) {
     const l = line.toLowerCase();
     if (l.includes('no provider registered')) bump('unsupported provider');
@@ -131,7 +129,6 @@ export async function summarizeExhaustion(
   const total = diag.length;
   return `All models exhausted: ${total} route${total === 1 ? '' : 's'} checked (${parts.join(', ')}). ${EXHAUSTION_ADVICE}${etaSuffix}${keylessSuffix}`;
 }
-
 interface KeyRow {
   id: number;
   platform: string;
@@ -193,7 +190,6 @@ export interface ChainRow {
    */
   profile_strategy?: string | null;
 }
-
 export interface RouteResult {
   provider: BaseProvider;
   modelId: string;
@@ -397,7 +393,6 @@ let settingsCacheForced = false;
 async function settingsCacheActive(): boolean {
   return settingsCacheForced || process.env.NODE_ENV !== 'test';
 }
-
 async function invalidateRouterSettingsCache(): void {
   settingsCache = null;
 }
@@ -407,7 +402,6 @@ export async function setRouterSettingsCacheForTests(on: boolean): void {
   settingsCacheForced = on;
   settingsCache = null;
 }
-
 function await getSetting(key: string): string | undefined {
   if (!settingsCacheActive()) return dbGetSetting(key);
   const db = getDb();
@@ -420,7 +414,6 @@ function await getSetting(key: string): string | undefined {
   settingsCache.map.set(key, value);
   return value;
 }
-
 function await setSetting(key: string, value: string): void {
   dbSetSetting(key, value);
   invalidateRouterSettingsCache();
@@ -434,7 +427,7 @@ export const HEADROOM_RAMP_START_KEY = 'routing_headroom_ramp_start';
 export const HEADROOM_FLOOR_KEY = 'routing_headroom_floor';
 
 export async function getHeadroomThresholds(): { rampStart: number | undefined; floor: number | undefined } {
-  const read = async (async key: string): number | undefined => {
+  const read = async (key: string): number | undefined => {
     const raw = await getSetting(key);
     if (raw === undefined || raw.trim() === '') return undefined;
     const n = Number(raw);
@@ -446,7 +439,7 @@ export async function getHeadroomThresholds(): { rampStart: number | undefined; 
 // null clears a threshold back to the default; undefined leaves it untouched.
 export async function setHeadroomThresholds(rampStart?: number | null, floor?: number | null): void {
   const db = getDb();
-  const apply = async (async key: string, value: number | null | undefined): void => {
+  const apply = async (key: string, value: number | null | undefined): void => {
     if (value === undefined) return;
     if (value === null) {
       await db.prepare('DELETE FROM settings WHERE key = ?').run(key); // back to default
@@ -510,7 +503,6 @@ export async function isProviderMomentAttributionEnabled(): boolean {
   }
   return await getSetting(PROVIDER_MOMENT_ATTRIBUTION_KEY) === '1';
 }
-
 export async function setProviderMomentAttribution(enabled: boolean): void {
   if (enabled) {
     await setSetting(PROVIDER_MOMENT_ATTRIBUTION_KEY, '1');
@@ -575,7 +567,6 @@ export async function getRoutingStrategy(): RoutingStrategy {
     ? (raw as RoutingStrategy)
     : DEFAULT_STRATEGY;
 }
-
 export async function setRoutingStrategy(strategy: RoutingStrategy): void {
   if (!VALID_STRATEGIES.includes(strategy)) {
     throw new Error(`Unknown routing strategy: ${strategy}`);
@@ -590,7 +581,6 @@ export async function setRoutingStrategy(strategy: RoutingStrategy): void {
 export async function getExploreEnabled(): boolean {
   return await getSetting(EXPLORE_KEY) === '1';
 }
-
 export async function setExploreEnabled(enabled: boolean): void {
   await setSetting(EXPLORE_KEY, enabled ? '1' : '0');
 }
@@ -651,7 +641,6 @@ export async function getKeySelectionStrategy(): KeySelectionStrategy {
     ? (raw as KeySelectionStrategy)
     : DEFAULT_KEY_SELECTION;
 }
-
 export async function setKeySelectionStrategy(strategy: KeySelectionStrategy): void {
   if (!VALID_KEY_SELECTIONS.includes(strategy)) {
     throw new Error(`Unknown key selection strategy: ${strategy}`);
@@ -679,13 +668,12 @@ export async function getCustomWeights(): RoutingWeights {
   }
   return { ...BANDIT_PRESETS.balanced };
 }
-
 export async function setCustomWeights(weights: RoutingWeights): void {
   const { reliability, speed, intelligence } = weights;
   if (![reliability, speed, intelligence].every(v => Number.isFinite(v) && v >= 0)) {
     throw new Error('Custom weights must be non-negative numbers');
   }
-  const sum = reliability + speed + intelligence;
+const sum = reliability + speed + intelligence;
   if (sum <= 0) {
     throw new Error('Custom weights must not all be zero');
   }
@@ -763,7 +751,6 @@ async function communityPriorState(): { map: CommunityPriorMap; enabled: boolean
   communityPriorCacheTime = now;
   return communityPriorCache;
 }
-
 async function invalidateCommunityPriorCache(): void {
   communityPriorCache = null;
 }
@@ -772,7 +759,6 @@ async function invalidateCommunityPriorCache(): void {
 export async function getCommunityPriorEnabled(): boolean {
   return communityPriorState().enabled;
 }
-
 export async function setCommunityPriorEnabled(enabled: boolean): void {
   await setSetting(COMMUNITY_PRIOR_ENABLED_KEY, enabled ? '1' : '0');
   invalidateCommunityPriorCache();
@@ -823,7 +809,6 @@ export async function effectiveRoutingStrategy(): RoutingStrategy {
   if (strategy !== 'decision') return strategy;
   return getClientContext().routingStrategy ?? 'balanced';
 }
-
 async function weightsFor(strategy: RoutingStrategy): RoutingWeights | null {
   return weightsWithPeak(strategy).weights;
 }
@@ -901,7 +886,6 @@ async function customEndpointScopes(db: Db): Map<number, string> {
     .all() as { id: number; base_url: string | null }[];
   return new Map(rows.map(r => [r.id, endpointScopeForBaseUrl(r.base_url)]));
 }
-
 export async function refreshStatsCache(db: Db, force = false): void {
   if (!force && statsCache && Date.now() - statsCacheTime < CACHE_TTL_MS) return;
 
@@ -951,8 +935,8 @@ export async function refreshStatsCache(db: Db, force = false): void {
   // times out constantly can no longer keep a stellar speed number just because
   // its handful of successes were quick.
   interface Acc { wSucc: number; wFail: number; wOut: number; wLat: number; wTtfbSum: number; wTtfbCnt: number; wTimeouts: number }
-  const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
-  const addBucket = async (async a: Acc, w: number, b: (typeof buckets)[number]): void => {
+const emptyAcc = (): Acc => ({ wSucc: 0, wFail: 0, wOut: 0, wLat: 0, wTtfbSum: 0, wTtfbCnt: 0, wTimeouts: 0 });
+  const addBucket = async (a: Acc, w: number, b: (typeof buckets)[number]): void => {
     a.wSucc += w * b.successes;
     a.wFail += w * (b.total - b.successes);
     a.wOut += w * b.succ_out;
@@ -999,8 +983,7 @@ export async function refreshStatsCache(db: Db, force = false): void {
     const key = modelStatsKey(r.platform, r.model_id, scopeOf(r.platform, r.key_id));
     usageMap.set(key, (usageMap.get(key) ?? 0) + r.used);
   }
-
-  const next = new Map<string, ModelStats>();
+const next = new Map<string, ModelStats>();
   for (const [key, a] of acc) {
     next.set(key, {
       successes: a.wSucc,
@@ -1017,8 +1000,7 @@ export async function refreshStatsCache(db: Db, force = false): void {
       next.set(key, { successes: 0, failures: 0, tokPerSec: 0, avgTtfbMs: null, monthlyUsedTokens: used, speedSamples: 0 });
     }
   }
-
-  const nextKeys = new Map<string, KeyStats>();
+const nextKeys = new Map<string, KeyStats>();
   for (const [kk, a] of keyAcc) {
     nextKeys.set(kk, {
       successes: a.wSucc,
@@ -1135,7 +1117,7 @@ async function usableKeyCountsByPlatform(db: Db): Map<string, number> {
   if (cachesEnabled() && keyCountsCache && keyCountsCache.db === db && Date.now() - keyCountsCache.at < KEY_COUNTS_TTL_MS) {
     return keyCountsCache.map;
   }
-  const rows = await db.prepare(
+const rows = await db.prepare(
     "SELECT platform, COUNT(*) AS count FROM api_keys WHERE enabled = 1 AND status IN ('healthy', 'unknown') GROUP BY platform"
   ).all() as { platform: string; count: number }[];
   const map = new Map(rows.map(r => [r.platform, r.count]));
@@ -1166,8 +1148,7 @@ async function scoreChainEntry(
   } else {
     reliability = expectedReliability(successes, failures, community);
   }
-
-  const speed = speedScore(stats?.tokPerSec ?? 0, stats?.avgTtfbMs ?? null);
+const speed = speedScore(stats?.tokPerSec ?? 0, stats?.avgTtfbMs ?? null);
   const intelligence = intelligenceScore(
     intelligenceComposite(entry.size_label, entry.intelligence_rank), intelMin, intelMax,
   );
@@ -1234,7 +1215,7 @@ export async function applyReliabilityFloor(chain: ChainRow[]): ChainRow[] {
       kept.push(e); // not enough signal yet — keep exploring
       continue;
     }
-    const rel = expectedReliability(
+const rel = expectedReliability(
       stats!.successes, stats!.failures,
       activeCommunityPrior(e.platform, e.model_id, e.endpoint_scope),
     );
@@ -1327,7 +1308,6 @@ async function orderChain(chain: ChainRow[], strategy: RoutingStrategy, sampled 
     .sort((a, b) => tier(a.e) - tier(b.e) || b.s - a.s || a.e.priority - b.e.priority)
     .map(x => x.e);
 }
-
 export interface ResolvedChain {
   chain: ChainRow[];
   strategyKey: string;
@@ -1339,7 +1319,6 @@ export interface ResolvedChain {
    *  `auto:<chain-name>`, where the operator's global strategy is what governs. */
   strategyOverride?: PresetStrategy;
 }
-
 const GLOBAL_SORT_ALIASES: Record<string, string> = {
   smart: 'smart', smartest: 'smart', intelligence: 'smart',
   fast: 'fast', fastest: 'fast', speed: 'fast',
@@ -1384,7 +1363,6 @@ const CHAIN_CACHE_TTL_MS = 1_000;
 function cachesEnabled(): boolean {
   return process.env.NODE_ENV !== 'test';
 }
-
 async function getActiveChain(db: Db, userId?: string): Promise<ChainRow[]> {
   const profileId = await Promise.resolve(getActiveProfileId(db as any, userId as any));
   const cacheKey = `${profileId ?? 'none'}:${userId ?? 'global'}`;
@@ -1392,7 +1370,7 @@ async function getActiveChain(db: Db, userId?: string): Promise<ChainRow[]> {
       && Date.now() - chainCache.at < CHAIN_CACHE_TTL_MS) {
     return chainCache.rows.slice();
   }
-  let rows: ChainRow[];
+let rows: ChainRow[];
   if (profileId != null) {
     rows = await db.prepare(`
       SELECT pm.model_db_id, pm.priority, pm.enabled,
@@ -1424,7 +1402,6 @@ async function getActiveChain(db: Db, userId?: string): Promise<ChainRow[]> {
   chainCache = { db, profileId, rows, at: Date.now(), cacheKey } as any;
   return rows.slice();
 }
-
 async function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
   const profile = await db.prepare("SELECT id FROM profiles WHERE LOWER(name) = ?").get(name.toLowerCase()) as { id: number } | undefined;
   if (!profile) return null;
@@ -1443,7 +1420,6 @@ async function getChainByProfileName(db: Db, name: string): ChainRow[] | null {
     ORDER BY pm.priority ASC
   `).all(profile.id) as ChainRow[];
 }
-
 async function getChainByGlobalSort(db: Db, globalAxis: string): ChainRow[] {
   // A global sort ignores the chain's ORDER, not its enable flags: a model the
   // operator switched off — in the catalog or just for auto routing — stays off
@@ -1493,25 +1469,21 @@ async function activeChainOrThrow(db: Db): ChainRow[] {
   err.status = 400;
   throw err;
 }
-
 export async function resolveRoutingChain(modelString: string | undefined): ResolvedChain {
   const db = getDb();
 
   if (!modelString || modelString.toLowerCase() === 'auto') {
     return { chain: activeChainOrThrow(db), strategyKey: 'auto' };
   }
-
-  const lower = modelString.toLowerCase();
+const lower = modelString.toLowerCase();
   if (!lower.startsWith('auto:')) {
     return { chain: activeChainOrThrow(db), strategyKey: 'auto' };
   }
-
-  const suffix = lower.slice('auto:'.length).trim();
+const suffix = lower.slice('auto:'.length).trim();
   if (!suffix) {
     return { chain: activeChainOrThrow(db), strategyKey: 'auto' };
   }
-
-  const globalAxis = GLOBAL_SORT_ALIASES[suffix];
+const globalAxis = GLOBAL_SORT_ALIASES[suffix];
   if (globalAxis) {
     const chain = getChainByGlobalSort(db, globalAxis);
     if (chain.length === 0) {
@@ -1527,15 +1499,13 @@ export async function resolveRoutingChain(modelString: string | undefined): Reso
       strategyOverride: GLOBAL_AXIS_STRATEGY[globalAxis] ?? 'balanced',
     };
   }
-
-  const chain = getChainByProfileName(db, suffix);
+const chain = getChainByProfileName(db, suffix);
   if (!chain) {
     const err = new Error(`Profile '${suffix}' not found. Use 'auto' for the default profile, or call /v1/models for available options.`) as any;
     err.status = 400;
     throw err;
   }
-
-  const enabledModels = chain.filter(e => e.enabled);
+const enabledModels = chain.filter(e => e.enabled);
   if (enabledModels.length === 0) {
     const err = new Error(`Profile '${suffix}' has no enabled models. Add models to this profile in the dashboard.`) as any;
     err.status = 400;
@@ -1644,7 +1614,6 @@ async function cachedDecrypt(keyId: number, ct: string, iv: string, authTag: str
   decryptCache.set(keyId, { ct, plain });
   return plain;
 }
-
 async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: Set<string>, diag?: string[]): RouteResult | null {
   const db = getDb();
   const label = `${entry.platform}/${entry.model_id}`;
@@ -1653,7 +1622,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     diag?.push(`${label}: no provider registered`);
     return null;
   }
-  const provider = getProvider(entry.platform as Platform)!;
+const provider = getProvider(entry.platform as Platform)!;
   // #1741: legacy rows can exist for platforms whose adapter refuses chat
   // (registered before the gate). They can only ever fail, so drop them from
   // the walk here instead of spending an attempt and a cooldown on each.
@@ -1662,8 +1631,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     diag?.push(`${label}: platform does not serve chat completions`);
     return null;
   }
-
-  const allKeys = await db.prepare(
+const allKeys = await db.prepare(
     `SELECT * FROM api_keys WHERE platform = ? AND enabled = 1 AND status IN ('healthy', 'unknown') ${userId ? 'AND user_id = ?' : ''}`
   ).all(...(userId ? [entry.platform, userId] : [entry.platform])) as KeyRow[];
   if (allKeys.length === 0) {
@@ -1684,7 +1652,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
   // Tally the gate that rejected each key, so the exhaustion diagnostic can say
   // *why* a model with keys still couldn't serve (all on cooldown vs over quota).
   const skipTally: Record<string, number> = {};
-  const note = async (async reason: string) => { skipTally[reason] = (skipTally[reason] ?? 0) + 1; };
+  const note = async (reason: string) => { skipTally[reason] = (skipTally[reason] ?? 0) + 1; };
 
   const limits = {
     rpm: entry.rpm_limit,
@@ -1727,8 +1695,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     idx++;
 
     if (endpointKeyIds && !endpointKeyIds.has(key.id)) { note('custom-key-mismatch'); continue; }
-
-    const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
+const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
     if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
 
     if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
@@ -1756,8 +1723,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     // gates above. The Retry-After (next-month boundary) surfaces through the
     // fallback exhaustion path rather than blocking here.
     if (!checkMonthlyBudget(key.id, estimatedTokens).allowed) { note('monthly-budget-cap'); continue; }
-
-    let decryptedKey: string;
+let decryptedKey: string;
     try {
       decryptedKey = cachedDecrypt(key.id, key.encrypted_key, key.iv, key.auth_tag);
     } catch {
@@ -1770,8 +1736,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     // upstream says when they are gone: Cloudflare bills instead. Skip a key
     // whose account has reached today's neuron cap (services/cloudflare-neurons.ts).
     if (entry.platform === 'cloudflare' && !cloudflareNeuronsAvailable(decryptedKey)) { note('cloudflare-neuron-cap'); continue; }
-
-    const resolvedProvider = entry.platform === 'custom'
+const resolvedProvider = entry.platform === 'custom'
       ? resolveProvider('custom', key.base_url)
       : provider;
     if (!resolvedProvider) { note('no-resolved-provider'); continue; }
@@ -1782,7 +1747,7 @@ async function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipK
     const proxyUrl = decryptProxyUrl(key);
     const budget = reserveMonthlyBudget(key.id, estimatedTokens);
     if (!budget.allowed) { note('monthly-budget-cap'); continue; }
-    const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
+const leaseId = acquireLease(entry.platform, entry.model_id, key.id, estimatedTokens);
     return {
       async provider: resolvedProvider,
       modelId: entry.model_id,
@@ -1995,7 +1960,6 @@ export async function routePinnedModel(modelDbId: number, estimatedTokens = 1000
   if (!rowFitsRequestSize(entry, estimatedTokens)) return null;
   return selectKeyForModel(entry, estimatedTokens, skipKeys);
 }
-
 async function rowFitsRequestSize(entry: ChainRow, estimatedTokens: number): boolean {
   if (!fitsContextWindowStrict(entry.context_window, estimatedTokens)) return false;
   return entry.tpm_limit == null || estimatedTokens <= entry.tpm_limit;
@@ -2139,7 +2103,7 @@ export async function getOrderedFusionChain(estimatedTokens: number, exactOutput
   // rather than handing back an empty chain — a request packed to the
   // advertised window keeps its one attempt (the mid-chain context_too_large
   // 400 is classified and retried downstream).
-  const passesContextGate = async (async e: ChainRow, allowMarginViolators: boolean) => {
+  const passesContextGate = async (e: ChainRow, allowMarginViolators: boolean) => {
     // A null context_window means "unknown", not "zero": same convention the
     // auto-router uses, so an unspecified window is never itself a reason to skip.
     if (fitsContextWindow(e.platform, e.context_window, estimatedTokens, exactOutputReserve)) return true;
@@ -2532,7 +2496,6 @@ export interface RoutingScore {
   score: number;
   totalRequests: number; // decay-weighted observations
 }
-
 export async function getRoutingScores(): { strategy: RoutingStrategy; keySelectionStrategy: KeySelectionStrategy; weights: RoutingWeights | null; customWeights: RoutingWeights; exploreEnabled: boolean; peakAdjusted: boolean; peakHours: PeakHoursConfig; scores: RoutingScore[] } {
   const db = getDb();
   const strategy = getRoutingStrategy();

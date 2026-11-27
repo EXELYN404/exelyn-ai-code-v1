@@ -138,7 +138,6 @@ export async function normalizeProxyUrl(url: string): string {
   if (!trimmed || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
   return `http://${trimmed}`;
 }
-
 async function pickProxySource(dbValue: string): { url: string; source: string } {
   const explicit = readEnv('PROXY_URL');
   if (explicit) return { url: explicit, source: 'PROXY_URL' };
@@ -203,7 +202,7 @@ export async function parseScutilProxy(out: string): { url: string; source: stri
   if (httpEnabled && httpHost) {
     return { url: `${httpHost}:${httpPort}`, source: 'system(macOS)' };
   }
-  const socksEnabled = kv('SOCKSEnable') === '1';
+const socksEnabled = kv('SOCKSEnable') === '1';
   const socksHost = kv('SOCKSProxy');
   const socksPort = kv('SOCKSPort') || '1080';
   if (socksEnabled && socksHost) {
@@ -374,7 +373,7 @@ async function enforceRelayUrlPolicy(): void {
     _proxyMode = 'forward';
     return;
   }
-  const error = fetchRelayUrlError(_proxyUrl);
+const error = fetchRelayUrlError(_proxyUrl);
   if (error) console.warn(`[proxy] ${error}`);
 }
 
@@ -395,7 +394,6 @@ export async function restoreProxySettings(): void {
   applyProxyEnabled(getSetting('proxy_enabled') !== '0'); // default: enabled
   applyProxyBypass(getSetting('proxy_bypass') ?? '');
 }
-
 export async function getProxyUrl(): string {
   return _proxyUrl;
 }
@@ -409,7 +407,6 @@ export async function applyProxyMode(dbValue: string): void {
   _proxyMode = candidate === 'fetch-relay' ? 'fetch-relay' : 'forward';
   enforceRelayUrlPolicy();
 }
-
 export async function getProxyMode(): ProxyMode {
   return _proxyMode;
 }
@@ -421,7 +418,6 @@ export async function getProxyMode(): ProxyMode {
 export async function applyFetchRelayToken(dbValue: string): void {
   _fetchRelayToken = readEnv('FETCH_RELAY_TOKEN') || dbValue.trim();
 }
-
 export async function getFetchRelayToken(): string {
   return _fetchRelayToken;
 }
@@ -432,7 +428,6 @@ export async function encodeFetchRelayToken(value: string): string {
   const trimmed = value.trim();
   return trimmed ? JSON.stringify(encrypt(trimmed)) : '';
 }
-
 async function decodeFetchRelayToken(value: string): string {
   if (!value) return '';
   try {
@@ -450,7 +445,6 @@ export async function applyProxyEnabled(enabled: boolean): void {
   _proxyEnabled = enabled;
   if (!enabled) console.log('[proxy] Disabled — requests go direct.');
 }
-
 export async function isProxyEnabled(): boolean {
   return _proxyEnabled;
 }
@@ -467,7 +461,6 @@ export async function applyProxyBypass(platformsCsv: string): void {
     console.log(`[proxy] Bypass for: ${[..._bypassPlatforms].join(', ')}`);
   }
 }
-
 export async function getProxyBypassPlatforms(): string[] {
   return [..._bypassPlatforms];
 }
@@ -541,8 +534,7 @@ async function resolveDispatcher(): Promise<{ dispatcher: unknown; isSocks: bool
       cached = { dispatcher, proxyUrl: _proxyUrl, isSocks: true, ts: now };
       return { dispatcher, isSocks: true };
     }
-
-    const ProxyAgentCtor = await loadHttpProxyAgent();
+const ProxyAgentCtor = await loadHttpProxyAgent();
     const dispatcher = new ProxyAgentCtor({ uri: _proxyUrl });
     cached = { dispatcher, proxyUrl: _proxyUrl, isSocks: false, ts: now };
     return { dispatcher, isSocks: false };
@@ -601,7 +593,7 @@ export async function describeAbort(
   if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     return `${p}, ${t}`;
   }
-  const seconds = Math.max(1, Math.round(timeoutMs / 1000));
+const seconds = Math.max(1, Math.round(timeoutMs / 1000));
   return `${p}, ${t}, ${seconds}s`;
 }
 
@@ -627,7 +619,7 @@ export async function describeFetchFailure(err: unknown, url: string, platform?:
   if (!code) return;
   let host = '';
   try { host = new URL(url).hostname; } catch { /* leave it out */ }
-  const proxied = _proxyEnabled && !!(perKeyProxyStore.getStore() || _proxyUrl) && !shouldBypassProxy(url, platform);
+const proxied = _proxyEnabled && !!(perKeyProxyStore.getStore() || _proxyUrl) && !shouldBypassProxy(url, platform);
   const parts = [code, host, proxied ? 'via proxy' : ''].filter(Boolean);
   err.message = `fetch failed (${parts.join(' ')})`;
 }
@@ -682,7 +674,6 @@ export async function socksHostnameLookup(
 ): void {
   callback(null, hostname, 4);
 }
-
 async function socksFetch(
   urlStr: string,
   init: RequestInit | undefined,
@@ -702,8 +693,7 @@ async function socksFetch(
       headers[k.toLowerCase()] = v;
     }
   }
-
-  const signal = init?.signal;
+const signal = init?.signal;
   const startedAt = Date.now();
 
   // Socket guard for the SOCKS fallback path — deliberately NOT `timeoutMs`.
@@ -731,7 +721,7 @@ async function socksFetch(
   // its own marked reason (newClientAbortError in lib/error-classify.ts) —
   // preserve it so the failure isn't misclassified downstream as a provider
   // timeout; a plain timer abort keeps the tagged AbortError.
-  const abortRejection = async (): async Error => {
+  const abortRejection = async (): Error => {
     const reason = signal?.reason;
     return reason instanceof Error && reason.name !== 'AbortError' && reason.name !== 'TimeoutError'
       ? async reason
@@ -744,7 +734,7 @@ async function socksFetch(
       port,
       path: url.pathname + url.search,
       method,
-      headers: { ...headers, async host: url.hostname },
+      headers: { ...headers, host: url.hostname },
       agent,
       servername: isTls ? url.hostname : undefined,
       rejectUnauthorized: true,
@@ -760,8 +750,7 @@ async function socksFetch(
         reject(abortRejection());
         return;
       }
-
-      const status = res.statusCode ?? 0;
+const status = res.statusCode ?? 0;
       const statusText = res.statusMessage ?? '';
 
       const body = new ReadableStream({
@@ -847,8 +836,7 @@ export async function proxyFetch(
       // below so the operator sees why instead of a confusing empty body.
       init = { ...init, redirect: 'manual' };
     }
-
-    const response = await dispatchFetch(url, init, platform, requestType, timeoutMs);
+const response = await dispatchFetch(url, init, platform, requestType, timeoutMs);
 
     if (platform === 'custom' && REDIRECT_STATUSES.has(response.status)) {
       const location = response.headers.get('location') ?? 'an unspecified location';
@@ -880,7 +868,6 @@ async function requiresOutboundProxy(platform?: string): boolean {
     .split(',')
     .some(value => value.trim().toLowerCase() === platform.toLowerCase());
 }
-
 async function proxyRequiredError(platform: string | undefined, reason: string): Error {
   return Object.assign(
     new Error(`Outbound proxy required for ${platform ?? 'unknown'}: ${reason}`),
@@ -904,7 +891,7 @@ export async function openProviderWebSocket(url: string, platform: string, optio
     if (!resolved || resolved.isSocks) throw new Error('Native WebSockets require a working HTTP/HTTPS forward proxy; no direct fallback was attempted');
     dispatcher = resolved.dispatcher;
   }
-  const { WebSocket } = await import('undici');
+const { WebSocket } = await import('undici');
   return new WebSocket(url, { ...options, ...(dispatcher ? { dispatcher: dispatcher as import('undici').Dispatcher } : {}) });
 }
 
@@ -955,8 +942,7 @@ async function dispatchFetch(
   if (_proxyMode === 'fetch-relay' && _proxyUrl) {
     return fetchRelayFetch(_proxyUrl, url, init, _fetchRelayToken);
   }
-
-  const resolved = await resolveDispatcher();
+const resolved = await resolveDispatcher();
 
   // For required platforms, a missing/failed proxy agent is never a
   // reason to attempt direct egress (including cached constructor failures).
@@ -1028,7 +1014,7 @@ async function resolvePerKeyDispatcher(proxyUrl: string): Promise<{ dispatcher: 
       rememberPerKeyDispatcher(proxyUrl, { dispatcher, isSocks: true, ts: now });
       return { dispatcher, isSocks: true };
     }
-    const ProxyAgentCtor = await loadHttpProxyAgent();
+const ProxyAgentCtor = await loadHttpProxyAgent();
     const dispatcher = new ProxyAgentCtor({ uri: proxyUrl });
     rememberPerKeyDispatcher(proxyUrl, { dispatcher, isSocks: false, ts: now });
     return { dispatcher, isSocks: false };
@@ -1078,7 +1064,6 @@ export async function flushProxyCache(): void {
     console.warn(`[proxy] could not replace the global fetch dispatcher on wake: ${err?.message ?? err}`);
   }
 }
-
 export interface ProxyProbeResult {
   ok: boolean;
   latencyMs: number;

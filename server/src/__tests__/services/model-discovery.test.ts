@@ -413,7 +413,8 @@ describe('non-chat kind inferred from the model id (#1051)', async () => {
     expect(n.kind).toBe('embedding');
   });
 
-  it('classifies bare "audio" and "image" type metadata (#1506)', async () => {
+  it('classifies bare "audio" and "image"
+type metadata (#1506)', async () => {
     // OpenRouter and similar OpenAI-compatible relays use bare `type` values.
     // A model whose id carries no keyword at all must still be classified by
     // its metadata, not silently fall through to chat and 404 every chain.

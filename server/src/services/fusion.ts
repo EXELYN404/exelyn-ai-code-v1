@@ -67,7 +67,6 @@ async function intSetting(key: string, fallback: number): number {
   const n = parseInt(raw, 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
-
 async function toolCallTimeoutMs(): number {
   return Math.min(
     intSetting('fusion_tool_timeout_ms', DEFAULT_TOOL_CALL_TIMEOUT_MS),
@@ -97,14 +96,12 @@ async function withToolCallDeadline(options: CompletionOptions): { options: Comp
     cancel: () => clearTimeout(timer),
   };
 }
-
 async function panelDefaultK(): number {
   return Math.min(intSetting('fusion_default_k', DEFAULT_PANEL_K), panelMaxK());
 }
 async function panelMaxK(): number {
   return Math.min(intSetting('fusion_max_k', HARD_MAX_PANEL_K), HARD_MAX_PANEL_K);
 }
-
 export const fusionConfigSchema = z.object({
   // Explicit panel: the exact model ids the client wants to fuse. Any unknown
   // / disabled ids are dropped (and reported in x_fusion) rather than failing
@@ -149,7 +146,6 @@ export type SavedFusionConfig = z.infer<typeof savedFusionConfigSchema>;
 async function defaultSavedConfig(): SavedFusionConfig {
   return { mode: 'auto', models: [], judge: null, k: panelDefaultK(), strategy: 'synthesize', expose_panel: false };
 }
-
 export async function getSavedFusionConfig(): SavedFusionConfig {
   const raw = getSetting(SAVED_FUSION_KEY);
   if (raw) {
@@ -160,7 +156,6 @@ export async function getSavedFusionConfig(): SavedFusionConfig {
   }
   return defaultSavedConfig();
 }
-
 export async function setSavedFusionConfig(input: SavedFusionConfig): SavedFusionConfig {
   const maxK = panelMaxK();
   const normalized: SavedFusionConfig = {
@@ -175,7 +170,6 @@ export async function setSavedFusionConfig(input: SavedFusionConfig): SavedFusio
   setSetting(SAVED_FUSION_KEY, JSON.stringify(normalized));
   return normalized;
 }
-
 export async function pruneUnavailableSavedFusionConfig(): SavedFusionConfig {
   const raw = getSetting(SAVED_FUSION_KEY);
   if (!raw) return getSavedFusionConfig();
@@ -244,7 +238,6 @@ interface CallOutcome {
   error?: string;
   failure?: CallFailure;
 }
-
 async function classifyCallFailure(err: any): CallFailure {
   if (isContextTooLargeError(err)) return 'context_too_large';
   if (isRateLimitSignal(err) || isPaymentRequiredError(err) || isDailyQuotaExhaustedError(err)) return 'rate_limited';
@@ -267,7 +260,6 @@ async function noteContextTooLarge(route: RouteResult, err: any, skipModels: Set
   learnContextWindowFromError(route.modelDbId, err);
   skipModels.add(route.modelDbId);
 }
-
 const ZERO_USAGE: TokenUsage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
 
 async function addUsage(a: TokenUsage, b: TokenUsage | undefined): TokenUsage {
@@ -319,8 +311,7 @@ export async function runModelCall(
       route.release?.();
       break;
     }
-
-    const startedAt = Date.now();
+const startedAt = Date.now();
     const routeOpts = { ...options, contextBudget: routeOutputBudget(route, estimatedTokens) };
     try {
       const result = await route.provider.chatCompletion(route.apiKey, messages, route.modelId, routeOpts);
@@ -339,8 +330,7 @@ export async function runModelCall(
         failure = mergeCallFailure(failure, 'error');
         continue;
       }
-
-      const usage = result.usage ?? ZERO_USAGE;
+const usage = result.usage ?? ZERO_USAGE;
       recordRequest(route.platform, route.modelId, route.keyId);
       recordTokens(route.platform, route.modelId, route.keyId, usage.total_tokens);
       recordSuccess(route.modelDbId);
@@ -437,8 +427,7 @@ async function runJudgeStreaming(
       route.release?.();
       break;
     }
-
-    const startedAt = Date.now();
+const startedAt = Date.now();
     const routeOpts = { ...options, contextBudget: routeOutputBudget(route, estimatedTokens) };
     let text = '';
     let started = false;
@@ -459,7 +448,7 @@ async function runJudgeStreaming(
         lastError = `empty judge completion from ${route.displayName}`;
         continue;
       }
-      const out = Math.ceil(text.length / 4);
+const out = Math.ceil(text.length / 4);
       const usage: TokenUsage = { prompt_tokens: estimatedTokens, completion_tokens: out, total_tokens: estimatedTokens + out };
       recordRequest(route.platform, route.modelId, route.keyId);
       recordTokens(route.platform, route.modelId, route.keyId, usage.total_tokens);
@@ -580,7 +569,7 @@ export async function selectPanel(config: FusionConfig, requirements: { requireT
     const seen = new Set<number>();
     for (const id of config.models) {
       if (panel.length >= maxK) { dropped.push(`${id} (over cap of ${maxK})`); continue; }
-      const cand = resolveFusionCandidate(id);
+const cand = resolveFusionCandidate(id);
       if (!cand) { dropped.push(`${id} (unknown or disabled)`); continue; }
       if (requirements.requireTools && !cand.supportsTools) { dropped.push(`${id} (no tool-calling support)`); continue; }
       if (requirements.requireVision && !cand.supportsVision) { dropped.push(`${id} (no vision support)`); continue; }
@@ -591,8 +580,7 @@ export async function selectPanel(config: FusionConfig, requirements: { requireT
     // Explicit panel: the user named exact models, so don't substitute others.
     return { panel, overflow: [], dropped };
   }
-
-  const k = Math.min(Math.max(config.k ?? panelDefaultK(), 1), maxK);
+const k = Math.min(Math.max(config.k ?? panelDefaultK(), 1), maxK);
   // Size-aware: the chain excludes models that cannot hold a prompt this large,
   // so a too-small model never claims a slot it is guaranteed to fail.
   const ordered = getOrderedFusionChain(requirements.estimatedTokens)
@@ -642,7 +630,6 @@ export async function buildJudgeMessages(original: ChatMessage[], answers: Panel
     },
   ];
 }
-
 export interface FusionResult {
   response: ChatCompletionResponse & { x_fusion?: unknown };
   routedVia: string; // for the X-Routed-Via header
@@ -663,7 +650,6 @@ export class FusionError extends Error {
     this.code = code;
   }
 }
-
 async function contextTooLargeError(estimatedTokens: number, trail = ''): FusionError {
   return new FusionError(
     `fusion: the request (~${estimatedTokens} tokens) is too large for every panel model's context window or token limit. ` +
@@ -700,7 +686,6 @@ async function emptyPanelError(answers: PanelAnswer[], estimatedTokens: number):
     502,
   );
 }
-
 async function truncateReason(reason: string | undefined): string {
   const text = reason ?? 'failed';
   return text.length > 200 ? `${text.slice(0, 197)}...` : text;
@@ -717,7 +702,6 @@ export interface FusionHooks {
   // answer is written live instead of appearing all at once after the wait.
   onJudgeDelta?: (text: string) => void;
 }
-
 export async function runFusion(params: {
   messages: ChatMessage[];
   config: FusionConfig;
@@ -751,7 +735,7 @@ export async function runFusion(params: {
     if (selectPanel(config, { requireTools, requireVision: vision, estimatedTokens: 1 }).panel.length > 0) {
       throw contextTooLargeError(estimatedTokens);
     }
-    const hint = vision
+const hint = vision
       ? 'No vision-capable model is servable for the panel. Enable a vision model in the Fallback Chain or pass `fusion.models` with vision-capable model ids.'
       : 'Provide `fusion.models` with enabled model ids, or enable models in the Fallback Chain.';
     throw new FusionError(
@@ -769,7 +753,7 @@ export async function runFusion(params: {
       (skipKeys) => routePinnedModel(cand.modelDbId, estimatedTokens, skipKeys),
       messages, slotOptions, estimatedTokens, MAX_SLOT_ATTEMPTS,
       () => pinnedModelFitsRequestSize(cand.modelDbId, estimatedTokens) ? 'rate_limited' : 'context_too_large',
-    ).then(async (outcome): async PanelAnswer => {
+    ).then(async (outcome): PanelAnswer => {
       const returnedToolCalls = outcome.toolCalls;
       const forbiddenToolCall = options.tool_choice === 'none' && !!returnedToolCalls?.length;
       const wrongNamedTool = !!requiredToolName
@@ -856,8 +840,7 @@ export async function runFusion(params: {
       });
     }
   }
-
-  const survivors = answers.filter(a => a.status === 'ok' && (a.content || (a.toolCalls?.length ?? 0) > 0));
+const survivors = answers.filter(a => a.status === 'ok' && (a.content || (a.toolCalls?.length ?? 0) > 0));
   let totalUsage: TokenUsage = { ...ZERO_USAGE };
   for (const a of survivors) totalUsage = addUsage(totalUsage, a.usage);
 
@@ -923,8 +906,7 @@ export async function runFusion(params: {
       502,
     );
   }
-
-  const textSurvivors = survivors.filter(a => a.content);
+const textSurvivors = survivors.filter(a => a.content);
 
   // Decide the final answer.
   let finalText: string;
@@ -946,7 +928,7 @@ export async function runFusion(params: {
       : options;
 
     const getJudgeRoute = config.judge
-      ? async (async skipKeys: Set<string>) => {
+      ? async (skipKeys: Set<string>) => {
           const cand = resolveFusionCandidate(config.judge!);
           return cand ? routePinnedModel(cand.modelDbId, judgeEstimate, skipKeys) : null;
         }
@@ -985,8 +967,7 @@ export async function runFusion(params: {
       finalText = textSurvivors.slice().sort((a, b) => (b.content!.length - a.content!.length))[0].content!;
     }
   }
-
-  const routedModels = textSurvivors.map(a => a.modelId);
+const routedModels = textSurvivors.map(a => a.modelId);
   const routedVia = `fusion(${routedModels.join('+')}${synthesized && judgeModelLabel ? ` -> ${judgeModelLabel}` : ''})`;
 
   const response: ChatCompletionResponse & { x_fusion?: unknown; _fusion?: unknown } = {

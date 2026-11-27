@@ -15,7 +15,7 @@ it('chat completions skips a too-small fallback after a provider reports request
       .run('size-test-' + index, 'Size test ' + index, window).lastInsertRowid);
     await db.prepare('INSERT INTO profile_models(profile_id,model_db_id,priority,enabled) SELECT id,?,?,1 FROM profiles').run(id,index);
   }
-  const {encrypted,iv,authTag} = encrypt('synthetic-key');
+const {encrypted,iv,authTag} = encrypt('synthetic-key');
   await db.prepare("INSERT INTO api_keys(platform,label,encrypted_key,iv,auth_tag,status,enabled) VALUES ('groq','test',?,?,?,'healthy',1)").run(encrypted,iv,authTag);
   const called: string[] = [];
   const spy = vi.spyOn(getProvider('groq')!, 'chatCompletion').mockImplementation(async (_key, _messages, model) => {

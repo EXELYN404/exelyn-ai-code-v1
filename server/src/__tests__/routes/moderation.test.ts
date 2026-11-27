@@ -29,7 +29,6 @@ async function postModeration(body: unknown, token?: string) {
   server.close();
   return { status: res.status, body: json as any };
 }
-
 async function insertKey(platform: string, modelScopeJson?: string): number {
   const { encrypted, iv, authTag } = encrypt('sk-test');
   const result = await getDb().prepare(`
@@ -52,7 +51,7 @@ async function mockModeration(
   };
   const origFetch = global.fetch;
   const calls: string[] = [];
-  vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+  vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
     const urlStr = typeof url === 'string' ? url : url.toString();
     // Test-harness requests to the ephemeral app server must pass through.
     if (urlStr.startsWith('http://127.0.0.1')) return origFetch(url, init);
@@ -68,7 +67,6 @@ async function mockModeration(
   });
   return calls;
 }
-
 async function restoreFetch() {
   vi.restoreAllMocks();
 }

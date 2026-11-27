@@ -45,7 +45,6 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, keyId: number): RouteResult {
   return {
     provider: {} as any,

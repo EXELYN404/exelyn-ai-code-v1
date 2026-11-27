@@ -12,7 +12,7 @@ describe('keyless bearer handling (#1331)', async () => {
   afterEach(() => vi.restoreAllMocks());
 
   async function okFetch(capture: { headers?: Record<string, string> }): void {
-    vi.spyOn(global, 'fetch').mockImplementation((async (async _url: any, init: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation((async (_url: any, init: any) => {
       capture.headers = (init as any).headers;
       return {
         ok: true,
@@ -25,22 +25,20 @@ describe('keyless bearer handling (#1331)', async () => {
       };
     }) as any);
   }
-
-  async function keyless(platform: 'kilo' | 'ovh'): OpenAICompatProvider {
+async function keyless(platform: 'kilo' | 'ovh'): OpenAICompatProvider {
     return new OpenAICompatProvider({
       platform: platform as any, name: 'Keyless', baseUrl: 'https://x.test/v1', keyless: true,
     });
   }
-  async function custom(): OpenAICompatProvider {
+async function custom(): OpenAICompatProvider {
     return new OpenAICompatProvider({
       platform: 'custom-endpoint' as any, name: 'Local', baseUrl: 'http://127.0.0.1:11434/v1',
     });
   }
-
-  const sentBearer = (h?: Record<string, string>) =>
+const sentBearer = (h?: Record<string, string>) =>
     (h ?? {}).Authorization ?? (h ?? {}).authorization;
 
-  it('keyless provider with a REAL key sends the bearer (async was: anonymous)', async () => {
+  it('keyless provider with a REAL key sends the bearer (was: anonymous)', async () => {
     const cap: { headers?: Record<string, string> } = {};
     okFetch(cap);
     await keyless('kilo').chatCompletion('real-kilo-key-123', [{ async role: 'user', content: 'hi' }], 'm');

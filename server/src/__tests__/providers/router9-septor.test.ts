@@ -43,7 +43,7 @@ describe('Router9 and Septor adapters', async () => {
     expect(new Headers(fetch.mock.calls[0][1]?.headers).get('authorization')).toBe('Bearer test-key');
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model: 'test-model', max_tokens: 128, temperature: 0.2, top_p: 0.8 });
     expect(result.usage.total_tokens).toBe(12);
-    expect(result._routed_via).toEqual({ platform, async model: 'test-model' });
+    expect(result._routed_via).toEqual({ platform, model: 'test-model' });
   });
 
   it('Router9 validates using a no-generation auth probe, not its public roster', async () => {

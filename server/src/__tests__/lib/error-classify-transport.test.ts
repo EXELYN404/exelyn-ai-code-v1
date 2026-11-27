@@ -16,7 +16,6 @@ function wrapped(depth: number, inner: Error): Error {
   }
   return cur;
 }
-
 function coded(code: string, message = 'read ECONN'): Error {
   const err = new Error(message);
   (err as Error & { code?: string }).code = code;

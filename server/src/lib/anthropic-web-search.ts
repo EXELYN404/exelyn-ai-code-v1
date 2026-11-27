@@ -31,15 +31,12 @@ export async function isWebSearchServerTool(tool: unknown): boolean {
   const type = (tool as { type?: unknown } | null)?.type;
   return typeof type === 'string' && /^web_search_\d{8}$/.test(type);
 }
-
 type Block = Record<string, any>;
 
 interface Usage { input_tokens: number; output_tokens: number }
-
 async function isOurSearchCall(block: Block): boolean {
   return block?.type === 'tool_use' && block?.name === WEB_SEARCH_TOOL_NAME;
 }
-
 async function resultBlock(toolUseId: string, outcome: WebSearchOutcome): Block {
   if (!outcome.ok) {
     return { type: 'web_search_tool_result', tool_use_id: toolUseId, content: { type: 'web_search_tool_result_error', error_code: outcome.errorCode } };
@@ -64,7 +61,6 @@ export async function serverToolUseToText(block: Block): string {
   const query = typeof block?.input?.query === 'string' ? block.input.query : '';
   return query ? `[Searched the web for: ${query}]` : '';
 }
-
 export async function webSearchResultToText(block: Block): string {
   const content = block?.content;
   if (!Array.isArray(content)) return '[Web search returned an error]';
@@ -78,7 +74,6 @@ export async function webSearchResultToText(block: Block): string {
   }
   return lines.join('\n');
 }
-
 class AnthropicSse {
   private index = 0;
   private started = false;
@@ -185,7 +180,7 @@ export async function maybeServeAnthropicWebSearch(
   // One function tool stands in for the server tool; any other server tools
   // (and duplicates) keep their current pass-through handling.
   let replaced = false;
-  const tools = body.tools.flatMap(async (async t: Block) => {
+  const tools = body.tools.flatMap(async (t: Block) => {
     if (!isWebSearchServerTool(t)) return [t];
     if (replaced) return [];
     replaced = true;
@@ -203,7 +198,7 @@ export async function maybeServeAnthropicWebSearch(
   // the last search (or after being told the limit is spent).
   const maxTurns = maxUses + 2;
 
-  const emit = async (async block: Block) => {
+  const emit = async (block: Block) => {
     assembled.push(block);
     sse?.block(block);
   };
@@ -216,7 +211,7 @@ export async function maybeServeAnthropicWebSearch(
       if (turn > 0 && toolChoice && (toolChoice.type === 'any' || (toolChoice.type === 'tool' && toolChoice.name === WEB_SEARCH_TOOL_NAME))) {
         toolChoice = { type: 'auto' };
       }
-      const innerBody = {
+const innerBody = {
         ...body,
         stream: false,
         messages,
@@ -236,8 +231,7 @@ export async function maybeServeAnthropicWebSearch(
         }
         return true;
       }
-
-      const reply = captured.body;
+const reply = captured.body;
       usage.input_tokens += Number(reply.usage?.input_tokens) || 0;
       usage.output_tokens += Number(reply.usage?.output_tokens) || 0;
       copyCapturedHeaders(captured, res);
@@ -284,7 +278,7 @@ export async function maybeServeAnthropicWebSearch(
           emit(block);
           continue;
         }
-        const query = typeof block.input?.query === 'string' ? block.input.query : '';
+const query = typeof block.input?.query === 'string' ? block.input.query : '';
         let outcome: WebSearchOutcome;
         if (searchesRun >= maxUses) {
           outcome = { ok: false, query, errorCode: 'max_uses_exceeded', message: 'max uses exceeded' };
@@ -293,7 +287,7 @@ export async function maybeServeAnthropicWebSearch(
           outcome = await performWebSearch(block.input?.query, filter);
           if (outcome.ok) searchRequests++;
         }
-        const serverId = newServerToolUseId();
+const serverId = newServerToolUseId();
         emit({ type: 'server_tool_use', id: serverId, name: WEB_SEARCH_TOOL_NAME, input: { query } });
         emit(resultBlock(serverId, outcome));
         toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: formatOutcomeForModel(outcome) });

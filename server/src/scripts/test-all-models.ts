@@ -20,7 +20,6 @@ interface Key {
   iv: string;
   auth_tag: string;
 }
-
 const models = db.prepare(`
   SELECT m.id, m.platform, m.model_id, m.display_name
     FROM models m
@@ -39,11 +38,10 @@ const results: { row: Row; ok: boolean; ms: number; error?: string; reply?: stri
 for (const row of models) {
   const keyRow = keyStmt.get(row.platform) as Key | undefined;
   if (!keyRow) { results.push({ row, ok: false, ms: 0, error: 'no key' }); continue; }
-  const apiKey = decrypt(keyRow.encrypted_key, keyRow.iv, keyRow.auth_tag);
+const apiKey = decrypt(keyRow.encrypted_key, keyRow.iv, keyRow.auth_tag);
   const provider = getProvider(row.platform as any);
   if (!provider) { results.push({ row, ok: false, ms: 0, error: 'no provider' }); continue; }
-
-  const start = Date.now();
+const start = Date.now();
   try {
     // 120s: NVIDIA NIM cold starts regularly take 15-60s and frontier reasoning
     // models longer — at the default 15s they false-flag as broken (V23 audit).

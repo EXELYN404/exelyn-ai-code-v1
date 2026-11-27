@@ -37,7 +37,7 @@ describe('a provider that must not be polled (#1599)', async () => {
   });
 
   /** ageMs null = never checked. */
-  async function seedKey(status: string, ageMs: number | null): number {
+async function seedKey(status: string, ageMs: number | null): number {
     const id = ++nextId;
     const enc = encrypt(`no-poll-${id}`);
     const checkedAt = ageMs === null ? null : new Date(Date.now() - ageMs).toISOString().replace('T', ' ').slice(0, 19);

@@ -21,13 +21,11 @@ export interface UpstreamStreamWatch {
   opened(patienceMs: number): void;
   activity(): void;
 }
-
 const store = new AsyncLocalStorage<UpstreamStreamWatch | undefined>();
 
 export function runWithUpstreamWatch<T>(watch: UpstreamStreamWatch | undefined, fn: () => T): T {
   return store.run(watch, fn);
 }
-
 export function currentUpstreamWatch(): UpstreamStreamWatch | undefined {
   return store.getStore();
 }

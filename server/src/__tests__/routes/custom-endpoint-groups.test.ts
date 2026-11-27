@@ -32,7 +32,6 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data };
 }
-
 const post = (app: Express, path: string, body: unknown) => request(app, 'POST', path, body);
 const get = (app: Express, path: string) => request(app, 'GET', path);
 const patch = (app: Express, path: string, body: unknown) => request(app, 'PATCH', path, body);
@@ -42,7 +41,6 @@ async function keysOf(baseUrl: string): { id: number; group_label: string | null
     "SELECT id, group_label, enabled FROM api_keys WHERE platform = 'custom' AND base_url = ? ORDER BY id",
   ).all(baseUrl) as { id: number; group_label: string | null; enabled: number }[];
 }
-
 async function modelRowOn(baseUrl: string, modelId = SHARED_MODEL): number {
   const row = await getDb().prepare(
     "SELECT id FROM models WHERE platform = 'custom' AND model_id = ? AND endpoint_scope = ?",

@@ -27,8 +27,7 @@ export class FreeAiProvider extends BaseProvider {
   override get supportsKeyValidation(): boolean {
     return false;
   }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     if (!apiKey.trim()) return { valid: false, error: 'Free.ai API key is required' };
     // Live controls (2026-10-11): /models, invalid-model errors and even Kokoro
     // synthesis returned the same status with valid and bogus credentials.
@@ -37,8 +36,7 @@ export class FreeAiProvider extends BaseProvider {
     // inconclusive probe, so a configured key can still serve normal requests.
     throw new Error('Free.ai has no verified credential-validation endpoint; key validity is unknown (no quota spent)');
   }
-
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error('Free.ai supports speech and transcription, not chat completions'), { status: 400 });
   }
 

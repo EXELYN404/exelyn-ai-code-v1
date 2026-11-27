@@ -37,12 +37,10 @@ async function addKey(platform: string, status: 'healthy' | 'unknown', baseUrl?:
       `).run(platform, encrypted, iv, authTag, status);
   return Number(row.lastInsertRowid);
 }
-
 async function keyState(id: number) {
   return getDb().prepare('SELECT status, last_healthy_at FROM api_keys WHERE id = ?').get(id) as
     { status: string; last_healthy_at: string | null };
 }
-
 async function mockFetch(handler: (url: string, init: RequestInit) => Response) {
   const fn = vi.fn((url: string, init: RequestInit) => Promise.resolve(handler(String(url), init)));
   globalThis.fetch = fn as unknown as typeof fetch;

@@ -24,7 +24,6 @@ type Table = (typeof TABLES)[number];
 function tableExists(db: Db, table: string): boolean {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
 }
-
 function selectRows(db: Db, table: Table): Row[] {
   if (!tableExists(db, table)) return [];
   if (table === 'fallback_config' || table === 'profile_models') {
@@ -43,7 +42,6 @@ function encode(row: Row): Row {
   }
   return out;
 }
-
 function decode(row: Row): Row {
   const out: Row = {};
   for (const [k, v] of Object.entries(row)) {
@@ -54,7 +52,6 @@ function decode(row: Row): Row {
   }
   return out;
 }
-
 export function up(db: Db): void {
   const removed: Partial<Record<Table, Row[]>> = {};
   for (const table of TABLES) removed[table] = selectRows(db, table).map(encode);
@@ -76,7 +73,6 @@ export function up(db: Db): void {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `).run(SETTING_KEY, JSON.stringify(removed));
 }
-
 export function down(db: Db): void {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_KEY) as { value: string } | undefined;
   const removed: Partial<Record<Table, Row[]>> = row ? JSON.parse(row.value) : {};

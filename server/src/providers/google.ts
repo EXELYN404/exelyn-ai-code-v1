@@ -58,7 +58,6 @@ async function canonicalThoughtSigArgs(args: unknown): string {
   }
   return JSON.stringify(args ?? {});
 }
-
 async function thoughtSigCallKey(name: string | undefined, args: unknown): string | undefined {
   if (!name) return undefined;
   return `call:${name}:${canonicalThoughtSigArgs(args)}`;
@@ -91,7 +90,6 @@ async function noteDummyThoughtSignature(name: string | undefined): void {
     '(Logged once per process.)',
   );
 }
-
 async function rememberThoughtSigKey(key: string | undefined, sig: string | undefined): void {
   if (!key || !sig) return;
   // Cheap eviction: when full, drop the oldest insertion (Map preserves order).
@@ -101,12 +99,10 @@ async function rememberThoughtSigKey(key: string | undefined, sig: string | unde
   }
   thoughtSigCache.set(key, { sig, exp: Date.now() + THOUGHT_SIG_TTL_MS });
 }
-
 async function rememberThoughtSig(callId: string | undefined, sig: string | undefined, name?: string, args?: unknown): void {
   rememberThoughtSigKey(callId ? `id:${callId}` : undefined, sig);
   rememberThoughtSigKey(thoughtSigCallKey(name, args), sig);
 }
-
 async function recallThoughtSigKey(key: string | undefined): string | undefined {
   if (!key) return undefined;
   const hit = thoughtSigCache.get(key);
@@ -117,12 +113,10 @@ async function recallThoughtSigKey(key: string | undefined): string | undefined 
   }
   return hit.sig;
 }
-
 async function recallThoughtSig(callId: string | undefined, name?: string, args?: unknown): string | undefined {
   return recallThoughtSigKey(callId ? `id:${callId}` : undefined)
     ?? recallThoughtSigKey(thoughtSigCallKey(name, args));
 }
-
 interface GeminiPart {
   text?: string;
   thought?: boolean;
@@ -142,12 +136,10 @@ interface GeminiPart {
     response?: unknown;
   };
 }
-
 interface GeminiCandidate {
   content?: { parts?: GeminiPart[] };
   finishReason?: string;
 }
-
 interface GeminiResponse {
   candidates?: GeminiCandidate[];
   usageMetadata?: {
@@ -156,14 +148,12 @@ interface GeminiResponse {
     totalTokenCount?: number;
   };
 }
-
 type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] };
 
 async function isGemmaModel(modelId: string): boolean {
   const normalized = modelId.toLowerCase().replace(/^models\//, '');
   return /(?:^|[/.:])gemma[-_]/.test(normalized);
 }
-
 async function systemInstructionText(systemInstruction: { parts?: Array<{ text?: string }> } | undefined): string | null {
   const text = systemInstruction?.parts
     ?.map(part => part.text ?? '')
@@ -196,7 +186,6 @@ async function contentsForModel(
     ],
   };
 }
-
 async function safeParseObject(raw: string): Record<string, unknown> {
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -208,12 +197,10 @@ async function safeParseObject(raw: string): Record<string, unknown> {
     return { value: raw };
   }
 }
-
 async function normalizeGeminiArgs(args: unknown): string {
   if (typeof args === 'string') return args;
   return JSON.stringify(args ?? {});
 }
-
 async function toGeminiFinishReason(finishReason?: string): string {
   const r = (finishReason ?? '').toUpperCase();
   if (!r) return 'stop';
@@ -284,7 +271,6 @@ export async function toGeminiExtendedConfig(options?: CompletionOptions): Recor
   }
   return out;
 }
-
 async function toGeminiTools(tools?: ChatToolDefinition[]): Array<Record<string, unknown>> | undefined {
   if (!tools || tools.length === 0) return undefined;
 
@@ -301,17 +287,14 @@ async function toGeminiTools(tools?: ChatToolDefinition[]): Array<Record<string,
       parameters: sanitizeForGemini(t.function.parameters),
     });
   }
-
-  const out: Array<Record<string, unknown>> = [];
+const out: Array<Record<string, unknown>> = [];
   if (grounding) out.push({ google_search: {} });
   if (functionDeclarations.length > 0) out.push({ functionDeclarations });
   return out.length > 0 ? out : undefined;
 }
-
 async function hasFunctionDeclarations(tools?: Array<Record<string, unknown>>): boolean {
   return tools?.some(t => 'functionDeclarations' in t) ?? false;
 }
-
 async function toGeminiToolConfig(toolChoice?: ChatToolChoice): { functionCallingConfig: Record<string, unknown> } | undefined {
   if (!toolChoice) return undefined;
 
@@ -332,7 +315,6 @@ async function toGeminiToolConfig(toolChoice?: ChatToolChoice): { functionCallin
     },
   };
 }
-
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB cap on fetched/inlined images
 
 // Pull the URL out of an OpenAI image content block. Accepts both the object
@@ -343,7 +325,6 @@ async function extractImageUrl(block: unknown): string | undefined {
   if (iu && typeof (iu as { url?: unknown }).url === 'string') return (iu as { url: string }).url;
   return undefined;
 }
-
 const MAX_IMAGE_REDIRECTS = 3;
 const IMAGE_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -447,8 +428,7 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
       toolNameByCallId.set(tc.id, tc.function.name);
     }
   }
-
-  const contents = (await Promise.all(messages
+const contents = (await Promise.all(messages
     .filter(m => m.role !== 'system')
     .map(async (m): Promise<{ async role: 'user' | 'model'; parts: GeminiPart[] } | null> => {
       if (m.role === 'assistant') {
@@ -520,7 +500,6 @@ async function toGeminiContents(messages: ChatMessage[]): Promise<{
       : undefined,
   };
 }
-
 async function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0): ChatToolCall[] {
   const calls: ChatToolCall[] = [];
   if (!parts) return calls;
@@ -548,7 +527,6 @@ async function extractToolCalls(parts: GeminiPart[] | undefined, firstIndex = 0)
 
   return calls;
 }
-
 async function extractText(parts: GeminiPart[] | undefined): string | null {
   if (!parts) return null;
   const text = parts
@@ -557,7 +535,6 @@ async function extractText(parts: GeminiPart[] | undefined): string | null {
     .join('');
   return text.length > 0 ? text : null;
 }
-
 async function extractReasoningContent(parts: GeminiPart[] | undefined): string | null {
   if (!parts) return null;
   const text = parts
@@ -566,19 +543,16 @@ async function extractReasoningContent(parts: GeminiPart[] | undefined): string 
     .join('');
   return text.length > 0 ? text : null;
 }
-
 async function toGeminiStopSequences(stop: CompletionOptions['stop']): string[] | undefined {
   if (!stop) return undefined;
   return Array.isArray(stop) ? stop : [stop];
 }
-
 export interface GoogleProviderOptions {
   /** Per-provider HTTP timeout override. Some Gemini models (notably
    *  Gemma reasoning variants) take 20-60s on cold start; the OpenAI-compat
    *  default of 15s false-flags them as broken. Mirrors OpenAICompatProvider. */
   timeoutMs?: number;
 }
-
 export class GoogleProvider extends BaseProvider {
   readonly platform = 'google' as const;
   readonly name = 'Google AI Studio';
@@ -589,8 +563,7 @@ export class GoogleProvider extends BaseProvider {
     // PROVIDER_TIMEOUT_GOOGLE wins over the registration default (#547).
     this.timeoutMs = providerTimeoutMs('google', opts.timeoutMs ?? 15000);
   }
-
-  async chatCompletion(
+async chatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -639,8 +612,7 @@ export class GoogleProvider extends BaseProvider {
       const err = await res.json().catch(() => ({}));
       throw googleHttpError(res, err);
     }
-
-    const data = await res.json() as GeminiResponse;
+const data = await res.json() as GeminiResponse;
     const candidate = data.candidates?.[0];
     const parts = candidate?.content?.parts;
     const toolCalls = extractToolCalls(parts);
@@ -672,8 +644,7 @@ export class GoogleProvider extends BaseProvider {
       _routed_via: { platform: 'google', model: modelId },
     };
   }
-
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -720,8 +691,7 @@ export class GoogleProvider extends BaseProvider {
       const err = await res.json().catch(() => ({}));
       throw googleHttpError(res, err);
     }
-
-    const reader = res.body?.getReader();
+const reader = res.body?.getReader();
     if (!reader) throw new Error('No response body');
 
     const decoder = new TextDecoder();
@@ -793,7 +763,7 @@ export class GoogleProvider extends BaseProvider {
           } catch {
             continue;
           }
-          const candidate = chunk.candidates?.[0];
+const candidate = chunk.candidates?.[0];
           const parts = candidate?.content?.parts ?? [];
 
           const text = extractText(parts);
@@ -871,8 +841,7 @@ export class GoogleProvider extends BaseProvider {
       throw new Error(`${this.name} stream ended unexpectedly (no [DONE], no finish_reason) — connection reset or truncated upstream`);
     }
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     // Transport errors propagate — health.ts marks status='error' without
     // counting toward auto-disable.
     const res = await this.fetchWithTimeout(
@@ -906,7 +875,7 @@ export class GoogleProvider extends BaseProvider {
     type GoogleErrorBody = { error?: { message?: unknown; status?: unknown; details?: unknown } };
     let body: GoogleErrorBody | null = null;
     try { body = (await res.json()) as GoogleErrorBody; } catch { /* non-JSON error body */ }
-    const err = body?.error;
+const err = body?.error;
     const details = Array.isArray(err?.details) ? err!.details as Array<{ reason?: unknown }> : [];
     const reason = details.find(d => typeof d?.reason === 'string')?.reason as string | undefined;
     const message = typeof err?.message === 'string' ? err.message : '';

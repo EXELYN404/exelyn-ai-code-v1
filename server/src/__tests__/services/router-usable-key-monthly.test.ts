@@ -20,13 +20,11 @@ function insertKey(overrides: { monthlyRequestCap?: number } = {}): number {
   `).run(encrypted, iv, authTag, overrides.monthlyRequestCap ?? 0);
   return Number(result.lastInsertRowid);
 }
-
 function spendMonthlyRequests(keyId: number, requests: number) {
   getDb().prepare(
     'INSERT INTO key_monthly_usage (key_id, month, requests, tokens) VALUES (?, ?, ?, 10)',
   ).run(keyId, new Date().toISOString().slice(0, 7), requests);
 }
-
 function groqModelId(): number {
   const row = getDb().prepare(
     "SELECT id FROM models WHERE platform = 'groq' AND enabled = 1 ORDER BY id LIMIT 1",

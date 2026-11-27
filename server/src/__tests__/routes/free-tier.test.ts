@@ -18,7 +18,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body };
 }
-
 async function insertKey(platform: string, label: string): number {
   const db = getDb();
   const enc = encrypt(`${platform}-${label}`);
@@ -27,11 +26,9 @@ async function insertKey(platform: string, label: string): number {
   ).run(platform, label, enc.encrypted, enc.iv, enc.authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function future(minutes: number): string {
   return new Date(Date.now() + minutes * 60_000).toISOString();
 }
-
 async function observe(row: {
   platform: string; keyId: number; pool: string; metric: string;
   limit: number | null; remaining: number | null; resetAt: string | null; observedAt: string;

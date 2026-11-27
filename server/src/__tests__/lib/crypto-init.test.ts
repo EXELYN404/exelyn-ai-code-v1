@@ -7,7 +7,6 @@ async function freshDb(): Database.Database {
   await db.exec(`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   return db;
 }
-
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 
 async function restoreEnv() {

@@ -72,7 +72,6 @@ function readSecrets(): { key: [string, string, string]; profile: [string, strin
     relay: [relay.encrypted, relay.iv, relay.authTag],
   };
 }
-
 function runScript(args: string[], extraEnv: Record<string, string> = {}): { status: number | null; stdout: string; stderr: string } {
   // The script must not silently inherit the harness's own ENCRYPTION_KEY:
   // --old-key has to carry the whole story.

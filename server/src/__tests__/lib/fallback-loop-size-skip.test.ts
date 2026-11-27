@@ -39,11 +39,9 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, kId: number): RouteResult {
   return {
-    provider: {} as any,
-    async modelId: model.model_id,
+    provider: {} as any, modelId: model.model_id,
     modelDbId: model.id,
     apiKey: 'k',
     keyId: kId,
@@ -116,8 +114,7 @@ describe('FallbackState.observedTotalTokens (#507)', async () => {
     const msg = "OpenRouter API error 400: ... you requested about 68982 tokens ...";
     const err = Object.assign(new Error(msg), { status: 400 });
     const openaiRoute: RouteResult = {
-      ...routeFor(modelSmall, keyId),
-      async platform: 'openrouter',
+      ...routeFor(modelSmall, keyId), platform: 'openrouter',
     };
     recordRetryableFailure(openaiRoute, err, state);
     expect(state.observedTotalTokens).toBe(68982);
@@ -128,8 +125,7 @@ describe('FallbackState.observedTotalTokens (#507)', async () => {
     const msg = 'Cloudflare API error 413: AiError: Ai: The estimated number of input and maximum output tokens (24092) exceeded this model context window limit (24000).';
     const err = Object.assign(new Error(msg), { status: 413 });
     const cfRoute: RouteResult = {
-      ...routeFor(modelSmall, keyId),
-      async platform: 'cloudflare',
+      ...routeFor(modelSmall, keyId), platform: 'cloudflare',
     };
     recordRetryableFailure(cfRoute, err, state);
     expect(state.observedTotalTokens).toBe(24092);
@@ -140,8 +136,7 @@ describe('FallbackState.observedTotalTokens (#507)', async () => {
     const msg = 'GitHub Models API error 413: Request body too large for gpt-4.1 model. Max size: 8000 tokens.';
     const err = Object.assign(new Error(msg), { status: 413 });
     const ghRoute: RouteResult = {
-      ...routeFor(modelSmall, keyId),
-      async platform: 'github',
+      ...routeFor(modelSmall, keyId), platform: 'github',
     };
     recordRetryableFailure(ghRoute, err, state);
     expect(state.observedTotalTokens).toBeUndefined();
@@ -204,7 +199,8 @@ describe('FallbackState.observedTotalTokens (#507)', async () => {
     expect(state.observedTotalTokens).toBe(36532);
 
     // The closure formula used by every surface's route() callback:
-    //   const routingTotal = Math.max(localEstimate, state.observedTotalTokens ?? 0);
+    //
+const routingTotal = Math.max(localEstimate, state.observedTotalTokens ?? 0);
     // That's exactly the value routeRequest will see on the next attempt.
     const routingTotal = Math.max(localEstimate, state.observedTotalTokens ?? 0);
     expect(routingTotal).toBe(36532);

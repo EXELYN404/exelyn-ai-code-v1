@@ -31,7 +31,6 @@ function insertKey(baseUrl: string | null): number {
   `).run(baseUrl);
   return Number(r.lastInsertRowid);
 }
-
 let modelSeq = 0;
 function routeForKey(keyId: number): RouteResult {
   const n = ++modelSeq;
@@ -41,7 +40,6 @@ function routeForKey(keyId: number): RouteResult {
     rpdLimit: null, tpdLimit: null,
   };
 }
-
 const real429 = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 });
 const timeoutErr = () => Object.assign(new Error('Request timeout after 120000ms'), { name: 'TimeoutError' });
 

@@ -12,7 +12,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE api_keys ADD COLUMN model_scope_json TEXT').run();
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'api_keys', 'model_scope_json')) {
     db.prepare('ALTER TABLE api_keys DROP COLUMN model_scope_json').run();

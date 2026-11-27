@@ -86,7 +86,7 @@ export class PuterProvider extends BaseProvider {
     if(!r.ok){await r.body?.cancel();throw providerHttpError(r,'Puter native request returned HTTP '+r.status);}
     return r;
   }
-  async chatCompletion(key:string,messages:ChatMessage[],model:string,opts?:CompletionOptions):Promise<ChatCompletionResponse>{
+async chatCompletion(key:string,messages:ChatMessage[],model:string,opts?:CompletionOptions):Promise<ChatCompletionResponse>{
     const j=await (await this.call(key,messages,model,opts,false)).json() as NativeResult & {result?:NativeResult},v=j.result??j;
     if(j.error||v.error||v.usageDetails?.fallbackModel)throw new Error('Puter returned an error or substituted completion');
     const raw=v.message?.content;
@@ -94,7 +94,7 @@ export class PuterProvider extends BaseProvider {
     if(typeof content!=='string'||!content.trim())throw new Error('Empty Puter completion');
     return {id:randomUUID(),created:Math.floor(Date.now()/1000),object:'chat.completion',model,choices:[{index:0,message:{role:'assistant',content},finish_reason:v.finish_reason??'stop'}],usage:usage(v.usage)};
   }
-  async *streamChatCompletion(key:string,messages:ChatMessage[],model:string,opts?:CompletionOptions):AsyncGenerator<ChatCompletionChunk>{
+async *streamChatCompletion(key:string,messages:ChatMessage[],model:string,opts?:CompletionOptions):AsyncGenerator<ChatCompletionChunk>{
     const r=await this.call(key,messages,model,opts,true);
     if(!r.body)throw new Error('Missing Puter stream');
     const reader=r.body.getReader(),decoder=new TextDecoder(),id=randomUUID(),created=Math.floor(Date.now()/1000);

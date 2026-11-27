@@ -45,7 +45,6 @@ async function addModel(opts: {
   `).run(opts.platform);
   return id;
 }
-
 async function addHistory(platform: string, modelId: string, opts: {
   successes: number; failures: number; outTokens?: number; latencyMs?: number; ttfbMs?: number | null;
 }) {
@@ -61,7 +60,6 @@ async function addHistory(platform: string, modelId: string, opts: {
     ins.run(platform, modelId, 'error', 0, opts.latencyMs ?? 1000, 'boom', opts.ttfbMs ?? null);
   }
 }
-
 async function pickCounts(runs: number, task?: 'code' | 'chat'): Record<string, number> {
   const counts: Record<string, number> = {};
   for (let i = 0; i < runs; i++) {

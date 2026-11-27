@@ -28,7 +28,6 @@ function rebuild(db: Db, scoped: boolean): void {
     }
   }
 }
-
 export function up(db: Db): void {
   rebuild(db, true);
   // Keep media identity separate from requests.model_db_id, which names chat models.
@@ -48,7 +47,6 @@ export function up(db: Db): void {
     ) WHERE request_type IN ('image', 'video', 'audio', 'transcription');
   `);
 }
-
 export function down(db: Db): void {
   const duplicate = db.prepare('SELECT 1 FROM media_models GROUP BY platform, model_id HAVING COUNT(*) > 1 LIMIT 1').get();
   if (duplicate) throw new Error('Cannot revert media endpoint identity while duplicate model IDs exist');

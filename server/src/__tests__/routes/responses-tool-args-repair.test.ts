@@ -58,7 +58,7 @@ async function* brokenToolCallStream() {
 }
 
 describe('Tool-argument repair on /v1/responses (double-encoded nested JSON)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

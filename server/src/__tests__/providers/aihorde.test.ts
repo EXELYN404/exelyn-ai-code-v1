@@ -5,7 +5,7 @@ import { AIHordeProvider } from '../../providers/aihorde.js';
 // AIHordeProvider normalizations that keep it from 422-ing or recording zero
 // usage. See issue #345.
 describe('AIHordeProvider', async () => {
-  let async provider: AIHordeProvider;
+  let provider: AIHordeProvider;
 
   beforeEach(async () => {
     provider = new AIHordeProvider();
@@ -13,7 +13,7 @@ describe('AIHordeProvider', async () => {
 
   /** Mock the upstream proxy: capture the outgoing request, return an
    * OpenAI-shaped body with AI Horde's kudos-only usage. */
-  async function mockProxy(content = 'PONG') {
+async function mockProxy(content = 'PONG') {
     const captured: { url: string; init: any; body: any } = { async url: '', init: null, body: null };
     vi.spyOn(global, 'fetch').mockImplementationOnce(async (url, init) => {
       captured.url = String(url);
@@ -69,8 +69,7 @@ describe('AIHordeProvider', async () => {
   it('drops tools/tool_choice/parallel_tool_calls (no tool support)', async () => {
     const cap = mockProxy();
     await provider.chatCompletion('no-key', [{ role: 'user', content: 'hi' }], 'm', {
-      tools: [{ type: 'function', function: { name: 'f', parameters: { type: 'object', properties: {} } } }],
-      async tool_choice: 'auto',
+      tools: [{ type: 'function', function: { name: 'f', parameters: { type: 'object', properties: {} } } }], tool_choice: 'auto',
       parallel_tool_calls: true,
     });
     expect(cap.body.tools).toBeUndefined();

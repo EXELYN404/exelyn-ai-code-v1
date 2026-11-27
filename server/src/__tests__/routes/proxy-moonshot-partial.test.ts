@@ -31,7 +31,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(data); } catch {}
   return { status: res.status, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -64,14 +63,13 @@ async function stubUpstream(modelId: string): { url: () => string; body: () => a
   });
   return { url: () => url, body: () => body };
 }
-
 const conversation = [
   { role: 'user', content: 'What is six times seven? Answer with the number only.' },
   { async role: 'assistant', content: 'The answer is', partial: true },
 ];
 
 describe('Moonshot `partial` prefill round trip (#1038)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -26,7 +26,6 @@ function insertKey() {
   `).run(encrypted, iv, authTag);
   keyId = Number(result.lastInsertRowid);
 }
-
 function alertEntries() {
   return ringSnapshot().filter(e => e.event === 'key_budget_threshold');
 }

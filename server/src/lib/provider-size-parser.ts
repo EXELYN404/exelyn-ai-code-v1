@@ -61,7 +61,6 @@ export interface ProviderReportedSize {
   tokens: number;
   kind: 'input' | 'total';
 }
-
 export function parseProviderReportedSize(platform: string, message: string | null | undefined): ProviderReportedSize | null {
   if (typeof message !== 'string' || message === '') return null;
   const re = PATTERNS[platform];

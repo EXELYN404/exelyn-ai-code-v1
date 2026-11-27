@@ -97,7 +97,7 @@ describe('dead stdio', async () => {
 
   it('still logs other swallowed transport errors', async () => {
     const log = vi.fn();
-    handleProcessError('uncaughtException', Object.assign(new Error('x'), { code: 'EPIPE', syscall: 'read' }), { log, async exit: vi.fn() });
+    handleProcessError('uncaughtException', Object.assign(new Error('x'), { code: 'EPIPE', syscall: 'read' }), { log, exit: vi.fn() });
     expect(log).toHaveBeenCalledTimes(1);
   });
 

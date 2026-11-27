@@ -29,7 +29,6 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data as any };
 }
-
 const post = (app: Express, path: string, body: unknown) => request(app, 'POST', path, body);
 
 async function stubProvider(ids: string[]) {
@@ -40,20 +39,18 @@ async function stubProvider(ids: string[]) {
   globalThis.fetch = mock as any;
   return mock;
 }
-
 async function addKey(app: Express, platform: string, key = 'sk-test'): Promise<{ id: number; notice?: string }> {
   const { status, body } = await post(app, '/api/keys', { platform, key });
   expect(status).toBe(201);
   return body;
 }
-
 async function modelRows(platform: string) {
   return await getDb().prepare('SELECT model_id, source FROM models WHERE platform = ? ORDER BY model_id').all(platform) as
     Array<{ async model_id: string; source: string }>;
 }
 
 describe('built-in provider model discovery routes (#1348)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

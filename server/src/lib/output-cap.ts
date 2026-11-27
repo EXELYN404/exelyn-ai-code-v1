@@ -74,7 +74,6 @@ export function learnOutputCapFromError(route: { platform: string; modelId: stri
   learned.set(key, current == null ? ceiling : Math.min(current, ceiling));
   return ceiling;
 }
-
 export function learnedOutputCap(platform: string, modelId: string, endpointScope?: string | null): number | undefined {
   return learned.get(capKey(platform, modelId, endpointScope));
 }
@@ -91,7 +90,6 @@ export function routeOutputBudget(
   if (cap == null) return windowLeft;
   return windowLeft == null ? cap : Math.min(windowLeft, cap);
 }
-
 export function resetLearnedOutputCaps(): void {
   learned.clear();
 }

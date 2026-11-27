@@ -15,7 +15,6 @@ async function completion(content = 'OK') {
     usage: { prompt_tokens: 9, completion_tokens: 1, total_tokens: 10 },
   };
 }
-
 async function stream(parts: string[]) {
   const base = { id: 'chatcmpl-test', object: 'chat.completion.chunk', created: 1, model: 'tested-model' };
   const chunks = [
@@ -103,7 +102,7 @@ describe('recurring-credit gateway adapters', async () => {
   it('Experiential uses the same model-specific sampling policy while streaming', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(stream(['OK']));
     for await (const _chunk of getProvider('experiential')!.streamChatCompletion('test-key', [], 'claude-opus-5', { temperature: 0.7, top_p: 0.95 })) { /* drain */ }
-    const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
+const body = JSON.parse(String(fetch.mock.calls[0][1]?.body));
     expect(body).not.toHaveProperty('temperature');
     expect(body).not.toHaveProperty('top_p');
   });

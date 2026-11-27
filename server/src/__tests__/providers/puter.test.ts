@@ -35,7 +35,7 @@ describe('native Puter wire protocol',async ()=>{
     ['qwen3.5-flash', 'alibaba:qwen/qwen3.5-flash'],
     ['qwen3.5-27b', 'alibaba:qwen/qwen3.5-27b'],
     ['qwen3.5-35b-a3b', 'alibaba:qwen/qwen3.5-35b-a3b'],
-  ])('pins %s for both ordinary and streamed chat',asyncasync (id,nativeId)=>{
+  ])('pins %s for both ordinary and streamed chat',async (id,nativeId)=>{
     const f=vi.fn()
       .mockResolvedValueOnce(Response.json({result:{message:{content:'Hi'}}}))
       .mockResolvedValueOnce(new Response('{"type":"text","text":"Hi"}\n{"type":"usage","finish_reason":"stop"}\n'));
@@ -49,7 +49,7 @@ describe('native Puter wire protocol',async ()=>{
       expect.objectContaining({async model:nativeId,stream:true,refusalFallback:false}),
     ]);
   });
-  it('pins issuer, native ID and refusal behavior; preserves returned usage',asyncasync ()=>{
+  it('pins issuer, native ID and refusal behavior; preserves returned usage',async ()=>{
     const f=vi.fn().mockResolvedValue(Response.json({result:{message:{content:[{text:'Hi'}]},usage:{prompt_tokens:2,completion_tokens:1}}}));
     vi.stubGlobal('fetch',f);
     const r=await new PuterProvider().chatCompletion('unit-test',messages,model);
@@ -57,18 +57,18 @@ describe('native Puter wire protocol',async ()=>{
     expect(f.mock.calls[0][0]).toBe('https://api.puter.com/drivers/call');
     expect(JSON.parse(f.mock.calls[0][1].body).args).toMatchObject({async model:'google:google/gemini-3.8-flash',refusalFallback:false,stream:false});
   });
-  it('does not accept substituted or unknown models',asyncasync ()=>{
+  it('does not accept substituted or unknown models',async ()=>{
     const f=vi.fn().mockResolvedValue(Response.json({result:{usageDetails:{fallbackModel:'other'},message:{content:'valid-looking'}}}));
     vi.stubGlobal('fetch',f);const p=new PuterProvider();
     await expect(p.chatCompletion('test',messages,model)).rejects.toThrow('substituted');
     await expect(p.chatCompletion('test',messages,'constructor')).rejects.toThrow('Unsupported');expect(f).toHaveBeenCalledTimes(1);
   });
-  it('decodes split native NDJSON and rejects a truncated or fallback stream',asyncasync ()=>{
+  it('decodes split native NDJSON and rejects a truncated or fallback stream',async ()=>{
     const p=new PuterProvider();
     for(const [suffix,valid] of [['{"type":"usage","finish_reason":"stop"}',true],['',false],['{"type":"refusal_fallback"}',false]] as const){
       const data=['{"type":"te','xt","text":"Hi"}\n',suffix];
       vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(new ReadableStream({start(c){data.forEach(x=>c.enqueue(new TextEncoder().encode(x)));c.close();}}))));
-      const read=asyncasync ()=>{const out=[];for await(const c of p.streamChatCompletion('test',messages,model))out.push(c);return out;};
+      const read=async ()=>{const out=[];for await(const c of p.streamChatCompletion('test',messages,model))out.push(c);return out;};
       if(valid)expect((await read()).at(-1)?.choices[0].finish_reason).toBe('stop');else await expect(read()).rejects.toThrow();
     }
   });

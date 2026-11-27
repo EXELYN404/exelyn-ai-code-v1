@@ -29,19 +29,16 @@ export interface EnvDriftReport {
   missingDocumentedDefaults: string[];
   unknownKeys: string[];
 }
-
 export interface EnvDriftPaths {
   envPath?: string;
   examplePath?: string;
 }
-
 export function defaultEnvDriftPaths(): Required<EnvDriftPaths> {
   return {
     envPath: process.env.FREEAPI_ENV_PATH ?? path.join(REPO_ROOT, '.env'),
     examplePath: path.join(REPO_ROOT, '.env.example'),
   };
 }
-
 export function parseEnvNames(text: string, opts: { includeCommented?: boolean } = {}): string[] {
   const names = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
@@ -57,11 +54,9 @@ export function parseEnvNames(text: string, opts: { includeCommented?: boolean }
   }
   return [...names].sort();
 }
-
 function isKnownUndocumentedEnv(name: string): boolean {
   return KNOWN_UNDOCUMENTED_ENV.has(name) || KNOWN_UNDOCUMENTED_PATTERNS.some(re => re.test(name));
 }
-
 export function compareEnvText(envText: string, exampleText: string): EnvDriftReport {
   const actual = new Set(parseEnvNames(envText));
   const documentedDefaults = parseEnvNames(exampleText);
@@ -74,16 +69,13 @@ export function compareEnvText(envText: string, exampleText: string): EnvDriftRe
       .sort(),
   };
 }
-
 function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
 }
-
 function compactList(names: string[], limit = 8): string {
   if (names.length <= limit) return names.join(', ');
   return `${names.slice(0, limit).join(', ')} +${names.length - limit} more`;
 }
-
 export function formatEnvDriftReport(report: EnvDriftReport): string[] {
   const parts: string[] = [];
   if (report.missingDocumentedDefaults.length > 0) {
@@ -104,7 +96,6 @@ export function formatEnvDriftReport(report: EnvDriftReport): string[] {
   lines.push('[config]   Compare .env.example when you next edit your config.');
   return lines;
 }
-
 export function checkEnvDrift(paths: EnvDriftPaths = {}): EnvDriftReport | null {
   const defaults = defaultEnvDriftPaths();
   const envPath = paths.envPath ?? defaults.envPath;
@@ -121,7 +112,6 @@ export function checkEnvDrift(paths: EnvDriftPaths = {}): EnvDriftReport | null 
     return null;
   }
 }
-
 export function warnOnEnvDrift(paths?: EnvDriftPaths, logger: Pick<Console, 'warn'> = console): EnvDriftReport | null {
   const report = checkEnvDrift(paths);
   if (!report) return null;

@@ -28,7 +28,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body };
 }
-
 async function addKey(label: string, opts: { enabled?: number; status?: string; scope?: string[] | null } = {}): number {
   const db = getDb();
   const secret = encrypt(`secret-${label}`);
@@ -54,7 +53,6 @@ async function burnRequests(keyId: number, count: number) {
   `);
   for (let i = 0; i < count; i++) stmt.run(PLATFORM, MODEL_ID, keyId, now - i);
 }
-
 async function probeRow(app: Express) {
   const { status, body } = await get(app, '/api/fallback/rate-limit-usage');
   expect(status).toBe(200);
@@ -62,7 +60,7 @@ async function probeRow(app: Express) {
 }
 
 describe('GET /api/fallback/rate-limit-usage', async () => {
-  let async app: Express;
+  let app: Express;
   let modelDbId: number;
 
   beforeAll(async () => {

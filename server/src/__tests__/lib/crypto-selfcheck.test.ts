@@ -37,7 +37,6 @@ async function fileDb(withApiKeys = true): { db: Database.Database; keyFile: str
   openDbs.push(db);
   return { db, keyFile: path.join(dir, '.encryption-key'), dir };
 }
-
 async function insertSecret(db: Database.Database, value = 'sk-test'): void {
   const secret = encrypt(value);
   await db.prepare('INSERT INTO api_keys (platform, encrypted_key, iv, auth_tag) VALUES (?, ?, ?, ?)')

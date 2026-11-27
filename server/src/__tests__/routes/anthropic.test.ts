@@ -31,7 +31,6 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function send(app: Express, method: string, path: string, body?: any, extraHeaders: Record<string, string> = {}) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -47,7 +46,6 @@ async function send(app: Express, method: string, path: string, body?: any, extr
   try { json = JSON.parse(text); } catch { /* non-JSON */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function anthropicHeaders() {
   return { 'x-api-key': await getUnifiedApiKey(), 'anthropic-version': '2023-06-01' };
 }
@@ -66,7 +64,6 @@ async function sseEvents(text: string): Array<{ event: string; data: any }> {
   }
   return events;
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -85,7 +82,6 @@ async function mockJson(response: any) {
   });
   return captured;
 }
-
 async function mockGoogleJsonSequence(responses: any[]) {
   const origFetch = global.fetch;
   const capturedBodies: any[] = [];
@@ -113,7 +109,6 @@ async function mockStream(body: string) {
     return origFetch(url as any, init);
   });
 }
-
 const textCompletion = (text: string) => ({
   id: 'chatcmpl-x', object: 'chat.completion', created: 1, model: 'openai/gpt-oss-120b',
   choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
@@ -133,7 +128,7 @@ const WEATHER_TOOL = {
 };
 
 describe('Anthropic-compatible /v1/messages', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -497,7 +492,7 @@ describe('Anthropic-compatible /v1/messages', async () => {
       ],
     }, anthropicHeaders());
     expect(status).toBe(200); // previously 400: "messages.1.role ... received 'system'"
-    const sys = captured.body.messages.filter((m: any) => m.role === 'system')
+const sys = captured.body.messages.filter((m: any) => m.role === 'system')
     expect(sys.some((m: any) => m.content === 'You are concise.')).toBe(true);
   });
 
@@ -626,8 +621,7 @@ describe('Anthropic-compatible /v1/messages', async () => {
       addToActiveChain(id, priority);
       return id;
     }
-
-    async function addKey(platform: string): void {
+async function addKey(platform: string): void {
       const { encrypted, iv, authTag } = encrypt(`test-key-${platform}`);
       await getDb().prepare(`
         INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
@@ -673,7 +667,7 @@ describe('Anthropic-compatible /v1/messages', async () => {
     // "platform/model_id", and rate-limits Groq.
     async function mockTwoPlatforms(seen: string[]) {
       const orig = global.fetch;
-      vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+      vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
         const u = String(url);
         const sent = init?.body ? JSON.parse(String(init.body)) : {};
         if (u.includes('api.groq.com')) {
@@ -711,7 +705,7 @@ describe('Anthropic-compatible /v1/messages', async () => {
     it('never leaves the pinned model even when every provider for it fails', async () => {
       const orig = global.fetch;
       const seen: string[] = [];
-      vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+      vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
         const u = String(url);
         const sent = init?.body ? JSON.parse(String(init.body)) : {};
         if (u.includes('api.groq.com') || u.includes('api.cerebras.ai')) {

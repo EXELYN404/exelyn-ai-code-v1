@@ -21,7 +21,7 @@ it('requires dashboard authentication, not the unified inference key', async () 
     const response=await httpFetch(origin+'/api/fallback/quota-forecast',{headers:credential?{Authorization:'Bearer '+credential}:{}});
     expect(response.status).toBe(401);
   }
-  const response=await httpFetch(origin+'/api/fallback/quota-forecast',{headers:{Authorization:'Bearer '+token}});
+const response=await httpFetch(origin+'/api/fallback/quota-forecast',{headers:{Authorization:'Bearer '+token}});
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({async pools:[]});
 });

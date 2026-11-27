@@ -77,7 +77,7 @@ describe('nabh completions', async () => {
     const chunks = [];
     for await (const chunk of new NabhProvider().streamChatCompletion('test-key', messages, model)) chunks.push(chunk);
     expect(chunks[0].choices[0].delta.content).toBe('OK');
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, async stream: true });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, stream: true });
   });
   it.each(['different-model', null])('blocks a streaming identity mismatch before emitting content: %s', async returned => {
     vi.spyOn(global, 'fetch').mockResolvedValue(sse(returned));

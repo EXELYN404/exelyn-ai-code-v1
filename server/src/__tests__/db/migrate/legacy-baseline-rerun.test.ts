@@ -49,7 +49,6 @@ async function freshLegacyDb(): Database.Database {
   `);
   return db;
 }
-
 async function seedModel(db: Database.Database, platform: string, modelId: string) {
   await db.prepare(`
     INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank)

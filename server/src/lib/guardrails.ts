@@ -61,7 +61,6 @@ export interface TokenBudgetRejection {
   budget: number;
   estimatedTotal: number;
 }
-
 export interface TokenBudgetResult {
   rejection: TokenBudgetRejection | null;
   /** The max_tokens to forward upstream: unchanged when the client set one,
@@ -99,7 +98,6 @@ export function applyTokenBudget(estimatedInputTokens: number, maxTokens: number
   }
   return { rejection: null, maxTokens };
 }
-
 export function tokenBudgetMessage(r: TokenBudgetRejection): string {
   return `Request exceeds the per-request token budget guardrail: ~${r.estimatedTotal} tokens ` +
     `(estimated input + requested output) over a budget of ${r.budget}. Trim the prompt or lower ` +
@@ -112,7 +110,6 @@ export interface BreakerState {
   limit: number;
   consecutive: number;
 }
-
 export function newBreaker(limit: number = getMaxConsecutiveUpstreamFails()): BreakerState {
   return { limit, consecutive: 0 };
 }

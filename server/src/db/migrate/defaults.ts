@@ -60,12 +60,10 @@ export interface MigrationModule {
   up(db: Db): void;
   down(db: Db): void;
 }
-
 export interface DefaultMigration {
   filename: string;
   module: MigrationModule;
 }
-
 export const LEGACY_BASELINE_FILENAME = '20260101_000000_legacy_baseline.ts';
 export const CUSTOM_PROVIDER_MODALITIES_FILENAME = '20260627_000001_custom_provider_modalities.ts';
 export const CATALOG_MODEL_STATE_FILENAME = '20260627_000002_catalog_model_state.ts';

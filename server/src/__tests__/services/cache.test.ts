@@ -31,7 +31,6 @@ const CACHE_ENV = [
 function msg(role: ChatMessage['role'], content: string): ChatMessage {
   return { role, content } as ChatMessage;
 }
-
 const sampleBody = (text: string) => ({
   id: 'chatcmpl-test',
   object: 'chat.completion',

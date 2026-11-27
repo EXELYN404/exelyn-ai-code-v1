@@ -8,7 +8,7 @@ file.writeUInt32LE(32000,28);file.writeUInt16LE(2,32);file.writeUInt16LE(16,34);
 const params={file,filename:'test.wav',mimeType:'audio/wav',responseFormat:'json'};
 afterEach(()=>vi.restoreAllMocks());
 describe('file transcription over Google Live',async ()=>{
-  it.each([true,false])('never promotes interim text to a final transcript (final=%s)',asyncasync (final)=>{
+  it.each([true,false])('never promotes interim text to a final transcript (final=%s)',async (final)=>{
     const events=new EventTarget(),sent:Record<string,any>[]=[];
     const frame=(m:unknown)=>events.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(m)}));
     const socket=Object.assign(events,{async close:vi.fn(),send:async (raw:string)=>{
@@ -20,7 +20,7 @@ describe('file transcription over Google Live',async ()=>{
         else events.dispatchEvent(new Event('error'));
       });
     }});
-    vi.spyOn(proxy,'openProviderWebSocket').mockImplementation(asyncasync ()=>{
+    vi.spyOn(proxy,'openProviderWebSocket').mockImplementation(async ()=>{
       setTimeout(()=>events.dispatchEvent(new Event('open')),0);
       return socket as unknown as Awaited<ReturnType<typeof proxy.openProviderWebSocket>>;
     });

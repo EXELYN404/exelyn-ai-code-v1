@@ -18,7 +18,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`) {
     VALUES (?, 'test', ?, ?, ?, 'healthy', 1)
   `).run(platform, encrypted, iv, authTag);
 }
-
 async function addCustomKey(baseUrl: string, raw = 'custom-test-key'): number {
   const { encrypted, iv, authTag } = encrypt(raw);
   const row = getDb().prepare(`
@@ -27,7 +26,6 @@ async function addCustomKey(baseUrl: string, raw = 'custom-test-key'): number {
   `).run(encrypted, iv, authTag, baseUrl);
   return Number(row.lastInsertRowid);
 }
-
 async function okEmbeddingResponse(dims: number, count = 1) {
   return new Response(JSON.stringify({
     data: Array.from({ length: count }, (_, i) => ({ index: i, embedding: Array(dims).fill(0.1) })),

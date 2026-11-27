@@ -31,8 +31,7 @@ describe('routing settings snapshot', () => {
     try { run(); } finally { spy.mockRestore(); }
     return n;
   }
-
-  const attempt = () => { try { routeRequest(1000); } catch { /* no keys configured: only the reads matter */ } };
+const attempt = () => { try { routeRequest(1000); } catch { /* no keys configured: only the reads matter */ } };
 
   it('reads each setting at most once across several routeRequest calls within the TTL', () => {
     attempt(); // warm the snapshot

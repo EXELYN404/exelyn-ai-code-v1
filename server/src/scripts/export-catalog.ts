@@ -34,14 +34,12 @@ function arg(name: string): string | undefined {
 function flag(name: string): boolean {
   return process.argv.includes(`--${name}`);
 }
-
 function dateVersion(d = new Date()): string {
   const yyyy = d.getUTCFullYear();
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
   const dd = String(d.getUTCDate()).padStart(2, '0');
   return `${yyyy}.${mm}.${dd}`;
 }
-
 interface ModelRow {
   platform: string;
   model_id: string;
@@ -59,7 +57,6 @@ interface ModelRow {
   supports_vision: number;
   supports_tools: number;
 }
-
 function main() {
   const dbPath = arg('db');
   const tier = (arg('tier') as 'live' | 'monthly' | undefined) ?? 'live';
@@ -135,8 +132,7 @@ function main() {
     process.stdout.write(json);
     return;
   }
-
-  const outPath = arg('out') ?? path.join(SUITE_ROOT, 'catalog', 'data', `catalog.${tier}.json`);
+const outPath = arg('out') ?? path.join(SUITE_ROOT, 'catalog', 'data', `catalog.${tier}.json`);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, json);
   console.log(

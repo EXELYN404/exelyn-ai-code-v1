@@ -40,8 +40,7 @@ describe('a provider that forbids key validation (#1459)', async () => {
     `).run(id, `no-probe-${id}`, enc.encrypted, enc.iv, enc.authTag, status, lastError);
     return id;
   }
-
-  async function row(id: number): { status: string; last_health_error: string | null } {
+async function row(id: number): { status: string; last_health_error: string | null } {
     return getDb().prepare('SELECT status, last_health_error FROM api_keys WHERE id = ?').get(id) as any;
   }
 

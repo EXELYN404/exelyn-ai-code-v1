@@ -60,7 +60,6 @@ function arg(name: string): string | undefined {
 function flag(name: string): boolean {
   return process.argv.includes(`--${name}`);
 }
-
 function parseHexKey(value: string, source: string): Buffer {
   if (value.length !== KEY_HEX_LEN || !/^[0-9a-fA-F]+$/.test(value)) {
     throw new Error(
@@ -70,7 +69,6 @@ function parseHexKey(value: string, source: string): Buffer {
   }
   return Buffer.from(value, 'hex');
 }
-
 export function encryptWith(key: Buffer, text: string): { encrypted: string; iv: string; authTag: string } {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
@@ -78,7 +76,6 @@ export function encryptWith(key: Buffer, text: string): { encrypted: string; iv:
   encrypted += cipher.final('hex');
   return { encrypted, iv: iv.toString('hex'), authTag: cipher.getAuthTag().toString('hex') };
 }
-
 export function decryptWith(key: Buffer, encrypted: string, iv: string, authTag: string): string {
   const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(iv, 'hex'), { authTagLength: AUTH_TAG_BYTES });
   decipher.setAuthTag(Buffer.from(authTag, 'hex'));
@@ -116,7 +113,6 @@ interface SettingGroup {
   settingKey: string;
   label: string;
 }
-
 type EncryptionGroup = ColumnGroup | SettingGroup;
 
 // Every place a secret is persisted. Keep this in step with the `encrypt()`
@@ -183,8 +179,7 @@ export function rotateSecrets(
       if (!names.has(group.encrypted) || !names.has(group.iv) || !names.has(group.authTag)) {
         continue;
       }
-
-      const rows = db.prepare(
+const rows = db.prepare(
         `SELECT ${group.idColumn} AS id, ${group.encrypted} AS enc, ${group.iv} AS iv, ${group.authTag} AS tag ` +
         `FROM ${group.table} WHERE ${group.encrypted} IS NOT NULL`,
       ).all() as Array<{ id: number; enc: string; iv: string; tag: string }>;
@@ -226,8 +221,7 @@ export function rotateSecrets(
         error: `${group.label} (settings.${group.settingKey}) is missing encrypted/iv/authTag. Aborting; nothing was written.`,
       };
     }
-
-    let plaintext: string;
+let plaintext: string;
     try {
       plaintext = decryptWith(oldKey, parsed.encrypted, parsed.iv, parsed.authTag);
     } catch (err) {
@@ -266,7 +260,6 @@ export function applyRotation(
   });
   write(rows);
 }
-
 function main(): void {
   const oldKeyHex = arg('old-key') ?? process.env.ENCRYPTION_KEY;
   const newKeyHex = arg('new-key');
@@ -287,15 +280,13 @@ function main(): void {
     console.error(`error: database not found at ${dbPath}`);
     process.exit(1);
   }
-
-  const oldKey = parseHexKey(oldKeyHex, 'old');
+const oldKey = parseHexKey(oldKeyHex, 'old');
   const newKey = parseHexKey(newKeyHex, 'new');
   if (oldKey.equals(newKey)) {
     console.error('error: --old-key and --new-key are identical — nothing to rotate');
     process.exit(1);
   }
-
-  const db = new Database(dbPath, { readonly: dryRun, timeout: 2000 });
+const db = new Database(dbPath, { readonly: dryRun, timeout: 2000 });
   try {
     if (!dryRun) {
       // An exclusive lock is refused while any other connection has the file
@@ -309,14 +300,12 @@ function main(): void {
         process.exit(1);
       }
     }
-
-    const result = rotateSecrets(db, oldKey, newKey);
+const result = rotateSecrets(db, oldKey, newKey);
     if (result.error) {
       console.error(`error: ${result.error}`);
       process.exit(1);
     }
-
-    const rowsToRotate = result.rows;
+const rowsToRotate = result.rows;
     if (rowsToRotate.length === 0) {
       console.log('No encrypted values found — nothing to rotate.');
       return;

@@ -9,7 +9,6 @@ export interface CompressionEngineConfig {
   enabled: boolean;
   [key: string]: unknown;
 }
-
 export interface CompressionConfig {
   mode: CompressionMode;
   engines: Record<string, CompressionEngineConfig>;
@@ -18,14 +17,12 @@ export interface CompressionConfig {
   trustProjectFilters: boolean;
   prefixFreeze: boolean;
 }
-
 export interface ToolCallOrigin {
   id: string;
   name: string;
   arguments: string;
   messageIndex: number;
 }
-
 export interface EngineContext {
   mode: CompressionMode;
   tools?: ChatToolDefinition[];
@@ -33,18 +30,15 @@ export interface EngineContext {
   frozenMessageIndexes: ReadonlySet<number>;
   toolCallOrigins: ReadonlyMap<string, ToolCallOrigin>;
 }
-
 export interface EngineInput {
   messages: ChatMessage[];
   config: CompressionEngineConfig;
   context: EngineContext;
 }
-
 export interface EngineOutput {
   messages: ChatMessage[];
   details?: Record<string, unknown>;
 }
-
 export interface CompressionEngine {
   id: string;
   priority: number;
@@ -53,7 +47,6 @@ export interface CompressionEngine {
   configSchema: ZodTypeAny;
   apply(input: EngineInput): EngineOutput;
 }
-
 export interface CompressionStageStats {
   engine: string;
   inputChars: number;
@@ -70,7 +63,6 @@ export interface CompressionStageStats {
   };
   details?: Record<string, unknown>;
 }
-
 export interface CompressionRequestStats {
   originalChars: number;
   compressedChars: number;
@@ -82,14 +74,12 @@ export interface CompressionRequestStats {
   durationMs: number;
   stages: CompressionStageStats[];
 }
-
 export interface CompressionResult {
   messages: ChatMessage[];
   mode: CompressionMode;
   cacheKey: string;
   stats: CompressionRequestStats;
 }
-
 export interface CompressRequestOptions {
   header?: string | string[];
   tools?: ChatToolDefinition[];

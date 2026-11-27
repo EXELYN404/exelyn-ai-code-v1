@@ -25,7 +25,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 // GET/PUT /api/settings/task-weight-share async (#1127 follow-up): tunable share of
 // one bandit axis moved onto the other for declared/derived task types.
 describe('/api/settings/task-weight-share', () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

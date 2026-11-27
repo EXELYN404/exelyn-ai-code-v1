@@ -23,7 +23,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function seedFamily(family: string, platform: string, modelId: string, priority: number, quota: string, enabled = 1) {
   await getDb().prepare(`
     INSERT INTO embedding_models (family, platform, model_id, display_name, dimensions, priority, enabled, quota_label)
@@ -32,7 +31,7 @@ async function seedFamily(family: string, platform: string, modelId: string, pri
 }
 
 describe('GET /api/embeddings/usage', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -11,7 +11,6 @@ async function checkRequest(key: string, model: string): void {
   if (!key.trim() || key === 'no-key') throw Object.assign(new Error('FreeInference API key is required'), { status: 401 });
   if (!TESTED_CHAT_MODELS.has(model)) throw providerRequestError('FreeInference chat supports only tested free chat routes', 'model');
 }
-
 async function checkIdentity(requested: string, returned: unknown): void {
   if (returned !== requested) throw Object.assign(new Error('FreeInference returned a different or missing model identity'), { status: 502 });
 }

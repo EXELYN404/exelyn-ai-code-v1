@@ -34,25 +34,21 @@ function insertKey(overrides: { status?: string; monthlyRequestCap?: number; mon
   );
   keyId = Number(result.lastInsertRowid);
 }
-
 function recordSuccess(now: Date) {
   getDb().prepare(
     `INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, created_at)
      VALUES ('groq', 'llama', ?, 'success', 100, 50, 100, NULL, ?)`,
   ).run(keyId, now.toISOString().slice(0, 19).replace('T', ' '));
 }
-
 function recordFailure(now: Date) {
   getDb().prepare(
     `INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, created_at)
      VALUES ('groq', 'llama', ?, 'error', 100, 0, 100, 'boom', ?)`,
   ).run(keyId, now.toISOString().slice(0, 19).replace('T', ' '));
 }
-
 function inThisMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 5, 12, 0, 0));
 }
-
 function lastMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 20, 12, 0, 0));
 }
@@ -90,8 +86,7 @@ describe('key-budget: monthly caps (#1158)', () => {
     recordSuccess(inThisMonth()); // counts: 2 req, 300 tokens
     recordFailure(inThisMonth()); // excluded (status != success)
     recordSuccess(lastMonth());   // excluded (previous month)
-
-    const usage = getMonthlyUsage(keyId);
+const usage = getMonthlyUsage(keyId);
     expect(usage.requests).toBe(2);
     expect(usage.tokens).toBe(300);
   });

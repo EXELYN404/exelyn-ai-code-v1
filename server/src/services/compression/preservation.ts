@@ -17,7 +17,6 @@ export interface ProtectedSpan {
   text: string;
   kinds: ProtectedKind[];
 }
-
 const RULES: Array<{ kind: ProtectedKind; regex: RegExp }> = [
   { kind: 'fenced-code', regex: /```[\s\S]*?```/g },
   { kind: 'inline-code', regex: /`[^`\n]+`/g },
@@ -52,7 +51,6 @@ export function mergeProtectedSpans(spans: ProtectedSpan[]): ProtectedSpan[] {
   }
   return merged;
 }
-
 export function scanProtectedSpans(text: string): ProtectedSpan[] {
   const spans: ProtectedSpan[] = [];
   for (const rule of RULES) {
@@ -69,7 +67,6 @@ export function scanProtectedSpans(text: string): ProtectedSpan[] {
   }
   return mergeProtectedSpans(spans).map(span => ({ ...span, text: text.slice(span.start, span.end) }));
 }
-
 export function transformUnprotectedText(text: string, transform: (part: string) => string): string {
   const spans = scanProtectedSpans(text);
   if (spans.length === 0) return transform(text);
@@ -111,15 +108,12 @@ export function hasProtectedSpan(text: string): boolean {
   }
   return false;
 }
-
 export function hasProtectedContent(text: string): boolean {
   return hasProtectedSpan(text);
 }
-
 export function protectedLines(text: string): string[] {
   return text.split('\n').filter(line => hasProtectedSpan(line));
 }
-
 export function extractProtectedValues(text: string, kind?: ProtectedKind): string[] {
   const values: string[] = [];
   if (!kind) return scanProtectedSpans(text).map(span => span.text);

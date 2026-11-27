@@ -28,7 +28,6 @@ async function request(method: string, path: string, body?: unknown) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function chainSize(profileId: number): number {
   return (await getDb().prepare('SELECT COUNT(*) AS n FROM profile_models WHERE profile_id = ?')
     .get(profileId) as { n: number }).n;
@@ -46,7 +45,6 @@ async function globalConfig(): { model_db_id: number; priority: number; enabled:
     'SELECT model_db_id, priority, enabled FROM fallback_config ORDER BY model_db_id',
   ).all() as { model_db_id: number; priority: number; enabled: number }[];
 }
-
 async function autoInclude(profileId: number): number {
   return (await getDb().prepare('SELECT auto_include_new_models AS flag FROM profiles WHERE id = ?')
     .get(profileId) as { flag: number }).flag;

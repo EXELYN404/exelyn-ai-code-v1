@@ -13,7 +13,6 @@ async function checkRoute(id: string) {
 async function checkIdentity(model: unknown) {
   if (model !== 'gpt-6-luna' && model !== MELDPORT_FREE_CHAT) throw invalid('Meldport returned an unexpected model');
 }
-
 export class MeldportProvider extends OpenAICompatProvider {
   constructor() {
     super({ platform: 'meldport', name: 'Meldport', baseUrl: origin, extraHeaders: { 'X-Meldport-Funding': 'promo' } });

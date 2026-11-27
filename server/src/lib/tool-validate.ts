@@ -77,7 +77,6 @@ function keyFor(schema: object): string {
   stableKeys.set(schema, key);
   return key;
 }
-
 function compiledFor(schema: object): ValidateFunction | null {
   const key = keyFor(schema);
   const hit = compiled.get(key);
@@ -96,7 +95,6 @@ function compiledFor(schema: object): ValidateFunction | null {
   compiled.set(key, fn);
   return fn;
 }
-
 export type ToolArgumentVerdict =
   | { ok: true }
   | { ok: false; reason: string };

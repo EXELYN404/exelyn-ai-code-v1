@@ -18,7 +18,6 @@ export interface ImagePlacement {
   /** True when the last user turn itself carries an image. */
   inLatest: boolean;
 }
-
 function countImages(content: unknown): number {
   if (!Array.isArray(content)) return 0;
   return content.filter((block) => {
@@ -26,7 +25,6 @@ function countImages(content: unknown): number {
     return type === 'image_url' || type === 'image';
   }).length;
 }
-
 export function imagePlacement(messages: ChatMessage[]): ImagePlacement {
   let lastUser = -1;
   messages.forEach((m, i) => { if (m.role === 'user') lastUser = i; });
@@ -41,7 +39,6 @@ export function imagePlacement(messages: ChatMessage[]): ImagePlacement {
   });
   return { images, inHistory, inLatest };
 }
-
 export function noVisionModelMessage(enabledInChain: number, placement?: ImagePlacement): string {
   const where = placement?.inHistory && !placement.inLatest
     ? 'an image in an earlier turn of the conversation history'
@@ -53,7 +50,6 @@ export function noVisionModelMessage(enabledInChain: number, placement?: ImagePl
     : 'no vision-capable model is enabled. Enable a vision model (e.g. Gemini 2.5 Flash, Llama 4 Scout) in the Fallback Chain';
   return `This request includes ${where}, but ${reason}, or remove the image from the conversation.`;
 }
-
 export interface VisionBlockedLog {
   surface: string;
   stage: 'precheck' | 'routing';

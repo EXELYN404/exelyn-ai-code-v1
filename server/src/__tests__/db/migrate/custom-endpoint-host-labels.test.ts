@@ -22,12 +22,10 @@ async function makeDb(): Database.Database {
   insert.run('groq', 'Custom', null);                            // catalog key that must NOT change
   return db;
 }
-
 async function labels(db: Database.Database): (string | null)[] {
   return (await db.prepare('SELECT label FROM api_keys ORDER BY id').all() as { label: string | null }[])
     .map(r => r.label);
 }
-
 const dbs: Database.Database[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) db.close();

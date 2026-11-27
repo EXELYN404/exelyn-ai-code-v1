@@ -29,7 +29,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some(col => col.name === column);
 }
-
 const LIMIT_COLUMNS = ['rpm_limit', 'rpd_limit', 'tpm_limit', 'tpd_limit'] as const;
 
 export function up(db: Db): void {
@@ -39,7 +38,6 @@ export function up(db: Db): void {
     }
   }
 }
-
 export function down(db: Db): void {
   // Reverse order, so a down() after an up() leaves the table exactly as the
   // baseline created it (SQLite appends columns at the end).

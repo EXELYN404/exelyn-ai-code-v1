@@ -15,7 +15,6 @@ import { getDb } from '../db/index.js';
  * for a sustained period before the gateway exits degraded mode, so a single
  * flickering pass doesn't flap the state.
  */
-
 export type DegradationState = 'normal' | 'degraded';
 
 export interface HealthSnapshot {
@@ -26,7 +25,6 @@ export interface HealthSnapshot {
   /** healthyProviders / totalProviders, 1 when there are no providers. */
   ratio: number;
 }
-
 export interface DegradationStatus extends HealthSnapshot {
   state: DegradationState;
   /** ms since epoch when degraded mode was entered; null while normal. */
@@ -66,7 +64,6 @@ interface State {
   /** ms since epoch the ratio first recovered to the threshold (streak start). */
   recoveredSince: number | null;
 }
-
 const state: State = {
   state: 'normal',
   degradedAt: null,
@@ -92,8 +89,7 @@ export function computeHealthSnapshot(): HealthSnapshot {
     present.add(row.platform);
     if (HEALTHY_STATUSES.has(row.status)) usable.add(row.platform);
   }
-
-  const totalProviders = present.size;
+const totalProviders = present.size;
   const healthyProviders = usable.size;
   const ratio = totalProviders === 0 ? 1 : healthyProviders / totalProviders;
   const snapshot: HealthSnapshot = { healthyProviders, totalProviders, ratio };
@@ -114,8 +110,7 @@ export function updateDegradationState(now = Date.now()): DegradationStatus {
     state.recoveredSince = null;
     return getDegradationStatus();
   }
-
-  const belowThreshold = snapshot.ratio < DEGRADED_HEALTHY_RATIO;
+const belowThreshold = snapshot.ratio < DEGRADED_HEALTHY_RATIO;
 
   if (belowThreshold) {
     state.recoveredSince = null;
@@ -149,11 +144,9 @@ export function updateDegradationState(now = Date.now()): DegradationStatus {
 
   return getDegradationStatus();
 }
-
 export function isDegraded(): boolean {
   return state.state === 'degraded';
 }
-
 export function getDegradationStatus(): DegradationStatus {
   const snapshot = lastSnapshot ?? computeHealthSnapshot();
   return {

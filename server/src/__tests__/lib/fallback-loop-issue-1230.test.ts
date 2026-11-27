@@ -45,7 +45,6 @@ async function insertKey(label: string): number {
   `).run(PLATFORM, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, keyId: number, extra: Partial<RouteResult> = {}): RouteResult {
   return {
     provider: {} as any,
@@ -77,7 +76,6 @@ async function toolState(): FallbackState {
   state.wantsTools = true;
   return state;
 }
-
 const benched = (m: { model_id: string }, scope = '') => isToolBenched(PLATFORM, m.model_id, scope);
 
 beforeAll(async () => {

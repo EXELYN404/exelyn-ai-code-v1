@@ -32,7 +32,6 @@ export function up(db: Db): void {
     CREATE INDEX IF NOT EXISTS idx_decision_requests_model_created ON decision_requests(model_id, created_at);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_decision_requests_model_created;

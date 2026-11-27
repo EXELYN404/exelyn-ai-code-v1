@@ -20,7 +20,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE profiles ADD COLUMN auto_include_new_models INTEGER NOT NULL DEFAULT 1').run();
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'profiles', 'auto_include_new_models')) {
     db.prepare('ALTER TABLE profiles DROP COLUMN auto_include_new_models').run();

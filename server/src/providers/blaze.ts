@@ -8,7 +8,6 @@ async function checkModel(requested: string, returned: string): void {
     throw Object.assign(new Error('BlazeAPI returned a different or missing model identity'), { status: 502 });
   }
 }
-
 export class BlazeProvider extends OpenAICompatProvider {
   protected override async validationResult(response: Response): Promise<KeyValidationResult> {
     if (!response.ok && ![401, 403].includes(response.status)) {

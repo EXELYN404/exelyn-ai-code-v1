@@ -108,7 +108,7 @@ describe('catalog-managed ElectronHub transcription', async () => {
     applyCatalog(getDb(), { version: '2099.01.01', generatedAt: new Date().toISOString(), tier: 'live', models: [], quirks: [],
       transcriptionModels: [{ platform: 'electronhub', modelId: model, displayName: model, priority: 1, enabled: true, quotaLabel: 'shared weekly allowance' }] });
   }
-  const params = { async file: Buffer.from('RIFF-audio-fixture'), filename: 'speech.wav', mimeType: 'audio/wav', language: 'en', prompt: 'Cafe', temperature: 0, responseFormat: 'json' };
+const params = { async file: Buffer.from('RIFF-audio-fixture'), filename: 'speech.wav', mimeType: 'audio/wav', language: 'en', prompt: 'Cafe', temperature: 0, responseFormat: 'json' };
   it.each(['voxtral-mini-2602', 'deepgram-nova-3'])('imports and routes %s through multipart speech, not chat', async model => {
     seed(model); const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(response({ text: 'What time does the cafe close?', language: 'en', duration: 2.8 }));
     expect(TRANSCRIPTION_PLATFORMS.has('electronhub')).toBe(true);

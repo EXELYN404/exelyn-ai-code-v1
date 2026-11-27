@@ -65,7 +65,7 @@ describe('FreeModel chat', async () => {
     for await (const c of new FreeModelProvider().streamChatCompletion('test-key', messages, model)) chunks.push(c);
     expect(chunks).toHaveLength(3);
     expect(chunks[1].choices[0].delta.content).toBe('OK');
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, async stream: true });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, stream: true });
   });
   it.each(['', 'no-key', '   '])('rejects missing key %s for both modes without fetching', async key => {
     const fetch = vi.spyOn(global, 'fetch'); const provider = new FreeModelProvider();

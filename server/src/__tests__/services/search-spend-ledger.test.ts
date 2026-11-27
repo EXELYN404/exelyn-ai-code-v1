@@ -23,13 +23,11 @@ async function addKey(platform: string, monthlyRequestCap = 0): number {
   `).run(platform, encrypted, iv, authTag, monthlyRequestCap);
   return Number(row.lastInsertRowid);
 }
-
 async function spendRequests(keyId: number, requests: number) {
   getDb().prepare(
     'INSERT INTO key_monthly_usage (key_id, month, requests, tokens) VALUES (?, ?, ?, 10)',
   ).run(keyId, new Date().toISOString().slice(0, 7), requests);
 }
-
 const hits = () => new Response(JSON.stringify({
   results: [{ title: 'A', url: 'https://a', text: 'alpha' }],
 }), { async status: 200 });

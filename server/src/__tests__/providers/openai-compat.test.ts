@@ -7,7 +7,7 @@ import { stubPublicDns } from '../helpers/dns.js';
 beforeEach(() => stubPublicDns());
 
 describe('OpenAICompatProvider', async () => {
-  let async provider: OpenAICompatProvider;
+  let provider: OpenAICompatProvider;
 
   beforeEach(async () => {
     provider = new OpenAICompatProvider({
@@ -32,8 +32,7 @@ describe('OpenAICompatProvider', async () => {
     });
     return { ok: true, body: stream, headers: new Headers() };
   }
-
-  async function collect<T>(gen: AsyncGenerator<T>): Promise<T[]> {
+async function collect<T>(gen: AsyncGenerator<T>): Promise<T[]> {
     const out: T[] = [];
     for await (const chunk of gen) out.push(chunk);
     return out;
@@ -98,7 +97,7 @@ describe('OpenAICompatProvider', async () => {
       });
       return { body: () => captured };
     }
-    const prefill: any = { role: 'assistant', content: 'continue this', partial: true };
+const prefill: any = { role: 'assistant', content: 'continue this', partial: true };
     const custom = (baseUrl: string) => new OpenAICompatProvider({ async platform: 'custom', name: 'Custom', baseUrl });
 
     it('forwards `partial` to a custom endpoint on a Moonshot host', async () => {
@@ -274,7 +273,7 @@ describe('OpenAICompatProvider', async () => {
     it('pins parallel_tool_calls to false when tools are present, even if the caller asked for true', async () => {
       let body: any = null;
       vi.spyOn(global, 'fetch').mockImplementation(async (_u, init) => { body = JSON.parse((init as any).body); return okResponse; });
-      await nim().chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm', { tools, async parallel_tool_calls: true });
+      await nim().chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm', { tools, parallel_tool_calls: true });
       expect(body.parallel_tool_calls).toBe(false);
     });
 
@@ -288,7 +287,7 @@ describe('OpenAICompatProvider', async () => {
     it('does not affect providers without the flag (parallel_tool_calls passes through)', async () => {
       let body: any = null;
       vi.spyOn(global, 'fetch').mockImplementation(async (_u, init) => { body = JSON.parse((init as any).body); return okResponse; });
-      await provider.chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm', { tools, async parallel_tool_calls: true });
+      await provider.chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm', { tools, parallel_tool_calls: true });
       expect(body.parallel_tool_calls).toBe(true);
     });
   });
@@ -780,7 +779,7 @@ describe('OpenAICompatProvider - platform instances', async () => {
   // `tool_use_failed`, handing back the raw text in `error.failed_generation`.
   // We rescue it into structured tool_calls instead of dead-ending the turn.
   describe('tool_use_failed rescue (#264)', async () => {
-    let async provider: OpenAICompatProvider;
+    let provider: OpenAICompatProvider;
     beforeEach(async () => {
       provider = new OpenAICompatProvider({ platform: 'groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1' });
     });
@@ -821,7 +820,7 @@ describe('OpenAICompatProvider - platform instances', async () => {
       for await (const c of provider.streamChatCompletion('key', [{ role: 'user', content: 'read sample.txt' }], 'llama-3.3-70b-versatile', { tools, tool_choice: 'auto' })) {
         chunks.push(c);
       }
-      const calls = chunks.flatMap(c => c.choices[0].delta.tool_calls ?? []);
+const calls = chunks.flatMap(c => c.choices[0].delta.tool_calls ?? []);
       expect(calls.length).toBe(1);
       expect(calls[0].function.name).toBe('read');
       expect(chunks.some(c => c.choices[0].finish_reason === 'tool_calls')).toBe(true);
@@ -968,14 +967,12 @@ describe('reasoning: request knob + <think> extraction (P2 #16)', async () => {
     });
     return { ok: true, body: stream, headers: new Headers() };
   }
-
-  async function collect<T>(g: AsyncGenerator<T>): Promise<T[]> {
+async function collect<T>(g: AsyncGenerator<T>): Promise<T[]> {
     const out: T[] = [];
     for await (const c of g) out.push(c);
     return out;
   }
-
-  const dataFrame = (delta: Record<string, unknown>, finish: string | null = null) =>
+const dataFrame = (delta: Record<string, unknown>, finish: string | null = null) =>
     `data: ${JSON.stringify({ id: 's1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ async index: 0, delta, finish_reason: finish }] })}\n\n`;
 
   it('forwards reasoning_effort on the wire for a supporting platform', async () => {
@@ -1106,7 +1103,7 @@ describe('OpenAICompatProvider in-band out-of-credits notice (#pollinations-inba
     });
     return { ok: true, body: stream, headers: new Headers() };
   }
-  const dataFrame = (delta: Record<string, unknown>, finish: string | null = null) =>
+const dataFrame = (delta: Record<string, unknown>, finish: string | null = null) =>
     `data: ${JSON.stringify({ id: 's1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
   async function collect<T>(g: AsyncGenerator<T>): Promise<T[]> {
     const out: T[] = [];
@@ -1209,7 +1206,7 @@ describe('pinned tool_choice retry on custom endpoints (#1548)', async () => {
   };
 
   /** Answer each request with the next response and record every request body. */
-  async function upstream(...responses: Array<() => any>) {
+async function upstream(...responses: Array<() => any>) {
     const bodies: any[] = [];
     vi.spyOn(global, 'fetch').mockImplementation(async (_u, init) => {
       bodies.push(JSON.parse((init as any).body));
@@ -1219,8 +1216,7 @@ describe('pinned tool_choice retry on custom endpoints (#1548)', async () => {
     });
     return bodies;
   }
-
-  let async log: ReturnType<typeof vi.spyOn>;
+let log: ReturnType<typeof vi.spyOn>;
   beforeEach(async () => {
     log = vi.spyOn(console, 'log').mockImplementation(async () => {});
   });
@@ -1445,8 +1441,7 @@ describe('max_completion_tokens remapping for reasoning models (#2056)', async (
     });
     return bodies;
   }
-
-  let async log: ReturnType<typeof vi.spyOn>;
+let log: ReturnType<typeof vi.spyOn>;
   beforeEach(async () => {
     log = vi.spyOn(console, 'log').mockImplementation(async () => {});
   });

@@ -14,15 +14,12 @@ export async function timingSafeStringEqual(provided: string, expected: string):
   const b = crypto.createHmac('sha256', key).update(expected).digest();
   return crypto.timingSafeEqual(a, b);
 }
-
 export async function mintClientProfileKey(): string {
   return `${CLIENT_PROFILE_KEY_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
 }
-
 export async function hashClientProfileKey(key: string): string {
   return crypto.createHash('sha256').update(key).digest('hex');
 }
-
 export type ResolvedAuth =
   | { kind: 'unified'; userId: string; apiKeyId: string; systemPrompt: null }
   | { kind: 'profile'; userId: string; profileId: number; name: string; systemPrompt: string | null };
@@ -34,7 +31,6 @@ interface ProfileRow {
   system_prompt: string | null;
   enabled: number | boolean;
 }
-
 export async function invalidApiKeyMessage(token: string | undefined): string {
   if (token?.trim().toLowerCase().startsWith('fla_')) {
     return 'Invalid API key: this is an EXELYN AI licence key (fla_...). It is not an API key. '
@@ -42,7 +38,6 @@ export async function invalidApiKeyMessage(token: string | undefined): string {
   }
   return 'Invalid API key';
 }
-
 export async function resolveAuth(token: string | undefined): Promise<ResolvedAuth | null> {
   if (!token) return null;
 
@@ -68,7 +63,6 @@ export async function resolveAuth(token: string | undefined): Promise<ResolvedAu
     : null;
   return { kind: 'profile', userId: row.user_id, profileId: row.id, name: row.name, systemPrompt: prompt };
 }
-
 export async function prependSystemPrompt(messages: ChatMessage[], prompt: string | null | undefined): ChatMessage[] {
   if (prompt == null || prompt.trim().length === 0) return messages;
   return [{ role: 'system', content: prompt }, ...messages];

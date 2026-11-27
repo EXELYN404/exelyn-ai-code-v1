@@ -27,7 +27,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE catalog_model_tombstones ADD COLUMN reason TEXT').run();
   }
 }
-
 export function down(db: Db): void {
   // Upstream-retirement tombstones have no meaning without their source column,
   // and leaving them behind would silently delete live models on the next sync.

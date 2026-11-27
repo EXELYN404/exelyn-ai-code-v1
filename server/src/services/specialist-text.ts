@@ -25,15 +25,15 @@ const translate = base.extend({source_language:language,target_language:language
 export async function serveSpecialist(task:'translation'|'summarization',req:Request,res:Response):Promise<void> {
   const parsed=(task==='translation'?translate:base).safeParse(req.body);
   if(!parsed.success){res.status(400).json({error:{message:'Provide model, input and, for translation, source_language and target_language.'}});return;}
-  const {model,input,stream=false}=parsed.data;
+const {model,input,stream=false}=parsed.data;
   const row=listSpecialists().find(r=>r.id===model&&r.task===task&&specialistTask(model,r.platform)===task);
   if(!row){res.status(404).json({error:{message:'No enabled specialist matching this model and task.'}});return;}
-  const controller=new AbortController(),abort=async ()=>{if(!res.writableFinished)controller.abort();};res.on('close',abort);
+const controller=new AbortController(),abort=async ()=>{if(!res.writableFinished)controller.abort();};res.on('close',abort);
   try {
     if(row.platform!=='ovh'&&'target_language' in parsed.data&&'source_language' in parsed.data){
       // The specialized endpoint returns validated text, not general-purpose chat.
       if(stream){res.status(400).json({error:{message:'Use stream:false for this translation route.'}});return;}
-      const {credential,budgetBlocked}=reserveProviderCredential({platform:row.platform,key_id:null,model_id:model},roughTokens(input));
+const {credential,budgetBlocked}=reserveProviderCredential({platform:row.platform,key_id:null,model_id:model},roughTokens(input));
       if(!credential){res.status(budgetBlocked?429:503).json({error:{message:'No usable translation credential.'}});return;}
       try {
         if(row.platform==='tanod'){
@@ -41,14 +41,14 @@ export async function serveSpecialist(task:'translation'|'summarization',req:Req
           catch(e){res.status(tanodStatus(e)).json({error:{message:'Tanod free translation unavailable or unsupported.'}});}
           return;
         }
-        const cf=row.platform==='cloudflare', indic=model.includes('indictrans2');
+const cf=row.platform==='cloudflare', indic=model.includes('indictrans2');
         const source=String(parsed.data.source_language),target=String(parsed.data.target_language);
         if(indic&&!['en','eng_Latn'].includes(source)){res.status(400).json({error:{message:'This model translates from English only.'}});return;}
-        const split=credential.key.indexOf(':');
+const split=credential.key.indexOf(':');
         if(cf&&split<1)throw Error('Invalid Cloudflare credential');
         const url=cf?'https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(credential.key.slice(0,split))+'/ai/run/'+model:'https://api.xkiro.com/v1/chat/completions';
         const payload=cf?(indic?{text:input,target_language:target}:{text:input,source_lang:source,target_lang:target}):{model,stream:false,messages:[{role:'user',content:'Translate from '+source+' to '+target+'. Return only the translation:\\n'+input}]};
-        const request=asyncasync ()=>{
+        const request=async ()=>{
           const r=await proxyFetch(url,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+(cf?credential.key.slice(split+1):credential.key),'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)])},row.platform,'chat',90000);
           if(!r.ok){await r.body?.cancel();throw Error('Translation unavailable');}
           return r.json() as Promise<{success?:boolean;result?:{translations?:string[];translated_text?:string};model?:string;choices?:{message?:{content?:string}}[]}>;
@@ -59,7 +59,7 @@ export async function serveSpecialist(task:'translation'|'summarization',req:Req
         res.json({model,task,output});return;
       }finally{credential.release();}
     }
-    const upstream=await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',{method:'POST',redirect:'error',
+const upstream=await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',{method:'POST',redirect:'error',
       headers:{'Content-Type':'application/json'},signal:AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]),
       body:JSON.stringify({model,messages:[...(task==='summarization'?[{role:'system',content:'Summarize the supplied text concisely in its original language. Return only the summary, with no greeting, commentary, or follow-up.'}]:[]),{role:'user',content:input}],stream,...('source_language' in parsed.data&&'target_language' in parsed.data?{source_language:parsed.data.source_language,target_language:parsed.data.target_language}:{})})});
     if(!upstream.ok){await upstream.body?.cancel();res.status(upstream.status===429?429:502).json({error:{message:'OVH specialist returned HTTP '+upstream.status}});return;}
@@ -68,7 +68,7 @@ export async function serveSpecialist(task:'translation'|'summarization',req:Req
       res.type('text/event-stream').set('Cache-Control','no-cache');
       await pipeline(Readable.from(upstream.body as unknown as AsyncIterable<Uint8Array>),res);return;
     }
-    const data=await upstream.json() as {model?:string;choices?:{message?:{content?:string}}[]};
+const data=await upstream.json() as {model?:string;choices?:{message?:{content?:string}}[]};
     if(data.model!==model||typeof data.choices?.[0]?.message?.content!=='string'||!data.choices[0].message.content.trim())throw new Error('Invalid completion');
     res.json({model,task,output:data.choices[0].message.content});
   } catch { if(!res.headersSent&&!res.destroyed)res.status(502).json({error:{message:'Specialist request failed.'}});else if(!res.destroyed)res.destroy();}

@@ -24,7 +24,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-
 export function up(db: Db): void {
   if (!hasColumn(db, 'models', 'source')) {
     db.prepare("ALTER TABLE models ADD COLUMN source TEXT NOT NULL DEFAULT 'catalog'").run();
@@ -61,7 +60,7 @@ export function up(db: Db): void {
         inCatalog.add(`${m.platform}:${m.modelId}`);
       }
     }
-    const rows = db
+const rows = db
       .prepare("SELECT id, platform, model_id FROM models WHERE source = 'catalog'")
       .all() as { id: number; platform: string; model_id: string }[];
     const markUser = db.prepare("UPDATE models SET source = 'user' WHERE id = ?");
@@ -74,7 +73,6 @@ export function up(db: Db): void {
     // already enforced.
   }
 }
-
 export function down(db: Db): void {
   if (hasColumn(db, 'models', 'source')) {
     db.prepare('ALTER TABLE models DROP COLUMN source').run();

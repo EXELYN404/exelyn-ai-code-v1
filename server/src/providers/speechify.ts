@@ -21,8 +21,7 @@ export class SpeechifyProvider extends BaseProvider {
     }
     return this.validationResult(response);
   }
-
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error('Speechify supports /v1/audio/speech, not chat completions'), { status: 400 });
   }
 

@@ -30,7 +30,6 @@ export function up(db: Db): void {
       ON requests(created_at, latency_ms);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_requests_created_latency;

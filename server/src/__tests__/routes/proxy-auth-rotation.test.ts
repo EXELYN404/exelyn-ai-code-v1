@@ -54,7 +54,6 @@ async function post(app: Express, path: string, body: any, key: string, extraHea
   try { json = JSON.parse(raw); } catch { /* SSE */ }
   return { status: res.status, body: json, headers: res.headers };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
   usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
@@ -92,7 +91,7 @@ async function setup(rank: number): Setup {
 }
 
 describe('upstream 401 rotates to the sibling key instead of 502 (item 1)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -208,7 +207,7 @@ describe('upstream 401 rotates to the sibling key instead of 502 (item 1)', asyn
 });
 
 describe('exhaustion error quality: attempt trail + reset hint + header (item 2)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

@@ -42,17 +42,16 @@ async function call(app: Express, method: string, path: string, opts: { body?: u
   server.close();
   return { status: res.status, body };
 }
-
 type UpstreamCall = { async url: string; body: any; auth: string | null };
 
 async function mockDecide(handler: async (call: UpstreamCall) => { status: number; json: unknown }): UpstreamCall[] {
   const calls: UpstreamCall[] = [];
-  globalThis.fetch = vi.fn(async (async url: string, init: RequestInit) => {
+  globalThis.fetch = vi.fn(async (url: string, init: RequestInit) => {
     const urlStr = String(url);
     if (!urlStr.startsWith('https://decide.example.com')) {
       throw new Error(`unexpected upstream call to ${urlStr}`);
     }
-    const c: UpstreamCall = {
+const c: UpstreamCall = {
       url: urlStr,
       body: JSON.parse(String(init.body)),
       auth: new Headers(init.headers).get('Authorization'),
@@ -63,7 +62,6 @@ async function mockDecide(handler: async (call: UpstreamCall) => { status: numbe
   }) as unknown as typeof fetch;
   return calls;
 }
-
 async function registerDecision(app: Express, apiKey?: string) {
   const body: Record<string, unknown> = {
     baseUrl: 'https://decide.example.com/v1',
@@ -75,7 +73,7 @@ async function registerDecision(app: Express, apiKey?: string) {
 }
 
 describe('custom decision providers (#1777)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

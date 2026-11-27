@@ -30,7 +30,7 @@ export class MoondreamProvider extends BaseProvider {
     if (options?.response_format) {
       throw unsupported('does not support structured output');
     }
-    const input = messages.map(async message => {
+const input = messages.map(async message => {
       if (message.role === 'tool' || message.tool_calls?.length) throw unsupported('does not support tool history');
       const content = Array.isArray(message.content) ? message.content.map(async part => {
         if (typeof part === 'string') return { type: 'text', text: part };
@@ -61,8 +61,7 @@ export class MoondreamProvider extends BaseProvider {
   private record(res: Response, endpoint: string, context?: QuotaObservationContext, modelId?: string): void {
     recordQuotaObservationsFromResponse(res, { ...context, platform: this.platform, endpoint, modelId });
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     // /models is public without auth, but rejects invalid Bearer keys (live
     // verified 2026-09-22). Always send auth and reject empty keys locally.
     if (!apiKey.trim()) return { valid: false, error: 'Moondream API key is required' };
@@ -91,8 +90,7 @@ export class MoondreamProvider extends BaseProvider {
     }
     return res;
   }
-
-  async chatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
+async chatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): Promise<ChatCompletionResponse> {
     const res = await this.request(apiKey, messages, modelId, options, false, quotaContext);
     const data = await res.json() as ChatCompletionResponse;
@@ -107,8 +105,7 @@ export class MoondreamProvider extends BaseProvider {
     data._routed_via = { platform: this.platform, model: modelId };
     return data;
   }
-
-  async *streamChatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
+async *streamChatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): AsyncGenerator<ChatCompletionChunk> {
     const res = await this.request(apiKey, messages, modelId, options, true, quotaContext);
     let finished = false;

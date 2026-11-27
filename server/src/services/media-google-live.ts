@@ -21,7 +21,7 @@ export async function googleLiveTranscription(key:string|null,p:TranscriptionPar
     const settle=async ()=>{clearTimeout(quiet);if(ended&&!interimPending&&text.trim())quiet=setTimeout(()=>finish(true),4000);};
     const send=async ()=>{if(complete)return;try{
       if(offset>=pcm.length){ended=true;socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));settle();return;}
-      const chunk=pcm.subarray(offset,offset+3200);offset+=chunk.length;
+const chunk=pcm.subarray(offset,offset+3200);offset+=chunk.length;
       socket.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:chunk.toString('base64')}}}));pump=setTimeout(send,chunk.length/32);
     }catch{finish();}};
     socket.addEventListener('open',()=>socket.send(JSON.stringify({setup:{model:'models/gemini-3.5-transcribe-live',generationConfig:{responseModalities:['TEXT']},realtimeInputConfig:{automaticActivityDetection:{disabled:true}},inputAudioTranscription:{languageCodes:[lang],mode:'VERBATIM'}}})),{once:true});
@@ -33,7 +33,7 @@ export async function googleLiveTranscription(key:string|null,p:TranscriptionPar
       const m=JSON.parse(frame);if(m.error)throw Error();
       if(m.setupComplete&&!ready){ready=true;socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));send();}
       if(m.serverContent?.interimInputTranscription?.text){interimPending=true;clearTimeout(quiet);}
-      const part=m.serverContent?.inputTranscription?.text;
+const part=m.serverContent?.inputTranscription?.text;
       if(typeof part==='string'&&part){interimPending=false;text+=part;if(text.length>1024*1024)throw Error();settle();}
       if(ended&&(m.serverContent?.generationComplete||m.serverContent?.turnComplete)&&text.trim())finish(true);
     }catch{finish();}});

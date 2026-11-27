@@ -35,7 +35,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function addCustomRelay(baseUrl: string, engineId = 'my-relay'): number {
   const { encrypted, iv, authTag } = encrypt('relay-key');
   const key = getDb().prepare(`
@@ -49,11 +48,9 @@ async function addCustomRelay(baseUrl: string, engineId = 'my-relay'): number {
   `).run(engineId, engineId, keyId);
   return keyId;
 }
-
 async function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
-
 type Call = [string, RequestInit];
 async function mockFetch(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
   const fn = vi.fn((url: string, init: RequestInit) => Promise.resolve(handler(url, init)));
@@ -328,7 +325,7 @@ describe('search service', async () => {
         VALUES ('parallel', 'parallel-search', 'Parallel Search', 'search', 4, 1, 'Free, no key needed', '{}')
       `).run();
     }
-    const mcpReply = (payload: unknown) => ({
+const mcpReply = (payload: unknown) => ({
       jsonrpc: '2.0',
       id: 1,
       result: { content: [{ type: 'text', text: JSON.stringify(payload) }] },
@@ -409,7 +406,7 @@ describe('search service', async () => {
         VALUES ('keenable', 'keenable-search', 'Keenable Search', 'search', 5, 1, 'Free, no key needed', '{}')
       `).run();
     }
-    const hits = { results: [
+const hits = { results: [
       { url: 'https://a', title: 'A &amp; B', description: '', snippet: 'one', published_at: '2026-05-05T00:00:00Z' },
       { url: 'https://b', title: '', description: '', snippet: 'x'.repeat(2_000) },
       { async url: '', title: 'dropped', description: '', snippet: 'x' },
@@ -429,7 +426,7 @@ describe('search service', async () => {
       expect(out).toMatchObject({ provider: 'keenable', engine: 'keenable-search' });
       expect(out.results).toEqual([
         { title: 'A & B', url: 'https://a', content: 'one', score: 1 },
-        { title: 'https://b', url: 'https://b', content: `${'x'.repeat(1_500)}…`, async score: 0.5 },
+        { title: 'https://b', url: 'https://b', content: `${'x'.repeat(1_500)}…`, score: 0.5 },
       ]);
     });
 

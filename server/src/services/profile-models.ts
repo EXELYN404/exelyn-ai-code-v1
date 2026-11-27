@@ -31,7 +31,6 @@ export function ensureModelInProfiles(db: Db, modelDbId: number): void {
     insert.run(profile.id, modelDbId, max.max_priority + 1, fallback.enabled);
   }
 }
-
 export function ensureAllModelsInProfiles(db: Db): void {
   const profiles = db.prepare(AUTO_INCLUDING_PROFILES_SQL).all() as { id: number }[];
   if (profiles.length === 0) return;

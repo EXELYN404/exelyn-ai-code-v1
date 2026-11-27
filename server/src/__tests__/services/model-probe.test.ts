@@ -39,7 +39,6 @@ async function addModel(id: number, modelId: string, opts: { enabled?: number } 
   getDb().prepare(`INSERT INTO models (id, platform, model_id, display_name, intelligence_rank, speed_rank, endpoint_scope, enabled)
                    VALUES (?, 'probe-test', ?, ?, 0, 0, '', ?)`).run(id, modelId, modelId, opts.enabled ?? 1);
 }
-
 const candidate = (over: Partial<ProbeCandidate> = {}): ProbeCandidate => ({
   keyId: 1,
   platform: 'probe-test',
@@ -59,7 +58,6 @@ async function seedCandidates(n: number): ProbeCandidate[] {
   }
   return out;
 }
-
 const selectFrom = (list: ProbeCandidate[]) => (limit: number) => list.slice(0, limit);
 const chatOk = () => vi.fn(async () => ({}));
 const chatFail = (message: string) => vi.fn(async () => { throw new Error(message); });
@@ -145,7 +143,7 @@ describe('probe pass', async () => {
     expect(pass1.probed).toEqual([]);
     expect(chat).not.toHaveBeenCalled();
 
-    const pass2 = await runModelProbePass({ chat, async jitter: noJitter, maxProbes: 3, select: selectFrom(list) });
+    const pass2 = await runModelProbePass({ chat, jitter: noJitter, maxProbes: 3, select: selectFrom(list) });
     expect(pass2.probed).toHaveLength(3);
     expect(chat).toHaveBeenCalledTimes(3);
   });
@@ -156,7 +154,7 @@ describe('probe pass', async () => {
     await runModelProbePass({ chat, jitter: noJitter, select: selectFrom(list) });
     await runModelProbePass({ chat, jitter: noJitter, select: selectFrom(list) });
     // Third pass: the single candidate just worked; nothing is probeable.
-    const pass3 = await runModelProbePass({ chat, async jitter: noJitter, select: selectFrom(list) });
+    const pass3 = await runModelProbePass({ chat, jitter: noJitter, select: selectFrom(list) });
     expect(pass3.probed).toEqual([]);
   });
 
@@ -173,7 +171,7 @@ describe('probe pass', async () => {
     expect(pass3.probed).toEqual([]);
     // Past the first backoff step (30m) it probes again.
     const later = Date.now() + 31 * 60_000;
-    const pass4 = await runModelProbePass({ chat, async jitter: noJitter, select: selectFrom(list), now: later });
+    const pass4 = await runModelProbePass({ chat, jitter: noJitter, select: selectFrom(list), now: later });
     expect(pass4.probed).toHaveLength(1);
   });
 

@@ -27,12 +27,10 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data };
 }
-
 async function dumpPath(id: number): string {
   const row = await getDb().prepare('SELECT filepath FROM backups WHERE id = ?').get(id) as { filepath: string };
   return row.filepath;
 }
-
 async function modelCount(): number {
   return (await getDb().prepare('SELECT COUNT(*) AS n FROM models').get() as { n: number }).n;
 }
@@ -44,7 +42,7 @@ async function headerOf(sql: string): string {
 }
 
 describe('Backups API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

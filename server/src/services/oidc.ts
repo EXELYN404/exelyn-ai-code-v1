@@ -32,7 +32,6 @@ export interface DeclarativeOidcConfig {
   requireVerifiedEmail?: boolean;
   postLogoutRedirectUri?: string;
 }
-
 export interface OidcConfig {
   issuerUrl: string;
   clientId: string;
@@ -50,7 +49,6 @@ export interface OidcConfig {
   requireVerifiedEmail: boolean;
   postLogoutRedirectUri: string | null;
 }
-
 export interface PublicOidcStatus {
   enabled: true;
   providerName: string;
@@ -58,7 +56,6 @@ export interface PublicOidcStatus {
   autoRedirect: boolean;
   canAutoProvision: boolean;
 }
-
 export type OidcErrorCode =
   | 'not_configured'
   | 'invalid_state'
@@ -77,7 +74,6 @@ export class OidcFlowError extends Error {
     this.code = code;
   }
 }
-
 export const OIDC_TX_COOKIE_NAME = 'freellmapi_oidc_tx';
 const DISCOVERY_TTL_MS = 15 * 60_000;
 const TX_TTL_MS = 5 * 60_000;
@@ -97,13 +93,11 @@ interface PendingOidcTx {
   returnPath: string;
   expiresAtMs: number;
 }
-
 interface ExchangeGrant {
   token: string;
   email: string;
   expiresAtMs: number;
 }
-
 let declarativeOidc: DeclarativeOidcConfig | null = null;
 let cachedDiscovery: { key: string; config: client.Configuration; expiresAtMs: number } | null = null;
 let warnedOpenProvision = false;
@@ -117,7 +111,6 @@ async function parseBoolEnv(raw: string | undefined): boolean | undefined {
   if (v === '0' || v === 'false' || v === 'no') return false;
   return undefined;
 }
-
 async function parseListEnv(raw: string | undefined): string[] | undefined {
   if (raw === undefined) return undefined;
   return raw
@@ -125,7 +118,6 @@ async function parseListEnv(raw: string | undefined): string[] | undefined {
     .map(entry => entry.trim())
     .filter(Boolean);
 }
-
 async function isLoopbackIssuer(issuerUrl: string): boolean {
   try {
     const u = new URL(issuerUrl);
@@ -136,13 +128,11 @@ async function isLoopbackIssuer(issuerUrl: string): boolean {
     return false;
   }
 }
-
 export async function setDeclarativeOidcConfig(config: DeclarativeOidcConfig | null): void {
   declarativeOidc = config;
   cachedDiscovery = null;
   warnedOpenProvision = false;
 }
-
 export async function getOidcConfig(): OidcConfig | null {
   const issuerUrl = process.env.OIDC_ISSUER_URL?.trim() || declarativeOidc?.issuerUrl?.trim() || '';
   const clientId = process.env.OIDC_CLIENT_ID?.trim() || declarativeOidc?.clientId?.trim() || '';
@@ -154,8 +144,7 @@ export async function getOidcConfig(): OidcConfig | null {
   } catch {
     return null;
   }
-
-  const clientSecret = process.env.OIDC_CLIENT_SECRET?.trim()
+const clientSecret = process.env.OIDC_CLIENT_SECRET?.trim()
     || declarativeOidc?.clientSecret?.trim()
     || null;
   const redirectUri = process.env.OIDC_REDIRECT_URI?.trim()
@@ -201,8 +190,7 @@ export async function getOidcConfig(): OidcConfig | null {
     }
     autoProvision = false;
   }
-
-  const disablePasswordLogin = parseBoolEnv(process.env.OIDC_DISABLE_PASSWORD_LOGIN)
+const disablePasswordLogin = parseBoolEnv(process.env.OIDC_DISABLE_PASSWORD_LOGIN)
     ?? declarativeOidc?.disablePasswordLogin
     ?? false;
   const autoRedirect = parseBoolEnv(process.env.OIDC_AUTO_REDIRECT)
@@ -233,7 +221,6 @@ export async function getOidcConfig(): OidcConfig | null {
     postLogoutRedirectUri,
   };
 }
-
 export async function getPublicOidcStatus(): PublicOidcStatus | null {
   const cfg = getOidcConfig();
   if (!cfg) return null;
@@ -245,18 +232,16 @@ export async function getPublicOidcStatus(): PublicOidcStatus | null {
     canAutoProvision: cfg.autoProvision,
   };
 }
-
 export async function isPasswordLoginDisabled(): boolean {
   const cfg = getOidcConfig();
   return !!cfg?.disablePasswordLogin;
 }
-
 async function discoverClientConfig(cfg: OidcConfig, now = Date.now()): Promise<client.Configuration> {
   const cacheKey = `${cfg.issuerUrl}|${cfg.clientId}|${cfg.clientSecret ?? ''}`;
   if (cachedDiscovery && cachedDiscovery.key === cacheKey && cachedDiscovery.expiresAtMs > now) {
     return cachedDiscovery.config;
   }
-  const allowHttp = isLoopbackIssuer(cfg.issuerUrl) || parseBoolEnv(process.env.OIDC_ALLOW_INSECURE_HTTP) === true;
+const allowHttp = isLoopbackIssuer(cfg.issuerUrl) || parseBoolEnv(process.env.OIDC_ALLOW_INSECURE_HTTP) === true;
   const options = allowHttp ? { execute: [client.allowInsecureRequests] } : undefined;
   const discovered = await client.discovery(
     new URL(cfg.issuerUrl),
@@ -272,7 +257,6 @@ async function discoverClientConfig(cfg: OidcConfig, now = Date.now()): Promise<
   };
   return discovered;
 }
-
 function pruneMap<T extends { expiresAtMs: number }>(map: Map<string, T>, now: number): void {
   for (const [key, entry] of map) {
     if (entry.expiresAtMs <= now) map.delete(key);
@@ -283,20 +267,17 @@ function pruneMap<T extends { expiresAtMs: number }>(map: Map<string, T>, now: n
     map.delete(oldest);
   }
 }
-
 async function safeReturnPath(raw: string | undefined): string {
   if (!raw) return '/';
   // Strictly allow local relative paths (never protocol-relative //evil.com).
   if (!raw.startsWith('/') || raw.startsWith('//')) return '/';
   return raw.split('#')[0] || '/';
 }
-
 export async function sanitizeRedirectUri(cfg: OidcConfig, derivedOrigin: string): string {
   if (cfg.redirectUri) return cfg.redirectUri;
   const cleanOrigin = derivedOrigin.replace(/\/+$/, '');
   return `${cleanOrigin}/api/auth/oidc/callback`;
 }
-
 export async function startOidcAuthorization(params: {
   derivedOrigin: string;
   purpose: 'login' | 'reauth';
@@ -344,11 +325,9 @@ export async function startOidcAuthorization(params: {
     authParams.prompt = 'login';
     authParams.max_age = String(REAUTH_MAX_AGE_SEC);
   }
-
-  const url = client.buildAuthorizationUrl(discovered, authParams);
+const url = client.buildAuthorizationUrl(discovered, authParams);
   return { authorizeUrl: url.href, cookieValue: cookieSecret };
 }
-
 async function timingSafeMatch(a: string | undefined, b: string): boolean {
   if (!a) return false;
   const bufA = Buffer.from(a, 'utf8');
@@ -356,7 +335,6 @@ async function timingSafeMatch(a: string | undefined, b: string): boolean {
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
 }
-
 async function extractGroups(claims: Record<string, unknown>, claimName: string): string[] {
   const raw = claims[claimName];
   if (Array.isArray(raw)) {
@@ -367,11 +345,9 @@ async function extractGroups(claims: Record<string, unknown>, claimName: string)
   }
   return [];
 }
-
 async function isEmailVerified(claims: Record<string, unknown>): boolean {
   return claims.email_verified === true || claims.email_verified === 'true';
 }
-
 async function resolveUserForOidcLogin(
   cfg: OidcConfig,
   issuer: string,
@@ -436,8 +412,7 @@ async function resolveUserForOidcLogin(
   if (email && cfg.requireVerifiedEmail && !emailVerified) {
     throw new OidcFlowError('unverified_email', 'Email must be verified by the identity provider to provision an account.');
   }
-
-  const accountEmail = email || `${crypto.createHash('sha256').update(`${issuer}:${subject}`).digest('hex').slice(0, 16)}@oidc.local`;
+const accountEmail = email || `${crypto.createHash('sha256').update(`${issuer}:${subject}`).digest('hex').slice(0, 16)}@oidc.local`;
   const created = createPasswordlessUser(accountEmail);
   db.prepare(`
     INSERT INTO user_oidc_identities (user_id, issuer, subject, email)
@@ -446,7 +421,6 @@ async function resolveUserForOidcLogin(
   clearSetupCode();
   return { userId: created.userId, email: created.email };
 }
-
 export type OidcCallbackResult =
   | { purpose: 'login'; exchangeCode: string; returnPath: string }
   | { purpose: 'reauth'; returnPath: string };
@@ -465,13 +439,12 @@ export async function completeOidcCallback(params: {
   if (!params.stateParam) {
     throw new OidcFlowError('invalid_state', 'Missing OIDC state parameter.');
   }
-  const tx = pendingTx.get(params.stateParam);
+const tx = pendingTx.get(params.stateParam);
   pendingTx.delete(params.stateParam);
   if (!tx || tx.expiresAtMs <= now || !timingSafeMatch(params.cookieValue, tx.cookieSecret)) {
     throw new OidcFlowError('invalid_state', 'Invalid or expired OIDC login state.');
   }
-
-  const discovered = await discoverClientConfig(cfg, now);
+const discovered = await discoverClientConfig(cfg, now);
 
   // Align callback URL origin/path with the registered redirectUri so proxies
   // that rewrite internal host/scheme never break openid-client's URL check.
@@ -493,13 +466,11 @@ export async function completeOidcCallback(params: {
       `OIDC code exchange failed: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-
-  const idClaims = tokens.claims();
+const idClaims = tokens.claims();
   if (!idClaims || typeof idClaims.sub !== 'string' || !idClaims.sub) {
     throw new OidcFlowError('exchange_failed', 'OIDC ID token is missing a subject claim.');
   }
-
-  const issuer = typeof idClaims.iss === 'string' && idClaims.iss
+const issuer = typeof idClaims.iss === 'string' && idClaims.iss
     ? idClaims.iss
     : discovered.serverMetadata().issuer;
   const subject = idClaims.sub;
@@ -531,8 +502,7 @@ export async function completeOidcCallback(params: {
     }
     return { purpose: 'reauth', returnPath: tx.returnPath };
   }
-
-  const rawEmail = typeof mergedClaims.email === 'string' && mergedClaims.email.trim()
+const rawEmail = typeof mergedClaims.email === 'string' && mergedClaims.email.trim()
     ? normalizeEmail(mergedClaims.email)
     : null;
   const emailVerified = isEmailVerified(mergedClaims);
@@ -551,7 +521,6 @@ export async function completeOidcCallback(params: {
 
   return { purpose: 'login', exchangeCode, returnPath: tx.returnPath };
 }
-
 export async function consumeOidcExchangeCode(code: string | undefined): { token: string; email: string } | null {
   if (!code) return null;
   const now = Date.now();
@@ -561,7 +530,6 @@ export async function consumeOidcExchangeCode(code: string | undefined): { token
   if (!grant || grant.expiresAtMs <= now) return null;
   return { token: grant.token, email: grant.email };
 }
-
 export async function getOidcEndSessionUrl(): Promise<string | null> {
   const cfg = getOidcConfig();
   if (!cfg || !cfg.postLogoutRedirectUri) return null;

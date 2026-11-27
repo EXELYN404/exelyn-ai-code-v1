@@ -47,7 +47,6 @@ export function up(db: Db): void {
       ON response_cache(expires_at_ms);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_response_cache_expires;

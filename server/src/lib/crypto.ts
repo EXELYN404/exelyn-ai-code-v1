@@ -45,7 +45,6 @@ function parseHexKey(value: string, source: 'env' | 'db' | 'file'): Buffer {
 function isDevFallbackAllowed(): boolean {
   return process.env.NODE_ENV !== 'production';
 }
-
 function missingKeyError(): Error {
   return new Error(
     'ENCRYPTION_KEY is required in production for API key encryption. ' +
@@ -102,8 +101,7 @@ export function initEncryptionKey(db: Db): void {
   if (!isDevFallbackAllowed()) {
     throw missingKeyError();
   }
-
-  const keyFile = keyFilePathFor(db);
+const keyFile = keyFilePathFor(db);
 
   // In-memory / anonymous DBs have no directory to hold a key file, so keep the
   // legacy settings-table behavior for them (ephemeral runs, most tests).
@@ -151,7 +149,6 @@ export function initEncryptionKey(db: Db): void {
   writeKeyFileAtomic(keyFile, cachedKey.toString('hex'));
   console.warn(`[crypto] No ENCRYPTION_KEY set — generated a local dev key at ${keyFile}. Set ENCRYPTION_KEY for production.`);
 }
-
 function getEncryptionKey(): Buffer {
   if (!cachedKey) {
     throw new Error('Encryption key not initialized. Call initEncryptionKey() first.');
@@ -174,11 +171,9 @@ export function encryptionKeyFingerprint(): string | null {
   if (!cachedKey) return null;
   return `sha256:${crypto.createHash('sha256').update(cachedKey).digest('hex').slice(0, 16)}`;
 }
-
 export function isEncryptionKeyInitialized(): boolean {
   return cachedKey !== null;
 }
-
 export function encrypt(text: string): { encrypted: string; iv: string; authTag: string } {
   const key = getEncryptionKey();
   const iv = crypto.randomBytes(16);

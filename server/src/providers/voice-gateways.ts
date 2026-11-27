@@ -8,10 +8,10 @@ class NativeSpeechProvider extends BaseProvider {
   readonly supportsChat = false;
   constructor(readonly platform: 'typecast' | 'cartesia', readonly name: string) { super(); }
   override get supportsKeyValidation(): boolean { return false; }
-  async validateKey(): Promise<KeyValidationResult> {
+async validateKey(): Promise<KeyValidationResult> {
     throw new Error(`${this.name} key validity is established by the first speech request`);
   }
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error(`${this.name} supports native speech, not chat completions`), { status: 400 });
   }
   // eslint-disable-next-line require-yield

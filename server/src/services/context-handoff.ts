@@ -39,12 +39,10 @@ function safeSlice(text: string, max: number): string {
   const end = lastCode >= 0xd800 && lastCode <= 0xdbff ? max - 1 : max;
   return text.slice(0, end);
 }
-
 function trimContent(content: ChatMessage['content']): string {
   const text = contentToString(content);
   return text.length > MAX_CONTENT_PER_MSG ? safeSlice(text, MAX_CONTENT_PER_MSG) + '…' : text;
 }
-
 function pruneExpired(): void {
   if (store.size === 0) return;
   const now = Date.now();
@@ -52,7 +50,6 @@ function pruneExpired(): void {
     if (now - ctx.updatedAt > SESSION_TTL_MS) store.delete(key);
   }
 }
-
 export function recordIncomingMessages(sessionKey: string, messages: ChatMessage[]): void {
   if (!sessionKey) return;
   pruneExpired();
@@ -90,7 +87,6 @@ export function recordIncomingMessages(sessionKey: string, messages: ChatMessage
     }
   }
 }
-
 function buildSummary(messages: TrimmedMessage[]): string {
   const lines = messages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`);
   const joined = lines.join('\n');
@@ -107,7 +103,6 @@ export function hasPriorModel(sessionKey: string): boolean {
   if (!sessionKey) return false;
   return !!store.get(sessionKey)?.lastModelKey;
 }
-
 export function maybeInjectContextHandoff(params: {
   mode: ContextHandoffMode;
   sessionKey: string;
@@ -155,7 +150,6 @@ export function maybeInjectContextHandoff(params: {
     injectedTokens: Math.ceil(handoffContent.length / 4),
   };
 }
-
 export function recordSuccessfulModel(params: {
   sessionKey: string;
   modelKey: string;

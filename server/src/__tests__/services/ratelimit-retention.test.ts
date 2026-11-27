@@ -25,14 +25,12 @@ function seedUsage(platform: string, modelId: string, keyId: number, atMs: numbe
     VALUES (?, ?, ?, 'request', 0, ?)
   `).run(platform, modelId, keyId, atMs);
 }
-
 function usageRowsAt(atMs: number): number {
   const row = getDb()
     .prepare('SELECT COUNT(*) AS n FROM rate_limit_usage WHERE created_at_ms = ?')
     .get(atMs) as { n: number };
   return row.n;
 }
-
 function cooldownRowCount(): number {
   const row = getDb()
     .prepare('SELECT COUNT(*) AS n FROM rate_limit_cooldowns')

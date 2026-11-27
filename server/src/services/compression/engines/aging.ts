@@ -12,7 +12,6 @@ function condense(text: string): string {
   const pieces = [...new Set([lead, ...intent.map(line => line.trim()), ...protectedValues].filter(Boolean))];
   return `[compressed older turn]\n${pieces.join('\n')}`;
 }
-
 const agingEngine: CompressionEngine = {
   id: 'aging',
   priority: 30,
@@ -35,7 +34,7 @@ const agingEngine: CompressionEngine = {
       distances[index] = distance;
       if (messages[index].role === 'user') distance += 1;
     }
-    let messagesCondensed = 0;
+let messagesCondensed = 0;
     const output = messages.map((message, index) => {
       const content = textContent(message);
       if (

@@ -30,21 +30,15 @@ async function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
     ...overrides,
   };
 }
-
 async function hooksSkeleton(overrides: Partial<FallbackHooks>): FallbackHooks {
   return {
     state: newFallbackState(),
     timeBudgetMs: 0,
     route: () => fakeRoute(),
-    dispatch: async () => 'done',
-    async logFailure: async () => {},
-    async onFatal: async () => { throw new Error('unexpected onFatal'); },
-    async onRoutingExhausted: async () => { throw new Error('unexpected onRoutingExhausted'); },
-    async onExhausted: async () => { throw new Error('unexpected onExhausted'); },
+    dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => { throw new Error('unexpected onFatal'); }, onRoutingExhausted: async () => { throw new Error('unexpected onRoutingExhausted'); }, onExhausted: async () => { throw new Error('unexpected onExhausted'); },
     ...overrides,
   };
 }
-
 interface AttemptRow {
   request_id: number;
   ordinal: number;
@@ -57,7 +51,6 @@ interface AttemptRow {
   duration_ms: number;
   error_summary: string | null;
 }
-
 async function allAttempts(): AttemptRow[] {
   return await getDb().prepare(
     'SELECT request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary FROM request_attempts ORDER BY ordinal',
@@ -87,8 +80,7 @@ describe('per-attempt routing traces', async () => {
     ];
 
     await runFallbackLoop(hooksSkeleton({
-      route: (attempt) => routes[Math.min(attempt, routes.length - 1)],
-      async dispatch: async (route, attempt) => {
+      route: (attempt) => routes[Math.min(attempt, routes.length - 1)], dispatch: async (route, attempt) => {
         await new Promise(r => setTimeout(r, 10));
         if (attempt === 0) throw Object.assign(new Error('429 Too Many Requests'), { status: 429 });
         if (attempt === 1) throw new Error('upstream timeout after 10000ms');
@@ -136,8 +128,7 @@ describe('per-attempt routing traces', async () => {
     ];
 
     await runFallbackLoop(hooksSkeleton({
-      route: (attempt) => routes[Math.min(attempt, routes.length - 1)],
-      async dispatch: async (route, attempt) => {
+      route: (attempt) => routes[Math.min(attempt, routes.length - 1)], dispatch: async (route, attempt) => {
         if (attempt < 2) throw Object.assign(new Error('429 Too Many Requests'), { status: 429 });
         logRequest(route.platform, route.modelId, route.keyId, 'success', 10, 5, 42, null);
         return 'done';
@@ -194,8 +185,7 @@ describe('per-attempt routing traces', async () => {
   it("persists exactly one 'ok' attempt for a single-attempt success", async () => {
     const route = fakeRoute({ platform: 'groq', modelId: 'solo-model' });
     await runFallbackLoop(hooksSkeleton({
-      route: () => route,
-      async dispatch: async () => {
+      route: () => route, dispatch: async () => {
         logRequest(route.platform, route.modelId, route.keyId, 'success', 3, 7, 11, null);
         return 'done';
       },
@@ -228,8 +218,7 @@ describe('per-attempt routing traces', async () => {
         throw Object.assign(new Error('429 Too Many Requests'), { status: 429 });
       },
       logFailure: (route, err) =>
-        logRequest(route.platform, route.modelId, route.keyId, 'error', 1, 0, 5, err.message),
-      async onExhausted: async () => {},
+        logRequest(route.platform, route.modelId, route.keyId, 'error', 1, 0, 5, err.message), onExhausted: async () => {},
     }));
 
     const lastErrorRow = await getDb().prepare('SELECT id FROM requests ORDER BY id DESC LIMIT 1').get() as { id: number };

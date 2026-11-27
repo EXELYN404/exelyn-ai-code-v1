@@ -51,7 +51,6 @@ async function patternMatches(pattern: string, id: string): boolean {
   const escaped = pattern.split('*').map(seg => seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`^${escaped.join('.*')}$`).test(id);
 }
-
 export interface CustomModelSyncResult {
   endpoints: number;
   /** Models registered for the first time. */

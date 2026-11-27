@@ -15,7 +15,6 @@ interface ResponseItem {
   content?: { type?: string; text?: string; refusal?: string }[];
   summary?: { text?: string }[];
 }
-
 interface AclideResponse {
   id?: string;
   model?: string;
@@ -32,7 +31,6 @@ interface AclideResponse {
     output_tokens_details?: { reasoning_tokens?: number };
   };
 }
-
 async function upstreamError(message: string): Error {
   return Object.assign(new Error(`ACLIDE ${message}`), { status: 502 });
 }
@@ -63,7 +61,7 @@ export class AclideProvider extends BaseProvider {
         input.push({ type: 'function_call_output', call_id: message.tool_call_id, output: contentToString(message.content) });
         continue;
       }
-      let content: unknown = message.content ?? '';
+let content: unknown = message.content ?? '';
       if (Array.isArray(message.content)) {
         content = message.content.map(async part => {
           if (typeof part === 'string' || typeof part.text === 'string') {
@@ -107,8 +105,7 @@ export class AclideProvider extends BaseProvider {
   private record(res: Response, endpoint: string, context?: QuotaObservationContext, modelId?: string): void {
     recordQuotaObservationsFromResponse(res, { ...context, platform: this.platform, modelId, endpoint });
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     const res = await this.fetchWithTimeout(`${BASE_URL}/models`, { headers: this.headers(apiKey) },
       providerTimeoutMs(this.platform, 30_000), { timeoutBounds: 'request' });
     this.record(res, 'models', quotaContext);
@@ -118,8 +115,7 @@ export class AclideProvider extends BaseProvider {
     if (!Array.isArray(roster.data)) throw upstreamError('returned an invalid model roster');
     return true;
   }
-
-  async chatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
+async chatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): Promise<ChatCompletionResponse> {
     const res = await this.fetchWithTimeout(`${BASE_URL}/responses`, {
       method: 'POST', headers: this.headers(apiKey), body: JSON.stringify(this.body(messages, modelId, options)),
@@ -134,7 +130,7 @@ export class AclideProvider extends BaseProvider {
       // failover classifier reads; without it a 400 ended the whole chain.
       throw providerHttpError(res, `ACLIDE API error ${res.status}: ${body.slice(0, 500)}`, detail);
     }
-    const response = await res.json() as AclideResponse;
+const response = await res.json() as AclideResponse;
     if (response.model !== modelId) throw upstreamError('returned a different or missing model identity');
     if (!['completed', 'incomplete'].includes(response.status ?? '') || response.error) {
       throw upstreamError(`response failed: ${response.error?.message ?? response.status ?? 'missing status'}`);
@@ -157,7 +153,7 @@ export class AclideProvider extends BaseProvider {
       if (reason !== 'max_output_tokens' && reason !== 'content_filter') throw upstreamError('returned an unknown incomplete status');
       finishReason = reason === 'max_output_tokens' ? 'length' : 'content_filter';
     }
-    const usage = response.usage;
+const usage = response.usage;
     return {
       id: response.id ?? this.makeId(), object: 'chat.completion', created: response.created_at ?? Math.floor(Date.now() / 1000), model: modelId,
       choices: [{ index: 0, message: { role: 'assistant', content: text || refusal,
@@ -171,8 +167,7 @@ export class AclideProvider extends BaseProvider {
       _routed_via: { platform: this.platform, model: modelId },
     };
   }
-
-  async *streamChatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
+async *streamChatCompletion(apiKey: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): AsyncGenerator<ChatCompletionChunk> {
     const result = await this.chatCompletion(apiKey, messages, modelId, options, quotaContext);
     const base = { id: result.id, object: 'chat.completion.chunk' as const, created: result.created, model: result.model };

@@ -96,7 +96,6 @@ export async function extractApiToken(req: Request): string | undefined {
   const googleKey = Array.isArray(googleHeader) ? googleHeader[0] : googleHeader;
   return googleKey?.trim() || undefined;
 }
-
 async function quotaContextForRoute(route: RouteResult, endpoint: string): QuotaObservationContext {
   return {
     platform: route.platform as Platform,
@@ -107,14 +106,12 @@ async function quotaContextForRoute(route: RouteResult, endpoint: string): Quota
     origin: 'proxy',
   };
 }
-
 export async function getRequestGroupId(req: Request): string {
   const raw = req.headers['x-request-id'];
   const value = Array.isArray(raw) ? raw[0] : raw;
   const trimmed = value?.trim();
   return trimmed || crypto.randomUUID();
 }
-
 async function shortRequestId(requestId: string): string {
   return requestId.replace(/-/g, '').slice(0, 6);
 }
@@ -132,7 +129,6 @@ async function withExecutionId(body: unknown, executionId: string): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   return { ...(body as Record<string, unknown>), execution_id: executionId };
 }
-
 type TraceEvent = 'start' | 'next' | 'ok' | 'fail';
 
 export async function traceRouteEvent(
@@ -225,7 +221,6 @@ export async function clearReasoningMemory() {
   reasoningMemory.clear();
   stickySessionMap.clear();
 }
-
 async function rememberedReasoningFor(sessionKey: string, modelKey: string): string | undefined {
   if (!sessionKey) return undefined;
   const entry = reasoningMemory.get(sessionKey);
@@ -280,13 +275,11 @@ export async function sessionIdentityMessages(messages: ChatMessage[]): ChatMess
   }
   return out;
 }
-
 async function getSessionKey(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): string {
   if (sessionIdHeader) {
     return strategyKey ? `hdr:${sessionIdHeader}::${strategyKey}` : `hdr:${sessionIdHeader}`;
   }
-
-  const firstUser = messages.find(m => m.role === 'user');
+const firstUser = messages.find(m => m.role === 'user');
   if (!firstUser) return '';
   const text = contentToString(firstUser.content ?? '');
   if (!text) return '';
@@ -303,7 +296,6 @@ async function callerScopedSessionKey(auth: ResolvedAuth, sessionKey: string): s
   if (!sessionKey) return '';
   return auth.kind === 'profile' ? `profile:${auth.profileId}:${sessionKey}` : `unified:${sessionKey}`;
 }
-
 export async function getStickyModel(messages: ChatMessage[], sessionIdHeader?: string, strategyKey?: string): number | undefined {
   const hasAssistant = messages.some(m => m.role === 'assistant');
   if (!hasAssistant) return undefined;
@@ -320,7 +312,6 @@ export async function getStickyModel(messages: ChatMessage[], sessionIdHeader?: 
   }
   return entry.modelDbId;
 }
-
 export async function setStickyModel(messages: ChatMessage[], modelDbId: number, sessionIdHeader?: string, strategyKey?: string) {
   const key = getSessionKey(messages, sessionIdHeader, strategyKey);
   if (!key) return;
@@ -348,7 +339,7 @@ export async function setStickyModel(messages: ChatMessage[], modelDbId: number,
 
 // OpenAI-compatible /models endpoint (used by Hermes for metadata) 
 // shows API models which is linked by the user
-proxyRouter.get('/models', async (async req: Request, res: Response) => {
+proxyRouter.get('/models', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
 
   // By default we return the WHOLE catalog (one row per model id), each tagged
@@ -392,7 +383,7 @@ proxyRouter.get('/codex/models', async (req, res) => {
 // slashes (openrouter-style ids): the wildcard capture rejoins them, and a
 // URL-encoded %2F arrives decoded through Express's plain :id capture.
 const MODEL_RETRIEVE_MAX_ID_LEN = 300;
-proxyRouter.get(['/models/:id', '/models/*rest'], async (async req: Request, res: Response) => {
+proxyRouter.get(['/models/:id', '/models/*rest'], async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   // Express 5 hands a wildcard capture as a string array; a plain :id capture
   // as a string. Rejoin the segments so "vendor/ns/model" round-trips.
@@ -405,7 +396,7 @@ proxyRouter.get(['/models/:id', '/models/*rest'], async (async req: Request, res
     });
     return;
   }
-  const entry = buildCatalogEntries().find(m => m.id === id);
+const entry = buildCatalogEntries().find(m => m.id === id);
   if (!entry) {
     res.status(404).json({
       error: { message: `Model not found: ${id}`, type: 'invalid_request_error', code: 'model_not_found', param: 'id' },
@@ -596,14 +587,13 @@ proxyRouter.get('/usage', async (req: Request, res: Response) => {
     res.status(403).json({ error: { message: 'Usage is only available to the unified API key', type: 'permission_error' } });
     return;
   }
-  const auth = await requireInferenceAuth(req, res);
+const auth = await requireInferenceAuth(req, res);
   if (!auth) return;
   if (auth.kind !== 'unified') {
     res.status(403).json({ error: { message: 'Usage is only available to the unified API key', type: 'permission_error' } });
     return;
   }
-
-  const month = new Date().toISOString().slice(0, 7);
+const month = new Date().toISOString().slice(0, 7);
   const db = getDb();
   const totals = db.prepare(`
     SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(tokens), 0) AS tokens
@@ -792,7 +782,6 @@ export async function providerSafeStop(stop: string | string[] | undefined): str
   if (!Array.isArray(stop)) return stop;
   return stop.slice(0, 4);
 }
-
 const chatCompletionSchema = z.object({
   messages: z.array(z.union([
     systemMessageSchema,
@@ -878,7 +867,7 @@ proxyRouter.post('/embeddings', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid request: `input` is required', type: 'invalid_request_error' } });
     return;
   }
-  const inputs = Array.isArray(parsed.data.input) ? parsed.data.input : [parsed.data.input];
+const inputs = Array.isArray(parsed.data.input) ? parsed.data.input : [parsed.data.input];
   try {
     const result = await runEmbeddings(parsed.data.model, inputs, parsed.data.dimensions);
     res.json({
@@ -930,7 +919,7 @@ proxyRouter.post('/rerank', async (req: Request, res: Response) => {
       const retryAfter = rerankRetryAfterSec(err);
       if (retryAfter !== undefined) res.setHeader('Retry-After', String(retryAfter));
     }
-    const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
+const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
     res.status(status).json({ error: { message: `rerank error: ${err?.message ?? 'unknown'}`, type } });
   }
 });
@@ -978,7 +967,7 @@ proxyRouter.post('/search', async (req: Request, res: Response) => {
       const retryAfter = searchRetryAfterSec(err);
       if (retryAfter !== undefined) res.setHeader('Retry-After', String(retryAfter));
     }
-    const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
+const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
     res.status(status).json({
       error: {
         message: `search error: ${err?.message ?? 'unknown'}`,
@@ -990,7 +979,7 @@ proxyRouter.post('/search', async (req: Request, res: Response) => {
 });
 
 // The engines a caller can pin with `engine` on POST /v1/search.
-proxyRouter.get('/search/engines', async (async req: Request, res: Response) => {
+proxyRouter.get('/search/engines', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   res.json({
     object: 'list',
@@ -1041,7 +1030,7 @@ async function handleDecision(req: Request, res: Response): Promise<void> {
     res.status(400).json({ error: { message: `Invalid request: ${detail}`, type: 'invalid_request_error' } });
     return;
   }
-  const abort = new AbortController();
+const abort = new AbortController();
   res.on('close', async () => { if (!res.writableFinished) abort.abort(); });
   try {
     const { model, state, questions, fields } = parsed.data;
@@ -1065,7 +1054,7 @@ async function handleDecision(req: Request, res: Response): Promise<void> {
       const retryAfter = decisionRetryAfterSec(err);
       if (retryAfter !== undefined) res.setHeader('Retry-After', String(retryAfter));
     }
-    const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
+const type = status === 400 ? 'invalid_request_error' : status === 429 ? 'rate_limit_error' : 'server_error';
     res.status(status).json({
       error: {
         message: `decision error: ${err?.message ?? 'unknown'}`,
@@ -1129,7 +1118,6 @@ async function inferenceBudgetCode(error: { code?: string; retryAfterMs?: number
   else if (error.code === 'quota_exceeded') res.setHeader('Retry-After', secondsUntilNextMonth());
   return error.code ? { code: error.code } : {};
 }
-
 async function mediaErrorType(status: number): string {
   if (status === 400 || status === 413) return 'invalid_request_error';
   if (status === 401) return 'authentication_error';
@@ -1137,7 +1125,7 @@ async function mediaErrorType(status: number): string {
   return 'server_error';
 }
 
-proxyRouter.post('/images/generations', async (async req: Request, res: Response) => {
+proxyRouter.post('/images/generations', async (req: Request, res: Response) => {
   if (!requireInferenceAuth(req, res)) return;
   const parsed = ImageBody.safeParse(req.body);
   if (!parsed.success) {
@@ -1280,7 +1268,7 @@ async function transcriptionBadRequest(res: Response, message: string, code?: st
   res.status(400).json({ error: { message, type: 'invalid_request_error', ...(code ? { code } : {}) } });
 }
 
-proxyRouter.post('/audio/transcriptions', async (async req: Request, res: Response, next) => {
+proxyRouter.post('/audio/transcriptions', async (req: Request, res: Response, next) => {
   // Auth before the multipart body is async parsed: an unauthenticated caller's
   // upload is never buffered.
   if (!requireInferenceAuth(req, res)) return;
@@ -1289,8 +1277,7 @@ proxyRouter.post('/audio/transcriptions', async (async req: Request, res: Respon
       if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
         res.status(413).json({
           error: {
-            message: `Audio file too large: the maximum upload size is ${MAX_TRANSCRIPTION_BYTES / (1024 * 1024)} MB.`,
-            async type: 'invalid_request_error',
+            message: `Audio file too large: the maximum upload size is ${MAX_TRANSCRIPTION_BYTES / (1024 * 1024)} MB.`, type: 'invalid_request_error',
             code: 'file_too_large',
           },
         });
@@ -1307,12 +1294,12 @@ proxyRouter.post('/audio/transcriptions', async (async req: Request, res: Respon
     transcriptionBadRequest(res, 'Invalid request: `file` is required (multipart/form-data audio upload).');
     return;
   }
-  const model = typeof req.body?.model === 'string' ? req.body.model.trim() : '';
+const model = typeof req.body?.model === 'string' ? req.body.model.trim() : '';
   if (!model) {
     transcriptionBadRequest(res, "Invalid request: `model` is required (use 'whisper-1' or 'auto' to let the router decide).");
     return;
   }
-  const rawFormat = typeof req.body?.response_format === 'string' ? req.body.response_format.trim() : '';
+const rawFormat = typeof req.body?.response_format === 'string' ? req.body.response_format.trim() : '';
   const responseFormat = rawFormat || 'json';
   if (!TRANSCRIPTION_FORMATS.has(responseFormat)) {
     transcriptionBadRequest(res, `Invalid response_format '${responseFormat}'. Supported: json, text, verbose_json, vtt.`);
@@ -1326,7 +1313,7 @@ proxyRouter.post('/audio/transcriptions', async (async req: Request, res: Respon
     );
     return;
   }
-  let temperature: number | undefined;
+let temperature: number | undefined;
   if (req.body?.temperature !== undefined && req.body.temperature !== '') {
     temperature = Number(req.body.temperature);
     if (!Number.isFinite(temperature) || temperature < 0 || temperature > 1) {
@@ -1334,7 +1321,7 @@ proxyRouter.post('/audio/transcriptions', async (async req: Request, res: Respon
       return;
     }
   }
-  const language = typeof req.body?.language === 'string' && req.body.language.trim() ? req.body.language.trim() : undefined;
+const language = typeof req.body?.language === 'string' && req.body.language.trim() ? req.body.language.trim() : undefined;
   const prompt = typeof req.body?.prompt === 'string' && req.body.prompt ? req.body.prompt : undefined;
 
   try {
@@ -1406,7 +1393,6 @@ async function completionPromptToMessages(prompt: string, suffix?: string): Chat
     },
   ];
 }
-
 async function completionTextFromChat(result: any): string {
   return contentToString(result?.choices?.[0]?.message?.content ?? '');
 }
@@ -1420,12 +1406,10 @@ export async function completionReasoningText(result: any): string {
   const r = msg?.reasoning_content ?? msg?.reasoning;
   return typeof r === 'string' ? r : '';
 }
-
 async function completionIdFromChat(id: string | undefined): string {
   if (!id) return `cmpl-${Date.now()}`;
   return id.startsWith('cmpl-') ? id : `cmpl-${id}`;
 }
-
 async function legacyCompletionChunk(route: RouteResult, chunk: any, text: string) {
   return {
     id: completionIdFromChat(chunk?.id),
@@ -1433,8 +1417,7 @@ async function legacyCompletionChunk(route: RouteResult, chunk: any, text: strin
     created: chunk?.created ?? Math.floor(Date.now() / 1000),
     model: route.modelId,
     choices: [{
-      text,
-      async index: chunk?.choices?.[0]?.index ?? 0,
+      text, index: chunk?.choices?.[0]?.index ?? 0,
       logprobs: null,
       finish_reason: chunk?.choices?.[0]?.finish_reason ?? null,
     }],
@@ -1464,8 +1447,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
     });
     return;
   }
-
-  const { model: clientModel, prompt, suffix, temperature, top_p, stream } = parsed.data;
+const { model: clientModel, prompt, suffix, temperature, top_p, stream } = parsed.data;
   const requestedModelLabel = clientModel ?? 'auto';
   // Claude alias from GET /v1/models → the Claude family map, as on /v1/chat/completions.
   const claudeAlias = resolveListedClaudeAlias(clientModel);
@@ -1495,13 +1477,11 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
     });
     return;
   }
-
-  let resolvedChain: ResolvedChain | undefined;
+let resolvedChain: ResolvedChain | undefined;
   if (isAutoModel(requestedModel)) {
     resolvedChain = resolveRoutingChain(requestedModel);
   }
-
-  let preferredModel: number | undefined;
+let preferredModel: number | undefined;
   let groupChain: ChainRow[] | undefined = aliasTierChain.length > 0 ? aliasTierChain : undefined;
 
   if (!groupChain && !isAutoModel(requestedModel) && requestedModel) {
@@ -1556,8 +1536,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       }
     }
   }
-
-  const pinnedModelId = requestedModel && !isAutoModel(requestedModel) ? requestedModel : null;
+const pinnedModelId = requestedModel && !isAutoModel(requestedModel) ? requestedModel : null;
   const state = newFallbackState();
   state.estimatedTotalTokens = estimatedTotal;
   const attemptLog: AttemptRecord[] = [];
@@ -1590,10 +1569,8 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
     state,
     attemptLog,
     logIdentity: { surface: 'legacy completions', requestId: requestGroupId, requestedModel: requestedModelLabel },
-    clientGone: () => clientGone,
-    async abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
-    streaming: stream === true,
-    async route: async () => {
+    clientGone: () => clientGone, abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
+    streaming: stream === true, route: async () => {
       // #507: see inbound-chat.ts — inflate the routing estimate from any
       // provider-reported REQUESTED size latched onto state so the existing
       // size gates in router.ts skip low-TPM / small-context models on retry.
@@ -1698,7 +1675,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
             if (ttfbMs === null && (text.length > 0 || reasoning.length > 0)) {
               ttfbMs = Date.now() - start;
             }
-            const finish = (chunk as any)?.choices?.[0]?.finish_reason;
+const finish = (chunk as any)?.choices?.[0]?.finish_reason;
             if (finish) upstreamFinish = finish;
             // #764: reasoning tokens are real output consumption — count them
             // so analytics and the rate-limit ledger aren't undercounted.
@@ -1786,8 +1763,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
           keepaliveStop();
         }
       }
-
-      const result = await route.provider.chatCompletion(
+const result = await route.provider.chatCompletion(
         route.apiKey,
         messages,
         route.modelId,
@@ -1818,7 +1794,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       // tokens, silently undercounting analytics and the rate-limit ledger.
       // Fall back to the same chars/4 estimate the streaming path uses,
       // including reasoning tokens (thinking models). (#764)
-      const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
+const promptTokens = result.usage?.prompt_tokens ?? estimatedInputTokens;
       const completionTokens = result.usage?.completion_tokens
         ?? Math.ceil((text.length + completionReasoningText(result).length) / 4);
       const totalTokens = result.usage?.total_tokens ?? (promptTokens + completionTokens);
@@ -1881,8 +1857,7 @@ proxyRouter.post('/completions', async (req: Request, res: Response) => {
       setFallbackHeaders(res, attempt, attemptLog);
       res.status(502).json({
         error: {
-          message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
-          async type: 'provider_error',
+          message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error',
         },
         execution_id: requestGroupId,
       });
@@ -1932,8 +1907,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     });
     return;
   }
-
-  const { model: clientModel, temperature, top_p, stream } = parsed.data;
+const { model: clientModel, temperature, top_p, stream } = parsed.data;
   const requestedModelLabel = clientModel ?? 'auto';
   // A Claude alias from GET /v1/models routes through the Claude family map
   // (a pinned model, auto, or a tier pool), the same as on /v1/messages.
@@ -1942,7 +1916,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   const aliasTierChain = claudeAlias?.kind === 'tier' ? resolveModelGroupCandidates(claudeAlias.dbIds) : [];
   // Agent-tolerant knob normalization (#200): max_tokens <= 0 means "no
   // limit" in several clients → unset; tool_choice 'any' is OpenAI's
-  // 'required'; tool definitions get their 'function' type re-defaulted.
+  // 'required'; tool definitions get their 'function'
+type re-defaulted.
   // `max_completion_tokens` is OpenAI's newer alias — honored when max_tokens
   // itself is absent. `let`: the token-budget guardrail below may cap an
   // absent max_tokens to the budget remainder before the options objects are
@@ -1964,7 +1939,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
   // Gemini-lineage agents produce.
   const pendingToolCallIds: string[] = [];
   let syntheticIdCounter = 0;
-  const takeToolCallId = async (async given: string | undefined): string => {
+  const takeToolCallId = async (given: string | undefined): string => {
     if (given && given.length > 0) {
       const qi = pendingToolCallIds.indexOf(given);
       if (qi !== -1) pendingToolCallIds.splice(qi, 1);
@@ -1973,13 +1948,13 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     return pendingToolCallIds.shift() ?? `call_auto_${++syntheticIdCounter}`;
   };
 
-  let messages: ChatMessage[] = parsed.data.messages.map(async (m): async ChatMessage => {
+  let messages: ChatMessage[] = parsed.data.messages.map(async (m): ChatMessage => {
     if (m.role === 'assistant') {
       const hasToolCalls = (m.tool_calls?.length ?? 0) > 0;
       // With tool_calls, content: null is the correct OpenAI shape — keep it.
       // Without tool_calls, coerce empty/null content to "" so strict upstreams
       // don't choke on a null-content assistant turn we just accepted. (#165)
-      const isEmptyContent = m.content == null
+const isEmptyContent = m.content == null
         || (typeof m.content === 'string' && m.content.length === 0)
         || (Array.isArray(m.content) && m.content.length === 0);
       const assistantContent: ChatMessage['content'] = hasToolCalls
@@ -2007,7 +1982,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           // Normalize echo-tolerant inputs back to the strict OpenAI shape
           // before forwarding (see toolCallSchema); synthesize missing ids
           // and queue every id for order-based tool-result pairing. (#200)
-          const id = tc.id && tc.id.length > 0 ? tc.id : `call_auto_${++syntheticIdCounter}`;
+const id = tc.id && tc.id.length > 0 ? tc.id : `call_auto_${++syntheticIdCounter}`;
           pendingToolCallIds.push(id);
           return {
             id,
@@ -2117,7 +2092,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     });
     return;
   }
-  const IMAGE_TOKEN_ESTIMATE = 1000;
+const IMAGE_TOKEN_ESTIMATE = 1000;
   const imageCount = messages.reduce((n, m) =>
     n + (Array.isArray(m.content) ? m.content.filter(b => (b as { type?: string })?.type === 'image_url' || (b as { type?: string })?.type === 'image').length : 0), 0);
   // The reserved output is capped (routingReserveTokens, #470) so an oversized
@@ -2202,7 +2177,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
-      const writeFrame = async (async o: unknown) => { try { res.write(`data: ${JSON.stringify(o)}\n\n`); } catch { /* socket gone */ } };
+      const writeFrame = async (o: unknown) => { try { res.write(`data: ${JSON.stringify(o)}\n\n`); } catch { /* socket gone */ } };
       const streamId = `fusion-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const base = { id: streamId, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: FUSION_MODEL_ID };
       // Track whether the judge already streamed content so we don't re-emit it.
@@ -2278,7 +2253,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       // machinery to hand this to — heal what's healable, otherwise answer
       // honestly instead of pretending. (Streaming fusion stays unenforced,
       // same boundary as every other streamed response.)
-      const fusionMsg = (response as any)?.choices?.[0]?.message;
+const fusionMsg = (response as any)?.choices?.[0]?.message;
       if (samplingParams.response_format && fusionMsg && !fusionMsg.tool_calls?.length) {
         const fusionText = contentToString(fusionMsg.content ?? '');
         if (fusionText) {
@@ -2601,10 +2576,8 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
     attemptLog,
     logIdentity: { surface: 'chat completions', requestId: requestGroupId, requestedModel: requestedModelLabel },
     strictPinnedModel,
-    clientGone: () => clientGone,
-    async abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
-    streaming: stream === true,
-    async route: async () => {
+    clientGone: () => clientGone, abortInFlight: async () => { hedgeAbort.abort(newHedgeAbortError()); hedgeAbort = new AbortController(); },
+    streaming: stream === true, route: async () => {
       // When a handoff could fire this turn, pad the token estimate so the router's
       // context-window and TPM checks account for the extra system message overhead.
       // We don't know the selected model key until after routeRequest() returns, so
@@ -2704,7 +2677,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
         // Flipped off once the answer outgrows what is worth holding; the
         // buffer is dropped and this response is not stored.
         let streamCacheable = cacheKey !== null;
-        const collectFrame = async (async frame: string) => {
+        const collectFrame = async (frame: string) => {
           if (!streamCacheable || !streamFrames) return;
           streamFrameBytes += Buffer.byteLength(frame);
           if (streamFrameBytes > STREAM_CACHE_MAX_BYTES) {
@@ -2755,7 +2728,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
           model: lastMeta.model ?? route.modelId,
           choices: [{ index: 0, delta, finish_reason: finish }],
         });
-        const writeChunk = async (async c: unknown) => {
+        const writeChunk = async (c: unknown) => {
           const frame = `data: ${JSON.stringify(c)}\n\n`;
           collectFrame(frame);
           res.write(frame);
@@ -2792,7 +2765,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             if (upstreamModel == null && typeof rawChunkModel === 'string' && rawChunkModel.length > 0) {
               upstreamModel = rawChunkModel;
             }
-            const anyChunk: Record<string, any> = { ...(chunk as Record<string, any>), model: route.modelId };
+const anyChunk: Record<string, any> = { ...(chunk as Record<string, any>), model: route.modelId };
 
             // In-band upstream error frame (observed live: Groq emits
             // {"error":{...,"code":"tool_use_failed"}} inside a 200 SSE
@@ -2983,8 +2956,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             console.log(`[Proxy] client disconnected before first token from ${route.displayName} — dropping attempt without benching`);
             return 'committed';
           }
-
-          const hasText = mode === 'passthrough' || heldText.trim().length > 0;
+const hasText = mode === 'passthrough' || heldText.trim().length > 0;
           if (!hasText && completedCalls.length === 0) {
             // Nothing usable came out — same failover semantics as the
             // non-stream empty-completion path. Headers are only sent here after a
@@ -3083,7 +3055,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
               },
             });
           }
-          const doneFrame = 'data: [DONE]\n\n';
+const doneFrame = 'data: [DONE]\n\n';
           collectFrame(doneFrame);
           res.write(doneFrame);
           res.end();
@@ -3229,7 +3201,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
             if (!rescue.calls) {
               throw new Error(`unparseable inline tool-call dialect from ${route.displayName}: ${respText.slice(0, 120)}`);
             }
-            const schemas = toolSchemaMap(tools);
+const schemas = toolSchemaMap(tools);
             respMsg.tool_calls = rescue.calls.map((c, i) => ({
               id: `call_rescued_${i + 1}`,
               type: 'function' as const,
@@ -3415,8 +3387,7 @@ proxyRouter.post('/chat/completions', async (req: Request, res: Response) => {
       setFallbackHeaders(res, attempt, attemptLog);
       res.status(502).json({
         error: {
-          message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`,
-          async type: 'provider_error',
+          message: `Provider error (${route.displayName}): ${sanitizeProviderErrorMessage(err.message)}`, type: 'provider_error',
         },
         execution_id: requestGroupId,
       });

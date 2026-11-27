@@ -34,7 +34,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 // scheme allow-list here is what actually decides whether a user can save
 // `socks5h://` from the dashboard (#630).
 describe('PUT /api/settings/proxy scheme validation', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

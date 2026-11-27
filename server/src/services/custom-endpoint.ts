@@ -22,7 +22,6 @@ interface StoredKeyRow {
   iv: string;
   auth_tag: string;
 }
-
 export interface ResolvedEndpointKey {
   keyId: number;
   /** Plaintext of the key now bound to this endpoint — for masking in responses. */
@@ -30,7 +29,6 @@ export interface ResolvedEndpointKey {
   /** True when this call added a credential rather than updating one. */
   created: boolean;
 }
-
 function endpointKeyRows(db: Db, baseUrl: string): StoredKeyRow[] {
   return db.prepare(`
     SELECT id, encrypted_key, iv, auth_tag
@@ -39,7 +37,6 @@ function endpointKeyRows(db: Db, baseUrl: string): StoredKeyRow[] {
      ORDER BY id
   `).all(baseUrl) as StoredKeyRow[];
 }
-
 function plaintextOf(row: StoredKeyRow): string | null {
   try {
     return decrypt(row.encrypted_key, row.iv, row.auth_tag);
@@ -47,7 +44,6 @@ function plaintextOf(row: StoredKeyRow): string | null {
     return null;
   }
 }
-
 function touch(db: Db, id: number, label: string | undefined): void {
   db.prepare("UPDATE api_keys SET label = COALESCE(?, label), status = 'unknown', enabled = 1 WHERE id = ?")
     .run(label ?? null, id);
@@ -67,7 +63,6 @@ function defaultCustomEndpointLabel(baseUrl: string): string {
     return 'Custom';
   }
 }
-
 function insertKey(db: Db, baseUrl: string, secret: string, label: string | undefined): ResolvedEndpointKey {
   const { encrypted, iv, authTag } = encrypt(secret);
   // A second credential joins the endpoint's group (#1176): the group names the
@@ -149,8 +144,7 @@ export function resolveCustomEndpointKey(
     touch(db, first.row.id, label);
     return { keyId: first.row.id, storedKey: first.secret ?? NO_KEY, created: false };
   }
-
-  const same = stored.find(s => s.secret === providedKey);
+const same = stored.find(s => s.secret === providedKey);
   if (same) {
     touch(db, same.row.id, label);
     return { keyId: same.row.id, storedKey: providedKey, created: false };
@@ -208,7 +202,6 @@ export function siblingEndpointKeyId(db: Db, keyId: number, baseUrl: string | nu
   `).get(baseUrl, keyId) as { id: number } | undefined;
   return row?.id ?? null;
 }
-
 export interface CustomEndpointCredential {
   keyId: number;
   baseUrl: string;

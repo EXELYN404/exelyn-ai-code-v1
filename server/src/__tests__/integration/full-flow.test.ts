@@ -26,13 +26,12 @@ async function req(app: Express, method: string, path: string, body?: any, heade
 
   return { status: res.status, body: json, headers: res.headers, raw: data };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
 
 describe('Full Integration Flow', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

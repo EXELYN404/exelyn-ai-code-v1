@@ -35,8 +35,7 @@ describe('Router model scope (#657)', () => {
     `).run(platform, 'test', encrypted, iv, authTag, scopeJson);
     return Number(result.lastInsertRowid);
   }
-
-  function googleModels(): { id: number; model_id: string }[] {
+function googleModels(): { id: number; model_id: string }[] {
     return getDb().prepare(
       'SELECT id, model_id FROM models WHERE platform = ? AND enabled = 1 ORDER BY intelligence_rank ASC',
     ).all('google') as { id: number; model_id: string }[];

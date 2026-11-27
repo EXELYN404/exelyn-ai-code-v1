@@ -10,7 +10,7 @@ import { endpointScopeForBaseUrl } from '../../lib/endpoint-scope.js';
 // stub it so each test controls what an endpoint "serves" today.
 vi.mock('../../services/model-discovery.js', async () => {
   const actual = await vi.importActual('../../services/model-discovery.js');
-  return { ...actual, async discoverEndpointModels: vi.fn() };
+  return { ...actual, discoverEndpointModels: vi.fn() };
 });
 
 // Stored custom credentials are decrypted by the crypto module; make it return
@@ -28,14 +28,12 @@ async function addCustomEndpoint(baseUrl: string, label = 'endpoint'): void {
     VALUES ('custom', ?, 'enc', 'iv', 'tag', 'healthy', 1, ?)
   `).run(label, baseUrl);
 }
-
 async function addDisabledCustomEndpoint(baseUrl: string, label = 'disabled-endpoint'): void {
   getDb().prepare(`
     INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled, base_url)
     VALUES ('custom', ?, 'enc', 'iv', 'tag', 'healthy', 0, ?)
   `).run(label, baseUrl);
 }
-
 async function customModelIds(): string[] {
   const rows = getDb().prepare("SELECT model_id FROM models WHERE platform = 'custom'").all() as { model_id: string }[];
   return rows.map(r => r.model_id).sort();

@@ -43,7 +43,6 @@ async function addModel(opts: {
   addToActiveChain(id, opts.priority ?? 1);
   return id;
 }
-
 async function addKey(platform: string, label: string): number {
   const db = getDb();
   db.prepare(`
@@ -70,7 +69,6 @@ async function addKeyHistory(platform: string, modelId: string, keyId: number, o
     ins.run(platform, modelId, keyId, 'error', 0, opts.latencyMs ?? 1000, 'boom');
   }
 }
-
 async function pickKeyCounts(runs: number): Record<number, number> {
   const counts: Record<number, number> = {};
   for (let i = 0; i < runs; i++) {

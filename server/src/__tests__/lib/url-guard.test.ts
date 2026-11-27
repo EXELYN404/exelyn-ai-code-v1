@@ -154,8 +154,7 @@ describe('assessProviderUrl', async () => {
 
   it('lets an unresolvable hostname be saved when the caller opts in (offline LAN box)', async () => {
     const verdict = await assessProviderUrl('http://my-offline-box.lan:11434/v1', {
-      async resolve: async () => { throw new Error('ENOTFOUND'); },
-      async allowUnresolved: true,
+      async resolve: async () => { throw new Error('ENOTFOUND'); }, allowUnresolved: true,
     });
     expect(verdict.allowed).toBe(true);
   });
@@ -173,14 +172,13 @@ describe('assessProviderUrl', async () => {
   it('blocks a hostname whose lookup returns no addresses by default', async () => {
     const verdict = await assessProviderUrl('http://empty.example/v1', { resolve: async () => [] });
     expect(verdict.allowed).toBe(false);
-    const saved = await assessProviderUrl('http://empty.example/v1', { resolve: async () => [], async allowUnresolved: true });
+    const saved = await assessProviderUrl('http://empty.example/v1', { resolve: async () => [], allowUnresolved: true });
     expect(saved.allowed).toBe(true);
   });
 
   it('still blocks a metadata address on the save path even with allowUnresolved', async () => {
     const verdict = await assessProviderUrl('http://evil.example/v1', {
-      resolve: async () => ['169.254.169.254'],
-      async allowUnresolved: true,
+      resolve: async () => ['169.254.169.254'], allowUnresolved: true,
     });
     expect(verdict.allowed).toBe(false);
   });

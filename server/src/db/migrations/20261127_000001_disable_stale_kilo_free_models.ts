@@ -37,7 +37,6 @@ export function up(db: Db): void {
     disableProfile.run(row.id);
   }
 }
-
 export function down(db: Db): void {
   const del = db.prepare(
     "DELETE FROM catalog_model_tombstones WHERE kind = 'chat' AND platform = 'kilo' AND model_id = ? AND source = 'upstream_eol'"

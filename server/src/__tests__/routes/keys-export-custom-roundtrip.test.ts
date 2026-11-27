@@ -23,7 +23,6 @@ async function exportText(app: Express, format: string): Promise<string> {
   server.close();
   return text;
 }
-
 async function importFile(app: Express, filename: string, content: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -39,7 +38,6 @@ async function importFile(app: Express, filename: string, content: string) {
   server.close();
   return { status: res.status, body };
 }
-
 async function listKeys(app: Express) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -51,7 +49,6 @@ async function listKeys(app: Express) {
   server.close();
   return body as any[];
 }
-
 async function addKey(platform: string, raw: string, label: string, baseUrl: string | null = null) {
   const { encrypted, iv, authTag } = encrypt(raw);
   await getDb().prepare(`
@@ -70,7 +67,6 @@ async function snapshot(): string[] {
     })
     .sort();
 }
-
 async function seed() {
   await getDb().prepare('DELETE FROM api_keys').run();
   addKey('google', 'goog-secret-1', 'first google');
@@ -81,7 +77,7 @@ async function seed() {
 }
 
 describe('#687 custom endpoints survive an export/import round trip', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

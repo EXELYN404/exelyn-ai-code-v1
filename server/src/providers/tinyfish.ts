@@ -21,8 +21,7 @@ export class TinyFishProvider extends SearchOnlyProvider {
   override get supportsKeyPolling(): boolean {
     return false;
   }
-
-  async validateKey(apiKey: string): Promise<KeyValidationResult> {
+async validateKey(apiKey: string): Promise<KeyValidationResult> {
     return this.probe(TINYFISH_FETCH_URL, {
       method: 'POST',
       redirect: 'error',

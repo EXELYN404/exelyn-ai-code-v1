@@ -15,7 +15,6 @@ async function createApp() {
   app.use('/api/fallback', fallbackRouter);
   return app;
 }
-
 async function request(app: express.Express, method: string, path: string, body?: unknown) {
   const server = createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -34,7 +33,7 @@ async function request(app: express.Express, method: string, path: string, body?
 }
 
 describe('Custom provider monthly token budget (#2030)', async () => {
-  let async app: express.Express;
+  let app: express.Express;
 
   beforeEach(async () => {
     process.env.ALLOW_PRIVATE_CUSTOM_URLS = 'true';
@@ -183,7 +182,7 @@ describe('Custom provider monthly token budget (#2030)', async () => {
     expect(ep2.status).toBe(201);
 
     // Each endpoint has 1 key, so ep1 = 10M and ep2 = 20M (total 30M, NOT 60M)
-    const usage = await request(app, 'GET', '/api/fallback/token-usage');
+const usage = await request(app, 'GET', '/api/fallback/token-usage');
     expect(usage.body.models.find((m: any) => m.modelId === 'ep1-model')?.budget).toBe(10_000_000);
     expect(usage.body.models.find((m: any) => m.modelId === 'ep2-model')?.budget).toBe(20_000_000);
     expect(usage.body.totalBudget).toBe(30_000_000);

@@ -56,7 +56,7 @@ compressionRouter.post('/preview', (req: Request, res: Response) => {
     });
     return;
   }
-  const rawMode = (req.body as { mode?: unknown })?.mode;
+const rawMode = (req.body as { mode?: unknown })?.mode;
   const mode: CompressionMode = typeof rawMode === 'string'
     && (COMPRESSION_MODES as readonly string[]).includes(rawMode)
       ? rawMode as CompressionMode

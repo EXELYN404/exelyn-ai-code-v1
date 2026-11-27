@@ -20,7 +20,6 @@ async function appWithRemote(remoteAddr: string): Express {
   app.use('/api/auth', authRouter);
   return app;
 }
-
 async function postSetup(app: Express, body: unknown, headers: Record<string, string> = {}) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -34,7 +33,6 @@ async function postSetup(app: Express, body: unknown, headers: Record<string, st
   server.close();
   return { status: res.status, body: data };
 }
-
 const CREDS = { async email: 'admin@example.com', password: 'supersecret' };
 
 describe('First-run setup code gate (FIX 1)', async () => {
@@ -77,7 +75,7 @@ describe('First-run setup code gate (FIX 1)', async () => {
   });
 
   it('rejects remote setup with a wrong code', async () => {
-    const { status, body } = await postSetup(appWithRemote('203.0.113.7'), { ...CREDS, async setupCode: 'WRONGCODE9' });
+    const { status, body } = await postSetup(appWithRemote('203.0.113.7'), { ...CREDS, setupCode: 'WRONGCODE9' });
     expect(status).toBe(403);
     expect(body.error.type).toBe('setup_code_required');
   });
@@ -85,7 +83,7 @@ describe('First-run setup code gate (FIX 1)', async () => {
   it('allows remote setup with the correct code', async () => {
     const code = getSetupCode();
     expect(code).toBeTruthy();
-    const { status, body } = await postSetup(appWithRemote('203.0.113.7'), { ...CREDS, async setupCode: code });
+    const { status, body } = await postSetup(appWithRemote('203.0.113.7'), { ...CREDS, setupCode: code });
     expect(status).toBe(201);
     expect(typeof body.token).toBe('string');
   });

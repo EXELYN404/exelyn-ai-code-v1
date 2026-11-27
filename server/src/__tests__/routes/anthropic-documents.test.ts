@@ -28,7 +28,6 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function anthropicHeaders() {
   return { 'x-api-key': await getUnifiedApiKey(), 'anthropic-version': '2023-06-01' };
 }
@@ -50,7 +49,6 @@ async function mockJson(response: any) {
   });
   return captured;
 }
-
 const OK_RESPONSE = {
   id: 'chatcmpl-1',
   choices: [{ index: 0, message: { role: 'assistant', content: 'read it' }, finish_reason: 'stop' }],
@@ -70,7 +68,7 @@ const TEXT_DOC_BLOCK = {
 };
 
 describe('Anthropic document blocks', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

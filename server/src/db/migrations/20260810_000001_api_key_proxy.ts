@@ -19,7 +19,6 @@ function hasColumn(db: Db, table: string, column: string): boolean {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   return columns.some((candidate) => candidate.name === column);
 }
-
 export function up(db: Db): void {
   for (const column of COLUMNS) {
     if (!hasColumn(db, 'api_keys', column)) {
@@ -27,7 +26,6 @@ export function up(db: Db): void {
     }
   }
 }
-
 export function down(db: Db): void {
   for (const column of COLUMNS) {
     if (hasColumn(db, 'api_keys', column)) {

@@ -23,7 +23,6 @@ export function up(db: Db): void {
     db.prepare('ALTER TABLE api_keys ADD COLUMN monthly_token_cap INTEGER NOT NULL DEFAULT 0').run();
   }
 }
-
 export function down(db: Db): void {
   for (const column of ['monthly_request_cap', 'monthly_token_cap']) {
     if (hasColumn(db, 'api_keys', column)) {

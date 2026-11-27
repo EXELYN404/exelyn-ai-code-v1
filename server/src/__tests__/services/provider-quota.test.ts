@@ -23,7 +23,6 @@ function insertState(row: {
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(row.platform, row.keyId, row.pool, row.metric, row.limit, row.remaining, row.resetAt);
 }
-
 function readState(platform: string, keyId: number, pool: string, metric: string) {
   return getDb().prepare(`
     SELECT limit_value AS lim, remaining_value AS remaining, reset_at AS resetAt
@@ -141,7 +140,7 @@ describe('provider-quota: record + read round-trip', () => {
     } finally {
       delete process.env.QUOTA_OBSERVATIONS_MAX_ROWS;
     }
-    const left = db.prepare('SELECT id FROM provider_quota_observations ORDER BY created_at DESC').all() as { id: string }[];
+const left = db.prepare('SELECT id FROM provider_quota_observations ORDER BY created_at DESC').all() as { id: string }[];
     expect(left.map(r => r.id)).toEqual(['obs-5', 'obs-6']);
     expect(readState('groq', 7, 'groq::account', 'tokens')?.remaining).toBe(10);
   });

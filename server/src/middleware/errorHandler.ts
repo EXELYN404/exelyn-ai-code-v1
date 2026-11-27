@@ -37,8 +37,7 @@ export function errorHandler(err: Error, req: Request, res: Response, next: Next
     });
     return;
   }
-
-  const message = isProduction && status >= 500
+const message = isProduction && status >= 500
     ? 'Internal server error'
     : err.message;
   res.status(status).json({

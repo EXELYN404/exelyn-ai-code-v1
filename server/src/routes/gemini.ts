@@ -56,14 +56,13 @@ async function authenticate(req: Request, res: Response): ResolvedAuth | null {
     // shell history, reverse-proxy logs, and referrer telemetry.
     console.warn('[Gemini] API key supplied in ?key=; prefer x-goog-api-key to avoid URL leakage');
   }
-  const auth = await resolveAuth(extractApiToken(req) ?? queryKey);
+const auth = await resolveAuth(extractApiToken(req) ?? queryKey);
   if (!auth) {
     sendError(res, 401, 'Invalid API key', 'UNAUTHENTICATED');
     return null;
   }
   return auth;
 }
-
 async function modelShape(model: NormalizedModel | null, autoContextWindow: number | null, id = 'auto') {
   const context = model?.contextWindow ?? autoContextWindow ?? 128_000;
   return {
@@ -71,8 +70,7 @@ async function modelShape(model: NormalizedModel | null, autoContextWindow: numb
     displayName: model?.name ?? 'Auto (router picks the best available model)',
     description: model
       ? `EXELYN AI catalog model served by ${model.ownedBy}`
-      : 'EXELYN AI automatically selects the best available model',
-    async inputTokenLimit: context,
+      : 'EXELYN AI automatically selects the best available model', inputTokenLimit: context,
     // The current catalog does not yet carry a separate output ceiling. Keep a
     // conservative interoperable value instead of inventing per-model limits.
     outputTokenLimit: Math.min(8192, context),
@@ -104,7 +102,7 @@ geminiRouter.get(/^\/models\/(.+)$/, async (req, res) => {
     res.json(modelShape(null, autoContextWindow));
     return;
   }
-  const model = models.find(entry => entry.id === requested);
+const model = models.find(entry => entry.id === requested);
   if (!model) {
     sendError(res, 404, `Model '${requested}' was not found`, 'NOT_FOUND');
     return;
@@ -124,15 +122,13 @@ async function parseGenerateBody(req: Request, res: Response): GeminiInboundRequ
   }
   return parsed.data as GeminiInboundRequest;
 }
-
 async function actionModel(req: Request, suffix: string): string {
   const encoded = req.path.slice('/models/'.length, -suffix.length);
   return decodeURIComponent(encoded).replace(/^models\//, '');
 }
-
 async function streamWire(altSse: boolean): InboundChatWire {
   let firstJsonChunk = true;
-  const write = async (async res: Response, payload: Record<string, unknown>) => {
+  const write = async (res: Response, payload: Record<string, unknown>) => {
     const serialized = JSON.stringify(payload);
     if (altSse) {
       res.write(`data: ${serialized}\n\n`);
@@ -143,8 +139,7 @@ async function streamWire(altSse: boolean): InboundChatWire {
   };
   return {
     sendError,
-    sendNonStream: (res, result) => res.json(geminiResponseFromResult(result)),
-    async startStream: async (res) => {
+    sendNonStream: (res, result) => res.json(geminiResponseFromResult(result)), startStream: async (res) => {
       res.setHeader('Content-Type', altSse ? 'text/event-stream' : 'application/json');
       res.setHeader('Cache-Control', 'no-cache');
       if (!altSse) res.write('[');
@@ -187,7 +182,6 @@ async function streamWire(altSse: boolean): InboundChatWire {
     },
   };
 }
-
 async function handleGenerate(req: Request, res: Response, stream: boolean): Promise<void> {
   const auth = authenticate(req, res);
   if (!auth) return;

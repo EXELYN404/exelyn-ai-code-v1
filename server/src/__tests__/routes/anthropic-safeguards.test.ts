@@ -34,7 +34,6 @@ async function request(app: Express, path: string, body: any, extraHeaders: Reco
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function anthropicHeaders(extra: Record<string, string> = {}) {
   return { 'x-api-key': await getUnifiedApiKey(), 'anthropic-version': '2023-06-01', ...extra };
 }
@@ -53,7 +52,6 @@ async function sseEvents(text: string): Array<{ event: string; data: any }> {
   }
   return events;
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -85,7 +83,6 @@ async function mockStream(body: string) {
     return origFetch(url as any, init);
   });
 }
-
 const textCompletion = (text: string) => ({
   id: 'chatcmpl-x', object: 'chat.completion', created: 1, model: 'openai/gpt-oss-120b',
   choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
@@ -105,7 +102,7 @@ const WEATHER_TOOL = {
 };
 
 describe('Anthropic safeguards passthrough (#1589)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

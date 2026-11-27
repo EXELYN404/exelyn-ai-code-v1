@@ -17,11 +17,11 @@ searchRouter.get('/status', async (_req: Request, res: Response) => {
   res.json({ ...searchStatus(), catalog: { appliedVersion, appliedTier, lastSyncMs, lastError } });
 });
 
-searchRouter.get('/engines', async (async _req: Request, res: Response) => {
+searchRouter.get('/engines', async (_req: Request, res: Response) => {
   res.json(listSearchEngines());
 });
 
-searchRouter.post('/engines/:id/test', async (async req: Request, res: Response) => {
+searchRouter.post('/engines/:id/test', async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   const parsed = z.object({ query: z.string().trim().min(1).max(400) }).safeParse(req.body);
   if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
@@ -49,7 +49,7 @@ searchRouter.patch('/engines/:id', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid engine id' } });
     return;
   }
-  const parsed = patchSchema.safeParse(req.body);
+const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
@@ -58,6 +58,6 @@ searchRouter.patch('/engines/:id', async (req: Request, res: Response) => {
     res.status(404).json({ error: { message: 'Search engine not found' } });
     return;
   }
-  const engine = listSearchEngines().find(e => e.id === id);
+const engine = listSearchEngines().find(e => e.id === id);
   res.json(engine);
 });

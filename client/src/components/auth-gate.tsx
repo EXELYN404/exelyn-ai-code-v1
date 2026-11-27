@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiFetch, clearToken, UNAUTHORIZED_EVENT } from '@/lib/api';
+import { clearToken, UNAUTHORIZED_EVENT } from '@/lib/api';
 import { requireSupabase, supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
@@ -193,7 +193,6 @@ interface ChangeCredentialsModalProps {
 
 export function ChangeCredentialsModal({ mode, onClose }: ChangeCredentialsModalProps) {
   const { t } = useI18n();
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newValue, setNewValue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

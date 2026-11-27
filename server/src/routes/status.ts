@@ -70,8 +70,7 @@ statusRouter.get('/readyz', (_req: Request, res: Response) => {
     res.status(503).json({ status: 'unavailable', reason: 'db_unreachable' });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const agg = db.prepare(`
     SELECT
       COUNT(*) AS enabled_keys,
@@ -120,8 +119,7 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
     res.status(401).json({ error: { message: 'Invalid API key', type: 'authentication_error' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
 
   // Per-platform key-status rollup (only enabled keys count toward serviceability).
   const platformRows = db.prepare(`
@@ -173,8 +171,7 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
     // Keep the tightest (lowest) headroom seen for the platform.
     if (prev === undefined || pct < prev) requestsRemainingByPlatform.set(q.platform, pct);
   }
-
-  const counts = { healthy: 0, rate_limited: 0, invalid: 0, unknown: 0 };
+const counts = { healthy: 0, rate_limited: 0, invalid: 0, unknown: 0 };
 
   const providers = platformRows
     .filter(p => p.enabled_keys > 0)
@@ -209,7 +206,7 @@ providersRouter.get('/providers', (req: Request, res: Response) => {
         const lastError = lastErrorByPlatform.get(p.platform);
         if (lastError) entry.last_error = lastError;
       }
-      const requestsRemaining = requestsRemainingByPlatform.get(p.platform);
+const requestsRemaining = requestsRemainingByPlatform.get(p.platform);
       if (requestsRemaining != null) entry.requests_remaining_pct = requestsRemaining;
       return entry;
     });
@@ -229,8 +226,7 @@ providersRouter.get('/quota-forecast', (req: Request, res: Response) => {
     res.status(401).json({ error: { message: 'Invalid API key', type: 'authentication_error' } });
     return;
   }
-
-  const forecast = getQuotaForecast();
+const forecast = getQuotaForecast();
   res.json({
     generated_at: new Date().toISOString(),
     low_balance_threshold: {

@@ -30,7 +30,6 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data };
 }
-
 const post = (app: Express, path: string, body: unknown) => request(app, 'POST', path, body);
 const get = (app: Express, path: string) => request(app, 'GET', path);
 const del = (app: Express, path: string) => request(app, 'DELETE', path);
@@ -43,18 +42,16 @@ async function customKeys(baseUrl = ENDPOINT) {
      ORDER BY id
   `).all(baseUrl) as Array<{ id: number; label: string; encrypted_key: string; iv: string; auth_tag: string; base_url: string }>;
 }
-
 async function secrets(baseUrl = ENDPOINT) {
   return customKeys(baseUrl).map(k => decrypt(k.encrypted_key, k.iv, k.auth_tag));
 }
-
 async function chatModel(modelId: string) {
   return await getDb().prepare("SELECT id, key_id FROM models WHERE platform = 'custom' AND model_id = ?")
     .get(modelId) as { async id: number; key_id: number | null } | undefined;
 }
 
 describe('multiple keys per custom endpoint (#619)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

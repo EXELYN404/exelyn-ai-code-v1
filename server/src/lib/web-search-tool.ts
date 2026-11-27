@@ -46,14 +46,12 @@ export async function hasSearchCapability(): boolean {
     return false;
   }
 }
-
 export interface WebSearchHit {
   title: string;
   url: string;
   content: string;
   score: number;
 }
-
 export type WebSearchErrorCode = 'too_many_requests' | 'invalid_tool_input' | 'max_uses_exceeded' | 'query_too_long' | 'unavailable';
 
 export type WebSearchOutcome =
@@ -64,7 +62,6 @@ export interface DomainFilter {
   allowedDomains?: string[];
   blockedDomains?: string[];
 }
-
 async function normalizeDomainRule(rule: string): { host: string; path: string } | null {
   const trimmed = rule.trim().toLowerCase().replace(/^[a-z]+:\/\//, '');
   if (!trimmed) return null;
@@ -73,7 +70,6 @@ async function normalizeDomainRule(rule: string): { host: string; path: string }
   const path = slash === -1 ? '' : trimmed.slice(slash);
   return host ? { host, path } : null;
 }
-
 async function urlMatchesRule(url: URL, rule: { host: string; path: string }): boolean {
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
   if (host !== rule.host && !host.endsWith(`.${rule.host}`)) return false;
@@ -159,7 +155,6 @@ export async function encodeHitContent(hit: WebSearchHit): string {
   const payload = JSON.stringify({ c: hit.content.slice(0, EXTRACT_CHARS) });
   return CONTENT_TAG + Buffer.from(payload, 'utf8').toString('base64url');
 }
-
 export async function decodeHitContent(encrypted: unknown): string {
   if (typeof encrypted !== 'string' || !encrypted.startsWith(CONTENT_TAG)) return '';
   try {
@@ -169,11 +164,9 @@ export async function decodeHitContent(encrypted: unknown): string {
     return '';
   }
 }
-
 export async function newServerToolUseId(): string {
   return `srvtoolu_${crypto.randomBytes(12).toString('hex')}`;
 }
-
 export async function newWebSearchCallId(): string {
   return `ws_${crypto.randomBytes(16).toString('hex')}`;
 }
@@ -189,7 +182,6 @@ export interface CapturedResponse {
   body: any;
   headers: Record<string, string>;
 }
-
 type Handler = (req: Request, res: Response) => Promise<void> | void;
 
 class CaptureResponse {
@@ -244,7 +236,7 @@ export async function invokeHandlerCaptured(handler: Handler, req: Request, oute
   } finally {
     outer.off('close', onOuterClose);
   }
-  let parsed = capture.body;
+let parsed = capture.body;
   if (typeof parsed === 'string') {
     try { parsed = JSON.parse(parsed); } catch { /* keep raw */ }
   }

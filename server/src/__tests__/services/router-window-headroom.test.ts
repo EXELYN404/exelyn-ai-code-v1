@@ -59,7 +59,7 @@ describe('rate-window headroom guardrail (#899)', () => {
   }
 
   /** n recorded requests for `modelId`, aged `ageMs` into the past. */
-  function recordRequests(modelId: string, n: number, ageMs = 0) {
+function recordRequests(modelId: string, n: number, ageMs = 0) {
     const db = getDb();
     const stmt = db.prepare(`
       INSERT INTO rate_limit_usage (platform, model_id, key_id, kind, tokens, created_at_ms)
@@ -69,16 +69,14 @@ describe('rate-window headroom guardrail (#899)', () => {
     for (let i = 0; i < n; i++) stmt.run(modelId, keyId(), at);
     invalidateWindowUsage();
   }
-
-  function headroomOf(modelDbId: number): number {
+function headroomOf(modelDbId: number): number {
     refreshStatsCache(getDb(), true);
     const { scores } = getRoutingScores();
     const row = scores.find(s => s.modelDbId === modelDbId);
     if (!row) throw new Error('model missing from routing scores');
     return row.headroom;
   }
-
-  function scoreOf(modelDbId: number): number {
+function scoreOf(modelDbId: number): number {
     refreshStatsCache(getDb(), true);
     const { scores } = getRoutingScores();
     const row = scores.find(s => s.modelDbId === modelDbId);

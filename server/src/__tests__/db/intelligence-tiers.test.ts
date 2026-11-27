@@ -16,8 +16,7 @@ describe('intelligence tier audit (migrateModelsV17)', () => {
       .get(platform, modelId) as { size_label: string } | undefined;
     return row?.size_label;
   }
-
-  async function tiersForFamily(like: string): string[] {
+async function tiersForFamily(like: string): string[] {
     const rows = await getDb()
       .prepare("SELECT DISTINCT size_label FROM models WHERE LOWER(model_id) LIKE ?")
       .all(like.toLowerCase()) as { size_label: string }[];

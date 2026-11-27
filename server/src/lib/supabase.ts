@@ -8,7 +8,6 @@ function required(name: string): string {
   if (!v) throw new Error(`${name} is required`);
   return v;
 }
-
 export function getSupabaseAdmin(): SupabaseClient {
   if (_admin) return _admin;
   const url = required('SUPABASE_URL');
@@ -18,7 +17,6 @@ export function getSupabaseAdmin(): SupabaseClient {
   });
   return _admin;
 }
-
 export function getSupabaseAnon(): SupabaseClient {
   if (_anon) return _anon;
   const url = required('SUPABASE_URL');

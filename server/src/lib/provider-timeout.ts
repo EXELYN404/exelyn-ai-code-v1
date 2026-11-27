@@ -25,7 +25,6 @@ function warnOnce(name: string, message: string): void {
   warned.add(name);
   console.warn(message);
 }
-
 function parseTimeoutEnv(name: string, defaultMs: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw.trim() === '') return defaultMs;
@@ -39,7 +38,6 @@ function parseTimeoutEnv(name: string, defaultMs: number): number {
   }
   return parsed;
 }
-
 export function providerTimeoutEnvName(platform: string): string {
   return `PROVIDER_TIMEOUT_${platform.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
 }
@@ -51,7 +49,6 @@ export function providerTimeoutEnvName(platform: string): string {
 export function providerTimeoutMs(platform: string, defaultMs: number): number {
   return parseTimeoutEnv(providerTimeoutEnvName(platform), defaultMs);
 }
-
 export const DEFAULT_STREAM_STALL_TIMEOUT_MS = 90_000;
 
 export function streamStallTimeoutEnvName(platform: string): string {
@@ -61,7 +58,8 @@ export function streamStallTimeoutEnvName(platform: string): string {
 /** Effective mid-stream inactivity timeout, 0 disables. Resolved per call so
  * tests can vary the env. Precedence (#584): the per-platform
  * PROVIDER_STREAM_STALL_TIMEOUT_<PLATFORM> when a platform is given and the
- * var is set and valid, else the global PROVIDER_STREAM_STALL_TIMEOUT_MS,
+ *
+var is set and valid, else the global PROVIDER_STREAM_STALL_TIMEOUT_MS,
  * else the built-in 90s default. */
 export function streamStallTimeoutMs(platform?: string): number {
   const globalMs = parseTimeoutEnv('PROVIDER_STREAM_STALL_TIMEOUT_MS', DEFAULT_STREAM_STALL_TIMEOUT_MS);

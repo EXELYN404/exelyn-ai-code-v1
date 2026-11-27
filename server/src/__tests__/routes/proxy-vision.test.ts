@@ -20,7 +20,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   try { json = JSON.parse(text); } catch {}
   return { status: res.status, body: json };
 }
-
 const IMAGE_MESSAGE = {
   messages: [{
     role: 'user',
@@ -41,7 +40,7 @@ const HISTORY_IMAGE_MESSAGE = {
 };
 
 describe('Vision-aware routing (#118, #125)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

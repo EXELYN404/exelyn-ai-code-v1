@@ -35,20 +35,18 @@ function resolveClientIp(req: Request): string | null {
 function clientLoggingEnabled(): boolean {
   return process.env.REQUEST_ANALYTICS_LOG_CLIENT !== 'false';
 }
-
 export function clientContextMiddleware(req: Request, _res: Response, next: NextFunction): void {
   if (!clientLoggingEnabled()) {
     storage.run({ ip: null, userAgent: null, agent: null }, next);
     return;
   }
-  const ua = req.headers['user-agent'];
+const ua = req.headers['user-agent'];
   storage.run({
     ip: resolveClientIp(req),
     userAgent: typeof ua === 'string' ? ua.slice(0, 256) : null,
     agent: classifyClientAgent(req),
   }, next);
 }
-
 export function getClientContext(): ClientContext {
   return storage.getStore() ?? { ip: null, userAgent: null, agent: null };
 }

@@ -26,7 +26,6 @@ async function post(app: Express, path: string, body: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function get(app: Express, path: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -38,7 +37,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function del(app: Express, path: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -71,7 +69,7 @@ describe('Custom Provider Endpoints', async () => {
 });
 
   describe('POST /api/keys/custom (#117)', async () => {
-    let async app: Express;
+    let app: Express;
   
     beforeAll(async () => {
       process.env.ENCRYPTION_KEY = '0'.repeat(64);

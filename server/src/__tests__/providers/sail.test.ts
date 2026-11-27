@@ -7,7 +7,6 @@ async function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json' },
   });
 }
-
 async function completed(id = 'resp_done', model = 'zai-org/GLM-5.2-FP8') {
   return {
     id,
@@ -81,7 +80,7 @@ describe('SailProvider', async () => {
   });
 
   it('maps Chat Completions tools and tool history onto Responses items', async () => {
-    let async body: any;
+    let body: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       body = JSON.parse(String(init?.body));
       return jsonResponse({

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CloudflareProvider } from '../../providers/cloudflare.js';
 
 describe('CloudflareProvider', async () => {
-  let async provider: CloudflareProvider;
+  let provider: CloudflareProvider;
 
   beforeEach(async () => {
     provider = new CloudflareProvider();

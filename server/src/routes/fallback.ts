@@ -379,8 +379,7 @@ fallbackRouter.put('/', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   let activeProfileId = getActiveProfileId(db);
   // An explicit ?profile= pins the write to that chain, like the read (#1047):
   // the Models page saves a switch the moment it is clicked (#2024), and a
@@ -576,8 +575,7 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
       }
     }
   }
-
-  const activeModels = rawModels.filter(m => {
+const activeModels = rawModels.filter(m => {
     if (m.platform === 'custom' && m.endpoint_scope) {
       return enabledCustomScopes.has(m.endpoint_scope);
     }
@@ -605,7 +603,7 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
       uncappedCountByScope.set(m.endpoint_scope, (uncappedCountByScope.get(m.endpoint_scope) ?? 0) + 1);
     }
   }
-  const seenUncappedByScope = new Map<string, number>();
+const seenUncappedByScope = new Map<string, number>();
 
   const modelBudgets = prelim.map(({ m, budget }) => {
     let resolvedBudget = budget;
@@ -635,7 +633,7 @@ fallbackRouter.get('/token-usage', (_req: Request, res: Response) => {
   });
 
   // Total budget counts all models (both enabled and disabled — they contribute to the pool)
-  const totalBudget = modelBudgets.reduce((s, m) => s + m.budget, 0);
+const totalBudget = modelBudgets.reduce((s, m) => s + m.budget, 0);
   const totalUsed = modelBudgets.reduce((s, m) => s + m.used, 0);
 
   res.json({
@@ -752,8 +750,7 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
       rpm: u.rpm_used, rpd: u.rpd_used, tpm: u.tpm_used,
     });
   }
-
-  const rows = models.map(m => {
+const rows = models.map(m => {
     const limits = { rpm: m.rpm_limit, rpd: m.rpd_limit, tpm: m.tpm_limit };
     const pool = routableByPlatform.get(m.platform) ?? [];
     // A custom model belongs to one endpoint; only that endpoint's credentials
@@ -769,7 +766,7 @@ fallbackRouter.get('/rate-limit-usage', (_req: Request, res: Response) => {
       if (m.platform === 'custom' && m.key_id != null) {
         if (endpointBaseUrl == null ? k.id !== m.key_id : k.baseUrl !== endpointBaseUrl) continue;
       }
-      const usage = usageByKey.get(`${m.platform}\u0000${m.model_id}\u0000${k.id}`) ?? NO_USAGE;
+const usage = usageByKey.get(`${m.platform}\u0000${m.model_id}\u0000${k.id}`) ?? NO_USAGE;
       const pressure = keyPressure(usage, limits);
       if (pressure < bestPressure) {
         bestPressure = pressure;

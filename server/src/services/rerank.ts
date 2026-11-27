@@ -19,7 +19,6 @@ export interface RerankResult {
   modelId: string;
   results: { index: number; relevanceScore: number; document: string }[];
 }
-
 export class RerankError extends Error {
   status: number;
   code?: string;
@@ -31,7 +30,6 @@ export class RerankError extends Error {
     this.retryAfterMs = retryAfterMs;
   }
 }
-
 interface RerankCandidate {
   id: number;
   platform: string;
@@ -46,7 +44,6 @@ interface RerankCandidate {
 async function effectiveModel(cand: Pick<RerankCandidate, 'platform'>, model?: string): string {
   return model || (cand.platform === 'cohere' ? 'rerank-v3.5' : 'rerank');
 }
-
 const FETCH_TIMEOUT_MS = 30_000;
 const MAX_DOCUMENTS = 100;
 
@@ -64,7 +61,6 @@ async function candidates(): RerankCandidate[] {
   // Custom endpoints (the operator's explicit rerank relays) go first.
   return out.sort((a, b) => (a.platform === 'custom' ? -1 : 0) - (b.platform === 'custom' ? -1 : 0));
 }
-
 async function upstreamError(r: Response): Promise<RerankError> {
   const retryAfterMs = parseRetryAfterMs(r.headers?.get('retry-after') ?? null);
   return new RerankError(`upstream ${r.status}: ${(await r.text()).slice(0, 200)}`, r.status, undefined, retryAfterMs);
@@ -92,7 +88,6 @@ async function logRerankRequest(cand: { platform: string }, keyId: number, model
     console.error('Failed to log rerank request:', e);
   }
 }
-
 async function callProvider(cand: RerankCandidate, model: string | undefined, query: string,
   documents: string[], topN: number): Promise<{ modelId: string; results: RerankResult['results'] }> {
   // ponytail: cohere + jina-shaped custom only; per-provider adapters when a
@@ -125,7 +120,6 @@ async function callProvider(cand: RerankCandidate, model: string | undefined, qu
   if (results.length === 0) throw new RerankError('upstream returned no valid rerank hits', 502);
   return { modelId, results };
 }
-
 export async function runRerank(model: string | undefined, query: string, documents: string[],
   topN?: number): Promise<RerankResult> {
   if (documents.length > MAX_DOCUMENTS) {
@@ -140,7 +134,7 @@ export async function runRerank(model: string | undefined, query: string, docume
   if (chain.length === 0) {
     throw new RerankError('No rerank-capable key configured. Add a Cohere key or a custom rerank endpoint.', 503);
   }
-  const n = topN ?? documents.length;
+const n = topN ?? documents.length;
   // Rough token estimate (query + documents, ~4 chars/token), the heuristic
   // embeddings log when upstream reports no usage. It sizes both the request
   // row and the monthly-budget admission check: rerank spends real provider
@@ -155,7 +149,7 @@ export async function runRerank(model: string | undefined, query: string, docume
     // a nearly-spent cap. Released the moment the attempt settles.
     const reservation = reserveMonthlyBudget(cand.id, estTokens);
     if (!reservation.allowed) { budgetBlocked = true; continue; }
-    const started = Date.now();
+const started = Date.now();
     try {
       const out = await callProvider(cand, model, query, documents, n);
       // A served rerank is evidence the key works, the same as a served chat

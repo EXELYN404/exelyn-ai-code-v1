@@ -23,7 +23,7 @@ const liteEngine: CompressionEngine = {
         }
         seenSystem.add(content);
       }
-      const next = transformUnprotectedText(content, part => part
+const next = transformUnprotectedText(content, part => part
         .replace(/[ \t]+$/gm, '')
         .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, '\n\n'));
       return [next === content ? message : withTextContent(message, next)];

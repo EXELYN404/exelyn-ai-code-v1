@@ -44,7 +44,6 @@ function parseId(raw: unknown): number | null {
   const id = Number.parseInt(value, 10);
   return Number.isSafeInteger(id) ? id : null;
 }
-
 function fail(res: Response, err: unknown, fallbackStatus: number, fallbackMessage: string): void {
   const status = (err as { status?: number }).status ?? fallbackStatus;
   res.status(status).json({ error: { message: err instanceof Error ? err.message : fallbackMessage } });

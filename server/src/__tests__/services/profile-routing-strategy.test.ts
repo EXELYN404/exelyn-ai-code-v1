@@ -59,13 +59,11 @@ async function addModel(modelId: string, intelligenceRank: number, sizeLabel = '
   `).run(modelId, modelId, intelligenceRank, intelligenceRank, sizeLabel);
   return Number(inserted.lastInsertRowid);
 }
-
 async function addToChain(profileId: number, modelDbId: number, priority: number): void {
   getDb().prepare(
     'INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, 1)',
   ).run(profileId, modelDbId, priority);
 }
-
 async function setGlobalStrategy(strategy: string): void {
   getDb().prepare(
     "INSERT INTO settings (key, value) VALUES ('routing_strategy', ?) " +
@@ -146,7 +144,7 @@ describe('per-chain routing strategy', async () => {
       getDb().prepare('UPDATE profiles SET routing_strategy = ? WHERE id = ?').run(preset, chain.id);
 
     /** Most-picked model over N draws — the bandit samples on every call. */
-    const lean = async (draws = 25): async number => {
+const lean = async (draws = 25): number => {
       const counts = new Map<number, number>();
       for (let i = 0; i < draws; i++) {
         const id = route();

@@ -17,7 +17,6 @@ import { encrypt } from '../../lib/crypto.js';
 async function fakeRoute(provider: any) {
   return { provider, modelId: 'fake-model', modelDbId: 9999, apiKey: 'k', keyId: 1, platform: 'fake', displayName: 'Fake Model' };
 }
-
 async function post(app: Express, path: string, body: any, key?: string, headers: Record<string, string> = {}) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -33,7 +32,7 @@ async function post(app: Express, path: string, body: any, key?: string, headers
 }
 
 describe('POST /v1/responses (#96)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

@@ -155,7 +155,7 @@ describe('onomeo chat', async () => {
   it.each([403, 429])('preserves inference quota HTTP %s as failover-able, not key-fatal', async status => {
     const code = status === 403 ? 'account_quota' : 'site_busy';
     vi.spyOn(global, 'fetch').mockResolvedValue(json({ error: { code } }, status, { 'Retry-After': '60' }));
-    await expect(new OnomeoProvider().chatCompletion('test-key', [], 'glm-5.3')).rejects.toMatchObject({ status, async retryAfterMs: 60_000 });
+    await expect(new OnomeoProvider().chatCompletion('test-key', [], 'glm-5.3')).rejects.toMatchObject({ status, retryAfterMs: 60_000 });
   });
 });
 

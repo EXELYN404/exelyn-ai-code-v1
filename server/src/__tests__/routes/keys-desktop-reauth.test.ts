@@ -25,7 +25,6 @@ async function appWithRemote(remoteAddr: string): Express {
   app.use('/api/keys', requireAuth, keysRouter);
   return app;
 }
-
 async function call(app: Express, path: string, method: 'GET' | 'POST') {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -38,7 +37,6 @@ async function call(app: Express, path: string, method: 'GET' | 'POST') {
   server.close();
   return { status: res.status, body: body as any };
 }
-
 async function addKey(): Promise<number> {
   const app = appWithRemote('127.0.0.1');
   const server = app.listen(0, '127.0.0.1');

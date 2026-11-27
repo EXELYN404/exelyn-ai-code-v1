@@ -15,16 +15,13 @@ export async function getDb(): Db {
   }
   return db;
 }
-
 export async function getPool(): Pool {
   if (!pool) throw new Error('Database pool not initialized. Call initDb() first.');
   return pool;
 }
-
 export async function getDefaultDbPath(): string {
   return process.env.DATABASE_URL?.trim() || '';
 }
-
 async function convertPlaceholders(sql: string): string {
   // Convert SQLite ? placeholders to Postgres $n, ignoring ? inside quotes.
   let i = 0;
@@ -59,7 +56,6 @@ async function convertPlaceholders(sql: string): string {
   }
   return out;
 }
-
 async function normalizeSql(sql: string): string {
   let s = sql;
   // SQLite -> Postgres common idioms
@@ -70,15 +66,12 @@ async function normalizeSql(sql: string): string {
   s = convertPlaceholders(s);
   return s;
 }
-
 async function hasInsertOrIgnore(original: string): boolean {
   return /\bINSERT\s+OR\s+IGNORE\s+INTO\b/i.test(original);
 }
-
 async function hasInsertOrReplace(original: string): boolean {
   return /\bINSERT\s+OR\s+REPLACE\s+INTO\b/i.test(original);
 }
-
 async function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolClient): DbStatement {
   const original = sql;
   const converted = normalizeSql(sql);
@@ -90,7 +83,7 @@ async function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolCl
         // Best-effort: caller should handle explicitly; fallback to plain insert.
         q = q.replace(/\bINSERT\s+OR\s+REPLACE\s+INTO\b/i, 'INSERT INTO');
       }
-      const res = await executor.query(q, params);
+const res = await executor.query(q, params);
       return (res.rows[0] as T | undefined);
     },
     async all<T = unknown>(...params: unknown[]): Promise<T[]> {
@@ -99,7 +92,7 @@ async function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolCl
       if (hasInsertOrReplace(original)) {
         q = q.replace(/\bINSERT\s+OR\s+REPLACE\s+INTO\b/i, 'INSERT INTO');
       }
-      const res = await executor.query(q, params);
+const res = await executor.query(q, params);
       return res.rows as T[];
     },
     async run(...params: unknown[]): Promise<{ lastInsertRowid?: number | bigint; changes: number }> {
@@ -117,7 +110,6 @@ async function makeStatement(sql: string, executor: Pick<Pool, 'query'> | PoolCl
     },
   };
 }
-
 async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
   const dbObj: Db = {
     prepare(sql: string) { return makeStatement(sql, executor); },
@@ -163,7 +155,6 @@ async function wrapExecutor(executor: Pick<Pool, 'query'> | PoolClient): Db {
   };
   return dbObj;
 }
-
 export async function connectDb(
   dbPath?: string,
   opts?: { ensureDir?: boolean; factory?: DbFactory },
@@ -186,7 +177,6 @@ export async function connectDb(
   console.log('[db] connected to postgres');
   return db;
 }
-
 export async function initDb(
   dbPath?: string,
   opts?: { ensureDir?: boolean; factory?: DbFactory },
@@ -218,27 +208,22 @@ export async function initDb(
 
   return database;
 }
-
 export async function isKeyStoreDecryptable(): boolean | null {
   return keyStoreDecryptable;
 }
-
 export async function getUnifiedApiKey(): Promise<string | null> {
   const row = await getDb().prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get<{ value: string }>();
   return row?.value ?? null;
 }
-
 export async function regenerateUnifiedKey(): Promise<string> {
   const key = `exelyn-${crypto.randomBytes(24).toString('hex')}`;
   await getDb().prepare("UPDATE settings SET value = ? WHERE key = 'unified_api_key'").run(key);
   return key;
 }
-
 export async function getSetting(key: string): Promise<string | undefined> {
   const row = await getDb().prepare('SELECT value FROM settings WHERE key = ?').get<{ value: string }>(key);
   return row?.value;
 }
-
 export async function setSetting(key: string, value: string): Promise<void> {
   await getDb().prepare(`
     INSERT INTO settings (key, value) VALUES (?, ?)

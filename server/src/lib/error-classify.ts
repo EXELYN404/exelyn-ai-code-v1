@@ -528,7 +528,6 @@ export function isInBandQuotaNotice(text: unknown): boolean {
   if (t.length === 0 || t.length > IN_BAND_QUOTA_NOTICE_MAX_LEN) return false;
   return IN_BAND_QUOTA_NOTICE.test(t);
 }
-
 export function isUpstreamClassificationOutput(text: unknown, platform?: string): boolean {
   if (isInBandQuotaNotice(text)) return true;
   if (!platform || !CLASSIFICATION_RELAY_PLATFORMS.has(platform.toLowerCase())) return false;
@@ -726,7 +725,6 @@ export function isModelAccessForbiddenError(err: any): boolean {
   if (status !== 0 && status !== 400 && status !== 401) return false;
   return MODEL_ACCESS_DENIED_PHRASES.some(phrase => msg.includes(phrase));
 }
-
 const MODEL_ACCESS_DENIED_PHRASES = [
   'not allowed to access',
   'not allowed to use',

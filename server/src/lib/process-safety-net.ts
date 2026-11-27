@@ -51,24 +51,21 @@ export function isTransportError(err: unknown): boolean {
   for (const { code } of links) {
     if (code && TRANSPORT_ERROR_CODES.has(code)) return true;
   }
-  const joined = links.map(l => l.message ?? '').join(' | ').toLowerCase();
+const joined = links.map(l => l.message ?? '').join(' | ').toLowerCase();
   return TRANSPORT_MESSAGE_HINTS.some(h => joined.includes(h));
 }
-
 export type ProcessErrorDecision = 'swallow' | 'fatal';
 
 /** Pure: swallow transport errors, treat everything else as fatal. */
 export function classifyProcessError(err: unknown): ProcessErrorDecision {
   return isTransportError(err) ? 'swallow' : 'fatal';
 }
-
 function describeError(err: unknown): string {
   const links = walkErrorChain(err);
   const code = links.find(l => l.code)?.code;
   const message = links.find(l => l.message)?.message;
   return code ? `${code} (${message ?? 'no message'})` : (message ?? String(err));
 }
-
 export interface SafetyNetHooks {
   log?: (...args: unknown[]) => void;
   exit?: (code: number) => void;
@@ -125,7 +122,6 @@ export function guardStdio(streams: NodeJS.EventEmitter[] = [process.stdout, pro
     });
   }
 }
-
 let installed = false;
 
 /** Install the global handlers once. Idempotent. Call as early as possible at

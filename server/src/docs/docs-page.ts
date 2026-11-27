@@ -103,8 +103,7 @@ export const DOCS_HTML = `<!DOCTYPE html>
       if (text != null) n.textContent = text;
       return n;
     }
-
-    function resolveRef(ref) {
+function resolveRef(ref) {
       if (typeof ref !== 'string' || ref.indexOf('#/') !== 0) return null;
       var parts = ref.slice(2).split('/');
       var cur = spec;
@@ -114,8 +113,7 @@ export const DOCS_HTML = `<!DOCTYPE html>
       }
       return cur || null;
     }
-
-    function typeLabel(schema) {
+function typeLabel(schema) {
       if (!schema) return 'any';
       if (schema.$ref) {
         var name = schema.$ref.split('/').pop();
@@ -180,17 +178,14 @@ export const DOCS_HTML = `<!DOCTYPE html>
       if (schema.description) container.appendChild(el('div', 'fdesc', schema.description));
       return container;
     }
-
-    function schemaFromContent(content) {
+function schemaFromContent(content) {
       if (!content) return null;
       var key = content['application/json'] ? 'application/json' : Object.keys(content)[0];
       return content[key] ? content[key].schema : null;
     }
-
-    function methodClass(m) { return 'm-' + m; }
-    function codeClass(code) { return 'c' + String(code).charAt(0); }
-
-    function renderOperation(path, method, op) {
+function methodClass(m) { return 'm-' + m; }
+function codeClass(code) { return 'c' + String(code).charAt(0); }
+function renderOperation(path, method, op) {
       var details = el('details', 'op');
       var summary = el('summary');
       var badge = el('span', 'method ' + methodClass(method), method);
@@ -247,8 +242,7 @@ export const DOCS_HTML = `<!DOCTYPE html>
       details.appendChild(body);
       return details;
     }
-
-    function render() {
+function render() {
       document.title = (spec.info && spec.info.title ? spec.info.title : 'API') + ' - API reference';
       var titleEl = document.getElementById('doc-title');
       var verEl = document.getElementById('doc-ver');

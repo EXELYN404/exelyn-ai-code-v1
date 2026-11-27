@@ -8,14 +8,12 @@ export class RimeProvider extends BaseProvider {
   readonly name = 'Rime';
   readonly supportsChat = false;
   override get supportsKeyValidation(): boolean { return false; }
-
-  async validateKey(): Promise<KeyValidationResult> {
+async validateKey(): Promise<KeyValidationResult> {
     // Public voice lists do not authenticate. Never claim a key is healthy or
     // synthesize billable audio just to validate it; real requests establish it.
     throw new Error('Rime has no documented non-generating credential probe; validity is established by the first speech request');
   }
-
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error('Rime supports TTS and transcription, not chat'), { status: 400 });
   }
 

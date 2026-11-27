@@ -29,19 +29,16 @@ async function fakeRoute(throwErr: any): { route: RouteResult; calls: () => numb
   };
   return { route, calls: () => calls };
 }
-
 const err429 = () => Object.assign(new Error('API error 429: rate limit exceeded'), { status: 429 });
 
 async function penaltyFor(modelDbId: number) {
   return getAllPenalties().find((p) => p.modelDbId === modelDbId);
 }
-
 async function lastLogRow(): { status: string; failure_attribution: string | null } | undefined {
   return getDb().prepare(
     'SELECT status, failure_attribution FROM requests WHERE model_id = ? ORDER BY id DESC LIMIT 1',
   ).get('fake-fusion-model') as any;
 }
-
 const MESSAGES: ChatMessage[] = [{ role: 'user', content: 'hi' }];
 
 async function runSlot(route: RouteResult) {

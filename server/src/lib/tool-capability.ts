@@ -29,7 +29,6 @@ export const TOOL_BENCH_MS = 6 * 60 * 60 * 1000;
 
 const rejections = new Map<string, number[]>(); // statsKey -> rejection timestamps
 const benchedUntil = new Map<string, number>(); // statsKey -> expiry (ms)
-
 export function toolCapabilityKey(platform: string, modelId: string, endpointScope: string | null | undefined): string {
   return modelStatsKey(platform, modelId, endpointScope);
 }
@@ -57,7 +56,6 @@ export function clearToolRejections(key: string): void {
   rejections.delete(key);
   benchedUntil.delete(key);
 }
-
 export function isToolBenched(platform: string, modelId: string, endpointScope: string | null | undefined, now: number = Date.now()): boolean {
   const key = toolCapabilityKey(platform, modelId, endpointScope);
   const until = benchedUntil.get(key);
@@ -66,7 +64,6 @@ export function isToolBenched(platform: string, modelId: string, endpointScope: 
   benchedUntil.delete(key);
   return false;
 }
-
 export function resetToolCapability(): void {
   rejections.clear();
   benchedUntil.clear();

@@ -24,7 +24,7 @@ async function get(app: Express, path: string) {
 // capacity. Both must now use the SAME filter (enabled AND status healthy/unknown),
 // matching the routing scorer (#456).
 describe('fallback key-count filter parity (#456)', async () => {
-  let async app: Express;
+  let app: Express;
   let modelId: string;
 
   beforeAll(async () => {

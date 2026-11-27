@@ -41,7 +41,6 @@ export function up(db: Db): void {
       ON playground_conversations(updated_at_ms DESC);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_playground_conversations_updated;

@@ -25,13 +25,12 @@ async function inlineBootstrapFrom(html: string): string | null {
   const match = html.match(/<script>([\s\S]*?)<\/script>/);
   return match ? match[1]! : null;
 }
-
 async function sha256Directive(source: string): string {
   return `'sha256-${createHash('sha256').update(source, 'utf8').digest('base64')}'`;
 }
 
 describe('CSP allows the inline theme bootstrap (#682)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -36,12 +36,10 @@ async function seedKey(platform: string): number {
   `).run(id, platform, `ratelimit-${id}`, enc.encrypted, enc.iv, enc.authTag);
   return id;
 }
-
 async function fakeClock() {
   const state = { t: 1_000_000 };
   return {
-    now: () => state.t,
-    async sleep: async (ms: number) => { state.t += ms; },
+    now: () => state.t, sleep: async (ms: number) => { state.t += ms; },
   };
 }
 
@@ -85,7 +83,7 @@ describe('validation rate-limit backoff (#1369)', async () => {
 
     const hourMs = 60 * 60 * 1000;
     const checked: number[] = [];
-    const check = async (async keyId: number) => { checked.push(keyId); };
+    const check = async (keyId: number) => { checked.push(keyId); };
 
     // Still inside the window: skipped.
     await checkAllKeys({ now: clock.now, sleep: clock.sleep, concurrency: 1, check });
@@ -116,7 +114,7 @@ describe('validation rate-limit backoff (#1369)', async () => {
     // Real clocks on both sides: the 429 mark is recorded with Date.now, so
     // the pass must read it with the same domain. (A fake clock here would
     // skip for the wrong reason — negative time arithmetic, not the window.)
-    const checked: number[] = [];
+const checked: number[] = [];
     const result = await checkAllKeys({
       async concurrency: 1,
       check: async (keyId: number) => { checked.push(keyId); },

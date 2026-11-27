@@ -25,7 +25,6 @@ async function listen(app: Express) {
   const addr = server.address() as any;
   return { server, port: addr.port as number };
 }
-
 async function post(app: Express, path: string, body: unknown) {
   const { server, port } = await listen(app);
   const res = await realFetch(`http://127.0.0.1:${port}${path}`, {
@@ -40,7 +39,6 @@ async function post(app: Express, path: string, body: unknown) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function get(app: Express, path: string) {
   const { server, port } = await listen(app);
   const res = await realFetch(`http://127.0.0.1:${port}${path}`, {
@@ -70,7 +68,6 @@ async function postTranscription(app: Express, fields: Record<string, string>) {
   try { json = JSON.parse(raw); } catch { /* text/plain response_format */ }
   return { status: res.status, body: json, raw, headers: res.headers };
 }
-
 async function registerStt(app: Express, overrides: Record<string, unknown> = {}) {
   return post(app, '/api/media/custom', {
     baseUrl: BASE_URL,
@@ -82,13 +79,12 @@ async function registerStt(app: Express, overrides: Record<string, unknown> = {}
     ...overrides,
   });
 }
-
 async function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
 describe('custom speech-to-text endpoint, end to end', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

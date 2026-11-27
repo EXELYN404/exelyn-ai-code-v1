@@ -17,7 +17,7 @@ const WEATHER_SCHEMA = {
   required: ['city'],
 };
 
-const call = (name: string, args: string) => ({ function: { name, async arguments: args } });
+const call = (name: string, args: string) => ({ function: { name, arguments: args } });
 
 describe('validateToolArguments', async () => {
   it('accepts arguments that satisfy the schema', async () => {

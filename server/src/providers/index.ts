@@ -751,11 +751,9 @@ export function resolveProvider(platform: Platform, baseUrl?: string | null): Ba
   }
   return providers.get(platform);
 }
-
 export function getAllProviders(): BaseProvider[] {
   return Array.from(providers.values());
 }
-
 export function hasProvider(platform: Platform): boolean {
   return providers.has(platform);
 }

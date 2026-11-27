@@ -111,7 +111,7 @@ export class ModelScopeProvider extends OpenAICompatProvider {
       // any non-200 as an upstream outage → status='error', never 'invalid'.
       throw new Error(`ModelScope /models returned HTTP ${modelsRes.status} while picking a validation probe model`);
     }
-    const roster = await modelsRes.json().catch(() => null) as { data?: Array<{ id?: string }> } | null;
+const roster = await modelsRes.json().catch(() => null) as { data?: Array<{ id?: string }> } | null;
     const probeModel = roster?.data?.[0]?.id;
     if (!probeModel) {
       throw new Error('ModelScope /models returned no models to probe key validity against');

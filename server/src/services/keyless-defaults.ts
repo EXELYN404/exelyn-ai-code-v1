@@ -37,7 +37,6 @@ interface CatalogRows {
   decisionModels?: { platform: string; enabled?: boolean }[];
   specialistTextModels?: { platform: string; enabled?: boolean }[];
 }
-
 function keylessPlatforms(): Map<string, string> {
   const out = new Map<string, string>();
   for (const p of getAllProviders()) if (p.keyless) out.set(p.platform, p.name);
@@ -63,12 +62,10 @@ export function keylessPlatformsInCatalog(catalog: CatalogRows): string[] {
   }
   return [...found].sort();
 }
-
 function platformsWithKeys(db: Db): Set<string> {
   const rows = db.prepare('SELECT DISTINCT platform FROM api_keys').all() as { platform: string }[];
   return new Set(rows.map(r => r.platform));
 }
-
 function addSentinelKey(db: Db, platform: string): void {
   // Same row the Keys page's keyless "Enable" creates: the 'no-key' sentinel,
   // which routing treats as configured and the provider calls anonymously.
@@ -95,13 +92,11 @@ export function applyKeylessDefaults(catalog: CatalogRows, db: Db = getDb()): st
   if (toAdd.length > 0) console.log(`[keyless] new install: enabled ${toAdd.length} no-key provider(s): ${toAdd.join(', ')}`);
   return toAdd;
 }
-
 function appliedCatalog(db: Db): CatalogRows | null {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(SETTING_APPLIED_JSON) as { value: string } | undefined;
   if (!row?.value) return null;
   try { return JSON.parse(row.value) as CatalogRows; } catch { return null; }
 }
-
 function dismissed(): Set<string> {
   try {
     const parsed: unknown = JSON.parse(getSetting(SETTING_DISMISSED) ?? '[]');

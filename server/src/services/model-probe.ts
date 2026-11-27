@@ -75,7 +75,6 @@ async function getMaxProbesPerPass(): number {
   }
   return DEFAULT_MAX_PROBES_PER_PASS;
 }
-
 export type ModelProbeStatus = 'working' | 'unavailable';
 
 export interface ProbeCandidate {
@@ -85,13 +84,11 @@ export interface ProbeCandidate {
   modelDbId: number;
   endpointScope: string;
 }
-
 export interface ProbeOutcome {
   status: ModelProbeStatus | 'error';
   latencyMs?: number;
   error?: string;
 }
-
 export interface ProbePassResult {
   probed: ProbeCandidate[];
   outcomes: Array<ProbeCandidate & { outcome: ProbeOutcome }>;
@@ -106,7 +103,6 @@ export interface ProbePassResult {
 interface ProbeCandidateRow extends ProbeCandidate {
   lastProbedAt: string | null;
 }
-
 export async function selectProbeCandidates(db: Db, limit: number, now = Date.now()): ProbeCandidateRow[] {
   const rows = db.prepare(`
     SELECT m.id AS modelDbId, m.platform, m.model_id AS modelId, m.endpoint_scope AS endpointScope,
@@ -143,7 +139,6 @@ export interface ModelProbeRequestDeps {
   // own chatCompletion through the key's proxy.
   chat?: (candidate: ProbeCandidate) => Promise<unknown>;
 }
-
 async function probeChat(candidate: ProbeCandidate): Promise<void> {
   const db = getDb();
   const row = db.prepare('SELECT * FROM api_keys WHERE id = ? AND enabled = 1').get(candidate.keyId) as any;
@@ -244,7 +239,6 @@ const probeState = new Map<string, CandidateProbeState>();
 async function stateKey(candidate: ProbeCandidate): string {
   return `${candidate.platform}:${candidate.modelId}:${candidate.endpointScope}:${candidate.keyId}`;
 }
-
 export interface ProbePassOptions extends ModelProbeRequestDeps {
   now?: number;
   jitter?: () => number; // [0, 1), defaults to Math.random
@@ -316,7 +310,6 @@ async function runGuardedPass(): Promise<ProbePassResult> {
   });
   return passInFlight;
 }
-
 let cancelProbeJob: (() => void) | null = null;
 
 export async function startModelProbe(scheduler: Scheduler): void {
@@ -331,7 +324,6 @@ export async function startModelProbe(scheduler: Scheduler): void {
     { name: 'model-probe' },
   );
 }
-
 export async function stopModelProbe(): void {
   if (cancelProbeJob) {
     cancelProbeJob();

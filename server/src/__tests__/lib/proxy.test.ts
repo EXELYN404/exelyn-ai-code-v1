@@ -170,7 +170,7 @@ describe('SOCKS scheme detection (#630)', async () => {
 // with a SocksProxyAgent. Stubbing https.request lets us assert *which* agent
 // the dispatcher picked (and that socks5h parsed into a real SOCKS5 agent)
 // without opening a socket.
-const fakeRequest = (async (async _opts: any, cb: any) => {
+const fakeRequest = (async (_opts: any, cb: any) => {
   const req = new EventEmitter() as any;
   req.write = async () => {};
   req.destroy = async () => {};
@@ -314,7 +314,7 @@ describe('SOCKS destination hostname reaches the proxy unresolved', async () => 
       await proxyFetch('https://api.example.com/v1', { method: 'POST' }, 'groq');
 
       let resolved: string | undefined;
-      lookupOf(reqSpy)('api.example.com', {}, async (async _e: unknown, addr: string) => { resolved = addr; });
+      lookupOf(reqSpy)('api.example.com', {}, async (_e: unknown, addr: string) => { resolved = addr; });
       expect(resolved).toBe('api.example.com');
       vi.restoreAllMocks();
     }
@@ -426,7 +426,7 @@ describe('proxy source logging (#353)', async () => {
 });
 
 describe('NO_PROXY bypass (#353)', async () => {
-  const dispatcherFor = async (async url: string) => {
+  const dispatcherFor = async (url: string) => {
     const spy = vi.spyOn(global, 'fetch').mockResolvedValue(okResponse());
     await proxyFetch(url, { async method: 'POST' }, 'groq');
     return (spy.mock.calls[0][1] as any)?.dispatcher;
@@ -640,7 +640,7 @@ describe('opt-in required proxy transport (fail closed)', async () => {
 // with FREEAPI_PROXY_LOCAL_DESTINATIONS.
 describe('local and LAN destinations bypass the proxy (#951)', async () => {
   /** Run one request through the SOCKS-configured proxy and report the route. */
-  const routeOf = async (async url: string): Promise<'direct' | 'proxied'> => {
+const routeOf = async (url: string): Promise<'direct' | 'proxied'> => {
     const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(okResponse());
     const httpsSpy = stubHttpsRequest();
     const httpSpy = stubHttpRequest();
@@ -821,7 +821,8 @@ describe('describeAbort', async () => {
   });
 });
 
-// async Regression: previously every abort through proxyFetch surfaced as the bare
+//
+async Regression: previously every abort through proxyFetch surfaced as the bare
 // string "The operation was aborted" with no upstream URL or platform context.
 // The fix wraps proxyFetch's catch with an enrichAbort() that rewrites the
 // DOMException message to `The operation was aborted (<platform>, <type>, <N>s)`

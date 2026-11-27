@@ -26,7 +26,6 @@ function parseRateLimitRpm(): number {
   if (!Number.isFinite(n) || n < 0) return DEFAULT_RPM;
   return Math.floor(n);
 }
-
 function parseRequestBodyLimitBytes(): number {
   const raw = process.env.REQUEST_BODY_LIMIT_MB;
   if (raw === undefined || raw.trim() === '') return DEFAULT_REQUEST_BODY_LIMIT_MB * 1024 * 1024;
@@ -34,7 +33,6 @@ function parseRequestBodyLimitBytes(): number {
   if (!Number.isFinite(n) || n < 1) return DEFAULT_REQUEST_BODY_LIMIT_MB * 1024 * 1024;
   return Math.floor(n) * 1024 * 1024;
 }
-
 export interface Config {
   port: number | string;
   host: string;
@@ -74,7 +72,6 @@ export interface Config {
    */
   allowedHosts: string[];
 }
-
 export function loadConfig(): Config {
   return {
     port: process.env.PORT ?? 3001,
@@ -129,10 +126,9 @@ function parseTrustProxy(): boolean | number | string[] {
     const hops = Number(lower);
     return hops > 0 ? hops : false;
   }
-  const addrs = raw.split(',').map(s => s.trim()).filter(Boolean);
+const addrs = raw.split(',').map(s => s.trim()).filter(Boolean);
   return addrs.length > 0 ? addrs : false;
 }
-
 function parseCspUpgradeInsecureRequests(): boolean | undefined {
   const raw = process.env.CSP_UPGRADE_INSECURE_REQUESTS;
   if (raw === undefined || raw.trim() === '') return undefined;

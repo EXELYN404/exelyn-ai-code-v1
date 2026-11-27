@@ -18,7 +18,6 @@ function restoreEnv() {
   if (ORIGINAL_KEEP === undefined) delete process.env.AUTO_BACKUP_DUMP_RETENTION;
   else process.env.AUTO_BACKUP_DUMP_RETENTION = ORIGINAL_KEEP;
 }
-
 function fileOf(id: number): string {
   return (getDb().prepare('SELECT filepath FROM backups WHERE id = ?').get(id) as { filepath: string }).filepath;
 }

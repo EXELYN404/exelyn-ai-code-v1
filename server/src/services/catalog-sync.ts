@@ -40,7 +40,6 @@ const MEDIA_MODALITIES = new Set(['image', 'audio']);
  * below), so a stale monthly snapshot can never roll back models that a newer
  * app version added via migrations.
  */
-
 const DEFAULT_BASE_URL = 'https://api.';
 
 // The Ed25519 public key the production catalog is signed with. The private
@@ -56,7 +55,8 @@ MCowBQYDK2VwAyEAq9yv4+3EeyMHKsfVYBhkcz1lYgIXSUeHNnN6tNgYX3k=
 export const MIN_CATALOG_VERSION = '2026.06.07';
 
 const SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000; // twice daily
-const BOOT_DELAY_MS = 10 * 1000; // let the server settle before first sync
+const BOOT_DELAY_MS = 10 * 1000; //
+let the server settle before first sync
 const NETWORK_RETRY_DELAY_MS = 1000;
 // After a failed scheduled sync, try again sooner than the 12h poll:
 // 15 min, 30 min, 1h, 2h, 4h, then the regular interval takes over.
@@ -75,7 +75,6 @@ const SETTING_LAST_ERROR = 'catalog_last_error';
 export async function catalogBaseUrl(): string {
   return (process.env.CATALOG_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/$/, '');
 }
-
 type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
 let fallbackFetch: FetchLike | null = null;
@@ -91,7 +90,6 @@ let fallbackFetch: FetchLike | null = null;
 export async function setCatalogFallbackFetch(fn: FetchLike | null): void {
   fallbackFetch = fn;
 }
-
 async function describeFetchError(err: unknown): string {
   const e = err as { message?: string; cause?: { code?: string; message?: string } } | undefined;
   const cause = e?.cause?.code ?? e?.cause?.message;
@@ -121,12 +119,10 @@ export async function catalogFetch(input: string | URL, init?: RequestInit): Pro
     return fetch(input, init);
   }
 }
-
 async function catalogPublicKey(): crypto.KeyObject {
   const pem = process.env.CATALOG_PUBKEY ? process.env.CATALOG_PUBKEY.replace(/\\n/g, '\n') : PINNED_CATALOG_PUBKEY;
   return crypto.createPublicKey({ key: pem, format: 'pem' });
 }
-
 export interface LicenseStatus {
   valid: boolean;
   plan: 'annual' | 'lifetime' | null;
@@ -136,7 +132,6 @@ export interface LicenseStatus {
   reason?: string;
   checkedAtMs: number;
 }
-
 interface CatalogQuirk {
   slug: string;
   title: string;
@@ -144,7 +139,6 @@ interface CatalogQuirk {
   severity: 'blocker' | 'warning' | 'info';
   targets: { platform: string | null; modelGlob: string | null }[];
 }
-
 interface CatalogModel {
   platform: string;
   modelId: string;
@@ -169,7 +163,6 @@ interface CatalogModel {
    *  same field on CatalogTranscriptionModel and lands in meta_json. */
   requestStyle?: string | null;
 }
-
 interface CatalogEmbedding {
   family: string;
   platform: string;
@@ -193,7 +186,6 @@ interface CatalogEmbedding {
   tpm?: number | null;
   tpd?: number | null;
 }
-
 interface CatalogTranscriptionModel {
   platform: string;
   modelId: string;
@@ -211,7 +203,6 @@ interface CatalogTranscriptionModel {
   /** Short display note, mirrored into media_models.quota_label. */
   quotaLabel?: string;
 }
-
 interface CatalogVideoModel {
   platform: string;
   modelId: string;
@@ -225,7 +216,6 @@ interface CatalogVideoModel {
    *  (for example Hugging Face's fal.ai mapping). */
   providerModelId?: string;
 }
-
 interface CatalogSearchEngine {
   platform: string;
   /** Engine id, stored as media_models.model_id (e.g. 'tavily-search'). */
@@ -242,7 +232,6 @@ interface CatalogSearchEngine {
    *  30 days later through the monthly snapshot. */
   premiumSince?: string;
 }
-
 interface CatalogDecisionModel {
   platform: string;
   /** Provider model id, stored as media_models.model_id
@@ -258,7 +247,6 @@ interface CatalogDecisionModel {
   /** When the model entered the live (Premium) tier. */
   premiumSince?: string;
 }
-
 interface Catalog {
   specialistTextModels?: SpecialistRow[];
   version: string;
@@ -294,7 +282,6 @@ interface Catalog {
   managedPlatforms?: string[];
   quirks: CatalogQuirk[];
 }
-
 export interface SyncResult {
   ok: boolean;
   action: 'applied' | 'up_to_date' | 'skipped_older' | 'error';
@@ -316,7 +303,7 @@ export interface SyncResult {
 export async function catalogShapeProblems(value: unknown): string[] {
   const problems: string[] = [];
   const CAP = 8;
-  const fail = async (async msg: string) => {
+  const fail = async (msg: string) => {
     if (problems.length < CAP) problems.push(msg);
   };
   const c = value as Catalog;
@@ -497,7 +484,6 @@ async function catalogPlatforms(catalog: Catalog): Set<string> {
   for (const p of catalog.managedPlatforms ?? []) platforms.add(p);
   return platforms;
 }
-
 let appliedPlatformsCache: { raw: string; platforms: Set<string> } | null = null;
 
 /**
@@ -521,7 +507,6 @@ export async function appliedCatalogPlatforms(db: Db): Set<string> {
   appliedPlatformsCache = { raw, platforms };
   return platforms;
 }
-
 export async function applyCatalog(db: Db, catalog: Catalog): NonNullable<SyncResult['counts']> {
   // One transaction for the whole apply (#1047): the body runs hundreds of
   // individual statements, and under WAL each one outside a transaction is its
@@ -544,7 +529,6 @@ export async function applyCatalog(db: Db, catalog: Catalog): NonNullable<SyncRe
 async function catalogBringsNewEvidence(catalog: Catalog): boolean {
   return getSetting(SETTING_APPLIED_VERSION) !== catalog.version || getSetting(SETTING_APPLIED_TIER) !== catalog.tier;
 }
-
 async function applyCatalogInner(db: Db, catalog: Catalog): NonNullable<SyncResult['counts']> {
   const counts = { updated: 0, inserted: 0, removed: 0, skippedUnknownPlatform: 0, quirks: 0 };
   // Read once: the applied-version settings are only written after this
@@ -1185,7 +1169,7 @@ export async function syncCatalog(force = false): Promise<SyncResult> {
       // that something is.
       throw new Error(`catalog payload has unexpected shape: ${shapeProblems.join('; ')}`);
     }
-    const catalog = parsed as Catalog;
+const catalog = parsed as Catalog;
     // #1870: a new install enables the no-key providers this catalog lists.
     // Runs on the fetched document (whichever branch below), so the tier the
     // catalog server picked decides: Premium now, free after the 30-day lag.
@@ -1200,8 +1184,7 @@ export async function syncCatalog(force = false): Promise<SyncResult> {
       setSetting(SETTING_LAST_ERROR, '');
       return { ok: true, action: 'skipped_older', version: catalog.version, tier: catalog.tier };
     }
-
-    const sameAsApplied = applied === catalog.version && getSetting(SETTING_APPLIED_TIER) === catalog.tier;
+const sameAsApplied = applied === catalog.version && getSetting(SETTING_APPLIED_TIER) === catalog.tier;
     if (!sameAsApplied) {
       const counts = applyCatalog(db, catalog);
       setSetting(SETTING_APPLIED_VERSION, catalog.version);
@@ -1307,7 +1290,6 @@ export async function refreshLicenseStatus(): Promise<LicenseStatus | null> {
     return getCachedLicenseStatus();
   }
 }
-
 export async function getCachedLicenseStatus(): LicenseStatus | null {
   const raw = getSetting(SETTING_LICENSE_STATUS);
   if (!raw) return null;
@@ -1317,7 +1299,6 @@ export async function getCachedLicenseStatus(): LicenseStatus | null {
     return null;
   }
 }
-
 export interface CatalogSyncState {
   baseUrl: string;
   appliedVersion: string | null;
@@ -1325,7 +1306,6 @@ export interface CatalogSyncState {
   lastSyncMs: number | null;
   lastError: string | null;
 }
-
 export async function getSyncState(): CatalogSyncState {
   return {
     baseUrl: catalogBaseUrl(),
@@ -1361,7 +1341,7 @@ export async function reapplyCachedCatalog(): { reapplied: boolean; version?: st
       }
       return { reapplied: false };
     }
-    const parsed: unknown = JSON.parse(raw);
+const parsed: unknown = JSON.parse(raw);
     if (!isCatalog(parsed) || parsed.version < MIN_CATALOG_VERSION) return { reapplied: false };
     applyCatalog(getDb(), parsed);
     console.log(`[catalog-sync] re-applied cached ${parsed.tier} v${parsed.version} after boot`);
@@ -1371,7 +1351,6 @@ export async function reapplyCachedCatalog(): { reapplied: boolean; version?: st
     return { reapplied: false };
   }
 }
-
 let cancelBootTimer: (() => void) | null = null;
 let cancelInterval: (() => void) | null = null;
 let cancelRetryTimer: (() => void) | null = null;
@@ -1403,7 +1382,6 @@ export async function startCatalogSync(scheduler: Scheduler): void {
   cancelInterval = scheduler.every(SYNC_INTERVAL_MS, run);
   console.log(`[catalog-sync] polling ${catalogBaseUrl()} every ${SYNC_INTERVAL_MS / 3600000}h`);
 }
-
 export async function stopCatalogSync(): void {
   if (cancelBootTimer) {
     cancelBootTimer();

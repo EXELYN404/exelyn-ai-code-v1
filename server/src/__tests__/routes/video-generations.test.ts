@@ -24,7 +24,7 @@ async function post(app: Express, body: unknown, authenticated = true) {
 }
 
 describe('POST /v1/videos/generations', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -53,7 +53,7 @@ describe('POST /v1/videos/generations', async () => {
   });
 
   it('returns the completed MP4 and routing headers', async () => {
-    globalThis.fetch = vi.fn(async (async input: string | URL | Request) => {
+    globalThis.fetch = vi.fn(async (input: string | URL | Request) => {
       if (String(input).startsWith('https://gen.pollinations.ai/video/')) {
         return new Response(Buffer.from('VIDEO'), {
           status: 200,

@@ -28,7 +28,7 @@ async function request(app: Express, method: string, path: string, body?: any) {
 
 // #952: the Router pressure panel's "Clear all" and the cooldown-ceiling knob.
 describe('Router pressure controls (#952)', async () => {
-  let async app: Express;
+  let app: Express;
   let keyId: number;
   let modelDbId: number;
   let platform: string;

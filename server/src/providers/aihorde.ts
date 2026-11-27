@@ -27,7 +27,8 @@ import { resolveMaxTokens } from '../lib/sampling-params.js';
  *    when the caller omits it so a worker doesn't run to its own (often large)
  *    internal cap on every call.
  *  - `stop` must be an ARRAY; a bare string 422s. We wrap it.
- *  - No tool / function calling. tools, tool_choice and parallel_tool_calls are
+ *  - No tool /
+function calling. tools, tool_choice and parallel_tool_calls are
  *    dropped so a tool-using caller doesn't 422 the whole request.
  *  - `usage` comes back as `{"kudos": N}` with no token counts. We synthesize
  *    prompt/completion/total token estimates (chars/4) so analytics, savings
@@ -61,7 +62,6 @@ async function estimateTokens(content: ChatContent | undefined): number {
   }
   return Math.ceil(text.length / 4);
 }
-
 export class AIHordeProvider extends BaseProvider {
   readonly platform: Platform = 'aihorde';
   readonly name = 'AI Horde';
@@ -130,8 +130,7 @@ export class AIHordeProvider extends BaseProvider {
     if (typeof msg === 'string' && msg.length > 0) return msg;
     return statusText || `HTTP ${status}`;
   }
-
-  async chatCompletion(
+async chatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -162,8 +161,7 @@ export class AIHordeProvider extends BaseProvider {
       const err = await res.json().catch(() => ({}));
       throw providerHttpError(res, `${this.name} API error ${res.status}: ${this.parseError(err, res.status, res.statusText)}`, err);
     }
-
-    const data = await res.json() as ChatCompletionResponse;
+const data = await res.json() as ChatCompletionResponse;
     this.synthesizeUsage(messages, data);
     data._routed_via = { platform: this.platform, model: modelId };
     return data;
@@ -175,7 +173,7 @@ export class AIHordeProvider extends BaseProvider {
    * result as a minimal SSE sequence (role → content → finish) so streaming
    * clients still work.
    */
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -205,7 +203,7 @@ export class AIHordeProvider extends BaseProvider {
    * confirmed 401/403 is treated as an invalid key. Transport errors propagate
    * to health.ts (marked status='error' without counting a failure).
    */
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     const res = await this.fetchWithTimeout(`${this.baseUrl}/models`, {
       method: 'GET',
       headers: { 'Authorization': `Bearer ${this.resolveBearer(apiKey)}` },

@@ -17,7 +17,6 @@ import type { ChatMessage } from '@freellmapi/shared/types.js';
  * nothing, and must leave every stream that sends ANY bytes alone: SSE
  * keep-alive comments, role-only first chunks and reasoning deltas included.
  */
-
 const CAP_MS = 150;
 const SLOW_MS = 450; // silence after the first activity: three times the cap
 
@@ -111,8 +110,7 @@ async function serve(ladder: RouteResult[], opts: { streaming?: boolean } = {}) 
   const onExhausted = vi.fn();
   let i = 0;
   await runFallbackLoop({
-    state,
-    async maxRetries: ladder.length,
+    state, maxRetries: ladder.length,
     timeBudgetMs: 10_000,
     streaming: opts.streaming ?? true,
     attemptSilentMs: CAP_MS,
@@ -124,8 +122,7 @@ async function serve(ladder: RouteResult[], opts: { streaming?: boolean } = {}) 
     route: async () => {
       if (i >= ladder.length) throw new Error('no more routes');
       return ladder[i++];
-    },
-    async dispatch: async (r: RouteResult) => {
+    }, dispatch: async (r: RouteResult) => {
       let text = '';
       for await (const chunk of r.provider.streamChatCompletion(r.apiKey, MESSAGES, r.modelId, { signal: hedgeAbort.signal })) {
         text += chunk.choices?.[0]?.delta?.content ?? '';

@@ -20,7 +20,6 @@ interface RawResponse {
   headers: Array<[string, string]>;
   body: Buffer;
 }
-
 async function rawRequest(method: string, path: string, opts: { body?: string; auth?: boolean; httpVersion?: '1.0' | '1.1' } = {}): Promise<RawResponse> {
   const body = opts.body ?? '';
   const lines = [
@@ -91,7 +90,6 @@ async function framedBody(res: RawResponse): string {
   expect(res.body.length).toBe(Number(cl[0][1]));
   return res.body.toString('utf8');
 }
-
 const INIT = JSON.stringify({
   jsonrpc: '2.0', id: 0, method: 'initialize',
   params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { async name: 'test', version: '1.0' } },

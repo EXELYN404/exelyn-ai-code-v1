@@ -64,7 +64,6 @@ export interface SearchHit {
   content: string;
   score: number;
 }
-
 export interface SearchResponse {
   query: string;
   answer?: string;
@@ -74,7 +73,6 @@ export interface SearchResponse {
   /** Engine id that served the search ('tavily-search', ...). */
   engine: string;
 }
-
 export class SearchError extends Error {
   status: number;
   code?: string;
@@ -86,7 +84,6 @@ export class SearchError extends Error {
     this.retryAfterMs = retryAfterMs;
   }
 }
-
 export interface SearchOptions {
   maxResults?: number;
   topic?: 'general' | 'news';
@@ -100,19 +97,16 @@ export interface SearchOptions {
   /** The caller's cancellation (a departed client). */
   signal?: AbortSignal;
 }
-
 export interface SearchEngineFeatures {
   news?: boolean;
   answer?: boolean;
   fullContent?: boolean;
 }
-
 export interface SearchEngineMeta {
   creditsPerQuery?: number | null;
   features?: SearchEngineFeatures;
   premiumSince?: string | null;
 }
-
 interface SearchEngineRow {
   id: number;
   platform: string;
@@ -124,7 +118,6 @@ interface SearchEngineRow {
   key_id: number | null;
   meta_json: string | null;
 }
-
 export async function parseSearchMeta(raw: string | null): SearchEngineMeta {
   if (!raw) return {};
   try {
@@ -140,7 +133,6 @@ export async function parseSearchMeta(raw: string | null): SearchEngineMeta {
 async function engineKey(row: Pick<SearchEngineRow, 'platform' | 'model_id'>): string {
   return `${row.platform}:${row.model_id}`;
 }
-
 async function readPriorityOverrides(): Record<string, number> {
   const raw = getSetting(PRIORITY_OVERRIDES_SETTING);
   if (!raw) return {};
@@ -155,7 +147,6 @@ async function readPriorityOverrides(): Record<string, number> {
     return {};
   }
 }
-
 async function allEngineRows(): SearchEngineRow[] {
   return getDb()
     .prepare(`SELECT id, platform, model_id, display_name, priority, enabled, quota_label, key_id, meta_json
@@ -178,7 +169,6 @@ interface AdapterResult {
   answer?: string;
   results: SearchHit[];
 }
-
 type Adapter = (cred: ReservedProviderCredential, query: string, opts: SearchOptions, maxResults: number) => Promise<AdapterResult>;
 
 async function upstream(url: string, platform: string, init: RequestInit, signal?: AbortSignal): Promise<unknown> {
@@ -220,7 +210,6 @@ async function lastSseJson(body: string): unknown {
   if (data.length === 0) throw new SearchError('upstream sent an empty event stream', 502);
   return JSON.parse(data[data.length - 1]!);
 }
-
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const clip = (v: string): string => (v.length > CONTENT_CHARS ? `${v.slice(0, CONTENT_CHARS)}…` : v);
 /** Engines that do not score hits keep their own ranking: 1.0 down to ~0. */
@@ -232,7 +221,7 @@ const rankScore = (i: number, n: number): number => Number((1 - i / Math.max(n, 
 const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export async function decodeEntities(v: string): string {
   if (!v.includes('&')) return v;
-  return v.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, async (m, async e: string) => {
+  return v.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, async (m, e: string) => {
     if (e[0] === '#') {
       const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       // Lone surrogates (0xD800–0xDFFF) are in the 0..0x10FFFF range but are
@@ -252,7 +241,6 @@ export async function decodeEntities(v: string): string {
     return NAMED_ENTITIES[e.toLowerCase()] ?? m;
   });
 }
-
 async function keepHits(hits: Array<{ title: string; url: string; content: string; score?: number }>): SearchHit[] {
   const valid = hits.filter(h => h.url);
   return valid.map((h, i) => ({
@@ -303,7 +291,6 @@ async function tavilyShaped(url: string, platform: string, cred: ReservedProvide
   }));
   return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
 }
-
 const ADAPTERS: Record<string, Adapter> = {
   async serpsearch: async (cred, query, opts, n) => {
     const news = opts.topic === 'news';
@@ -327,7 +314,7 @@ const ADAPTERS: Record<string, Adapter> = {
       // A valid SERP may omit organic_results entirely (e.g. no matches).
       rows = (result.organic_results ?? []) as unknown[];
     }
-    const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
+const hits = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
       title: str(r.title), url: str(r.url), content: str(r.description),
     }));
     return { async results: keepHits(hits).slice(0, n) };
@@ -360,20 +347,16 @@ const ADAPTERS: Record<string, Adapter> = {
       if (e.status === 429) throw new SearchError(e.message, 429, undefined, e.retryAfterMs ?? 1_000);
       throw e;
     }
-    const rows = news ? parsed?.results : parsed?.web?.results;
+const rows = news ? parsed?.results : parsed?.web?.results;
     const hits = (Array.isArray(rows) ? rows : []).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').map(r => ({
       title: str(r.title), url: str(r.url), content: str(r.description),
     }));
     return { results: keepHits(hits).slice(0, n) };
   },
-  tavily: (cred, query, opts, n) => tavilyShaped(`${TAVILY_BASE_URL}/search`, 'tavily', cred, query, opts, n),
-
-  async custom: async (cred, query, opts, n) => {
+  tavily: (cred, query, opts, n) => tavilyShaped(`${TAVILY_BASE_URL}/search`, 'tavily', cred, query, opts, n), custom: async (cred, query, opts, n) => {
     if (!cred.baseUrl) throw new SearchError('custom search endpoint has no base URL', 502);
     return tavilyShaped(`${cred.baseUrl}/search`, 'custom', cred, query, opts, n);
-  },
-
-  async exa: async (cred, query, opts, n) => {
+  }, exa: async (cred, query, opts, n) => {
     const body: Record<string, unknown> = {
       query,
       numResults: n,
@@ -427,7 +410,7 @@ const ADAPTERS: Record<string, Adapter> = {
       }));
       return { answer: typeof parsed?.answer === 'string' ? parsed.answer : undefined, results: keepHits(hits) };
     }
-    const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
+const hits = (Array.isArray(parsed?.results) ? parsed.results : [])
       .filter(r => r.type === undefined || r.type === 'text')
       .map(r => ({ title: str(r.name), url: str(r.url), content: str(r.content) }));
     return { async results: keepHits(hits) };
@@ -646,7 +629,6 @@ export async function searchStatus(): SearchStatus {
     : 'needs_configuration';
   return { status, engines, missing_from_catalog: missing };
 }
-
 const listOf = (names: string[], joiner: 'and' | 'or'): string =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} ${joiner} ${names.at(-1)}`;
 
@@ -658,7 +640,7 @@ export async function noSearchMessage(s: SearchStatus = searchStatus()): string 
     const names = s.missing_from_catalog.map(platformName);
     parts.push(`${listOf(names, 'and')} ${names.length === 1 ? 'is' : 'are'} set up on the Keys page, but the installed catalog has no ${names.length === 1 ? 'engine for it' : 'engines for them'} yet. ${names.length === 1 ? 'It starts' : 'They start'} working on ${names.length === 1 ? 'its' : 'their'} own once a catalog update adds ${names.length === 1 ? 'it' : 'them'}.`);
   }
-  const named = (state: SearchEngineState) =>
+const named = (state: SearchEngineState) =>
     [...new Set(s.engines.filter(e => e.state === state && e.platform !== 'custom').map(e => platformName(e.platform)))];
   const off = s.engines.filter(e => e.state === 'disabled' && e.platform !== 'custom' && SEARCH_PLATFORM_INFO[e.platform]);
   const broken = named('key_error');
@@ -674,7 +656,6 @@ export async function noSearchMessage(s: SearchStatus = searchStatus()): string 
   if (s.engines.length === 0) parts.push('The installed catalog has no search engines. Check for a catalog update on the Premium page.');
   return `No search engine is ready. ${parts.join(' ')}`.trim();
 }
-
 async function searchChain(engine: string | undefined, engineRowId?: number): SearchEngineRow[] {
   const enabled = orderedEngines().filter(r => r.enabled === 1 && ADAPTERS[r.platform]);
   if (engineRowId !== undefined) {
@@ -697,7 +678,6 @@ async function searchChain(engine: string | undefined, engineRowId?: number): Se
   }
   return pinned;
 }
-
 export async function runSearch(query: string, opts: SearchOptions = {}): Promise<SearchResponse> {
   const chain = searchChain(opts.engine, opts.engineRowId);
   const maxResults = Math.min(Math.max(1, Math.floor(opts.maxResults ?? DEFAULT_RESULTS)), MAX_RESULTS);
@@ -814,7 +794,6 @@ export interface SearchEngineView {
   healthyKeyCount: number;
   searchesThisMonth: number;
 }
-
 const FREE_LAG_MS = 30 * 24 * 60 * 60 * 1000;
 
 export async function listSearchEngines(): SearchEngineView[] {
@@ -893,7 +872,6 @@ export interface SearchAnalytics {
   byEngine: Array<{ engineId: string; displayName: string; count: number }>;
   series: Array<{ date: string; engineId: string; count: number }>;
 }
-
 async function rangeSince(range: SearchAnalyticsRange): string | null {
   const days = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 } as const;
   if (range === 'all') return null;

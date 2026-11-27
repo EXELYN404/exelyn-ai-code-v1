@@ -68,7 +68,8 @@ describe('Routing Key Exhaustion', async () => {
     db.prepare("INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, 1, 1)").run(proId);
     db.prepare("INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, 2, 1)").run(flashId);
     
-    // async Setup: 2 keys for Google
+    //
+async Setup: 2 keys for Google
     db.prepare("INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled) VALUES ('google', 'Key A', 'enc', 'iv', 'tag', 'healthy', 1)").run();
     db.prepare("INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled) VALUES ('google', 'Key B', 'enc', 'iv', 'tag', 'healthy', 1)").run();
 
@@ -98,7 +99,8 @@ describe('Routing Key Exhaustion', async () => {
     // Act: Route request
     const result = routeRequest(100);
 
-    // async Assert: It should have picked the Pro model despite Key B being exhausted
+    //
+async Assert: It should have picked the Pro model despite Key B being exhausted
     expect(result.modelId).toBe('gemini-1.5-pro');
     expect(result.keyId).toBe(keyA.id);
     expect(ratelimit.canMakeRequest).toHaveBeenCalled();
@@ -110,7 +112,7 @@ describe('Routing Key Exhaustion', async () => {
   });
 
   it('should fall back to Flash when Pro is exhausted but Flash has quota', async () => {
-    (ratelimit.canMakeRequest as any).mockImplementation(async (async _platform: string, modelId: string) => {
+    (ratelimit.canMakeRequest as any).mockImplementation(async (_platform: string, modelId: string) => {
       if (modelId === 'gemini-1.5-pro') return false;
       if (modelId === 'gemini-1.5-flash') return true;
       return true;

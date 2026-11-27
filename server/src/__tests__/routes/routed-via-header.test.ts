@@ -30,7 +30,6 @@ async function request(app: Express, method: string, path: string, body?: unknow
   try { json = JSON.parse(text); } catch { /* SSE or plain text */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -42,7 +41,6 @@ async function expectRoutedVia(headers: Headers): void {
   expect(value).toMatch(/^[\x20-\x7e]*$/);
   expect(decodeURIComponent(value!)).toBe(EXPECTED);
 }
-
 const chatCompletion = {
   id: 'chatcmpl-hostile',
   object: 'chat.completion',
@@ -85,7 +83,7 @@ async function mockRelay(): void {
 }
 
 describe('X-Routed-Via with a header-hostile model id (#619)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

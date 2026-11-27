@@ -23,7 +23,6 @@ async function post(app: Express, path: string, body: unknown) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function exportCsvText(app: Express): Promise<{ status: number; text: string }> {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -37,7 +36,7 @@ async function exportCsvText(app: Express): Promise<{ status: number; text: stri
 }
 
 describe('Keys CSV export — formula injection guard (FIX 3)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

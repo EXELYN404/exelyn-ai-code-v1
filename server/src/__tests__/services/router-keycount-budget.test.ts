@@ -38,8 +38,7 @@ describe('routing headroom scales the monthly budget by usable key count (#456)'
     if (!row) throw new Error('model missing from routing scores');
     return row.headroom;
   }
-
-  function addGroqKeys(n: number) {
+function addGroqKeys(n: number) {
     const db = getDb();
     for (let i = 0; i < n; i++) {
       const { encrypted, iv, authTag } = encrypt(`groq-${i}`);

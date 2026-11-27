@@ -33,7 +33,6 @@ export async function isResponsesWebSearchTool(tool: unknown): boolean {
   const type = (tool as { type?: unknown } | null)?.type;
   return typeof type === 'string' && /^web_search(_preview)?(_\d{4}_\d{2}_\d{2})?$/.test(type);
 }
-
 type Item = Record<string, any>;
 
 /** A replayed web_search_call item → a note the routed model can read. */
@@ -48,11 +47,9 @@ export async function webSearchCallToText(item: Item): string {
     ? `[Searched the web for: ${query}. Sources: ${sources.slice(0, 10).join(', ')}]`
     : `[Searched the web for: ${query}]`;
 }
-
 async function isOurSearchCall(item: Item): boolean {
   return item?.type === 'function_call' && item?.name === WEB_SEARCH_TOOL_NAME;
 }
-
 async function searchCallItem(id: string, query: string, outcome: WebSearchOutcome | null): Item {
   const sources = outcome?.ok ? outcome.results.map(hit => ({ type: 'url', url: hit.url })) : undefined;
   return {
@@ -62,12 +59,10 @@ async function searchCallItem(id: string, query: string, outcome: WebSearchOutco
     action: { type: 'search', query, ...(sources ? { sources } : {}) },
   };
 }
-
 async function itemText(item: Item): string {
   if (item?.type !== 'message' || !Array.isArray(item.content)) return '';
   return item.content.map((p: Item) => (p?.type === 'output_text' && typeof p.text === 'string' ? p.text : '')).join('');
 }
-
 class ResponsesSse {
   private seq = 0;
   private outputIndex = 0;
@@ -176,7 +171,7 @@ export async function maybeServeResponsesWebSearch(
   };
   const maxSearches = resolveMaxSearches(body.max_tool_calls);
   let replaced = false;
-  const tools = body.tools.flatMap(async (async t: Item) => {
+  const tools = body.tools.flatMap(async (t: Item) => {
     if (!isResponsesWebSearchTool(t)) return [t];
     if (replaced) return [];
     replaced = true;
@@ -195,7 +190,7 @@ export async function maybeServeResponsesWebSearch(
   const maxTurns = maxSearches + 2;
   let commitTimer: NodeJS.Timeout | null = null;
 
-  const emitItem = async (async item: Item) => {
+  const emitItem = async (item: Item) => {
     assembled.push(item);
     sse?.item(item);
   };
@@ -216,7 +211,7 @@ export async function maybeServeResponsesWebSearch(
         commitTimer = setTimeout(() => sse.start(), STREAM_COMMIT_AFTER_MS);
         commitTimer.unref?.();
       }
-      const captured = await invokeHandlerCaptured(handler, req, res, innerBody);
+const captured = await invokeHandlerCaptured(handler, req, res, innerBody);
       if (commitTimer) { clearTimeout(commitTimer); commitTimer = null; }
       if (res.writableEnded || res.destroyed) return true;
 
@@ -230,8 +225,7 @@ export async function maybeServeResponsesWebSearch(
         }
         return true;
       }
-
-      const reply = captured.body;
+const reply = captured.body;
       usage.input_tokens += Number(reply.usage?.input_tokens) || 0;
       usage.output_tokens += Number(reply.usage?.output_tokens) || 0;
       copyCapturedHeaders(captured, res);
@@ -261,8 +255,7 @@ export async function maybeServeResponsesWebSearch(
         else res.status(200).json(finalResponse);
         return true;
       }
-
-      const followUp: Item[] = [];
+const followUp: Item[] = [];
       for (const item of output) {
         if (!isOurSearchCall(item)) {
           emitItem(item);
@@ -271,9 +264,9 @@ export async function maybeServeResponsesWebSearch(
           if (item.type === 'message') followUp.push(item);
           continue;
         }
-        let args: Item = {};
+let args: Item = {};
         try { args = JSON.parse(item.arguments ?? '{}'); } catch { /* malformed → invalid input */ }
-        const query = typeof args.query === 'string' ? args.query : '';
+const query = typeof args.query === 'string' ? args.query : '';
         const callId = newWebSearchCallId();
         const progressIdx = sse?.searchStarted(searchCallItem(callId, query, null));
         let outcome: WebSearchOutcome;
@@ -283,7 +276,7 @@ export async function maybeServeResponsesWebSearch(
           searchesRun++;
           outcome = await performWebSearch(args.query, filter);
         }
-        const done = searchCallItem(callId, query, outcome);
+const done = searchCallItem(callId, query, outcome);
         assembled.push(done);
         if (sse && progressIdx !== undefined) sse.searchDone(progressIdx, done);
         followUp.push(

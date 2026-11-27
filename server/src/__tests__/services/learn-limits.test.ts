@@ -69,7 +69,7 @@ describe('learnLimitFromError (persistence)', () => {
     ).run(`m-${Math.random().toString(36).slice(2)}`, fields.tpm ?? null, fields.rpm ?? null);
     return info.lastInsertRowid as number;
   }
-  const tpmCol = (id: number) => (getDb().prepare('SELECT tpm_limit FROM models WHERE id = ?').get(id) as { tpm_limit: number | null }).tpm_limit;
+const tpmCol = (id: number) => (getDb().prepare('SELECT tpm_limit FROM models WHERE id = ?').get(id) as { tpm_limit: number | null }).tpm_limit;
 
   it('fills a NULL limit from a learned ceiling', () => {
     const id = insertModel({ tpm: null });

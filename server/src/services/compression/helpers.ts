@@ -4,11 +4,9 @@ import type { ToolCallOrigin } from './types.js';
 export function textContent(message: ChatMessage): string | null {
   return typeof message.content === 'string' ? message.content : null;
 }
-
 export function withTextContent(message: ChatMessage, content: string): ChatMessage {
   return { ...message, content };
 }
-
 export function messageChars(messages: ChatMessage[]): number {
   return messages.reduce((sum, message) => {
     if (typeof message.content === 'string') return sum + message.content.length;
@@ -19,11 +17,9 @@ export function messageChars(messages: ChatMessage[]): number {
     }, 0);
   }, 0);
 }
-
 export function estimateTokensFromChars(chars: number): number {
   return Math.ceil(chars / 4);
 }
-
 export function buildToolCallOrigins(messages: ChatMessage[]): Map<string, ToolCallOrigin> {
   const origins = new Map<string, ToolCallOrigin>();
   messages.forEach((message, messageIndex) => {
@@ -39,7 +35,6 @@ export function buildToolCallOrigins(messages: ChatMessage[]): Map<string, ToolC
   });
   return origins;
 }
-
 export function allMessageText(messages: ChatMessage[]): string {
   return messages.map(message => {
     if (typeof message.content === 'string') return message.content;

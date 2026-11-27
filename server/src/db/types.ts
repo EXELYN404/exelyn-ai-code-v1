@@ -3,7 +3,6 @@ export interface DbStatement {
   all<T = unknown>(...params: unknown[]): Promise<T[]>;
   run(...params: unknown[]): Promise<{ lastInsertRowid?: number | bigint; changes: number }>;
 }
-
 export interface Db {
   prepare(sql: string): DbStatement;
   exec(sql: string): Promise<void>;
@@ -15,5 +14,4 @@ export interface Db {
   queryOne<T = unknown>(sql: string, params?: unknown[]): Promise<T | undefined>;
   close?(): Promise<void> | void;
 }
-
 export type DbFactory = (resolvedPath: string) => Db | Promise<Db>;

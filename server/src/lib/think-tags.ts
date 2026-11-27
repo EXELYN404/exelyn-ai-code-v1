@@ -46,7 +46,6 @@ async function partialTagSuffix(s: string, tag: string): number {
   }
   return 0;
 }
-
 type FilterState = 'lead' | 'thinking' | 'afterClose' | 'passthrough';
 
 export class ThinkTagStreamFilter {
@@ -174,7 +173,7 @@ export async function* extractThinkTagsFromStream(
       yield chunk;
       continue;
     }
-    const { content, reasoning } = filter.push(raw);
+const { content, reasoning } = filter.push(raw);
     if (content === raw && reasoning.length === 0) {
       // Fast path (passthrough state): forward untouched.
       yield chunk;
@@ -190,8 +189,7 @@ export async function* extractThinkTagsFromStream(
     }
     yield chunk;
   }
-
-  const tail = filter.flush();
+const tail = filter.flush();
   if (tail.content.length > 0 || tail.reasoning.length > 0) {
     yield {
       id: meta?.id ?? `chatcmpl-${Date.now()}`,

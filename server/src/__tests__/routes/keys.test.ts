@@ -26,7 +26,6 @@ async function request(app: Express, method: string, path: string, body?: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function multipartRequest(
   app: Express,
   path: string,
@@ -45,8 +44,7 @@ async function multipartRequest(
       file.filename,
     );
   }
-
-  const res = await fetch(url, {
+const res = await fetch(url, {
     method: 'POST',
     headers: {
       ...(isGatedApiPath(path) ? { Authorization: `Bearer ${dashToken}` } : {}),
@@ -60,7 +58,7 @@ async function multipartRequest(
 }
 
 describe('Keys API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -396,7 +394,7 @@ describe('Keys API', async () => {
       const { status } = await request(app, 'PATCH', `/api/keys/${created.id}`, { key, label: 'Changed' });
       expect(status).toBe(400);
     }
-    const row = await getDb().prepare('SELECT * FROM api_keys WHERE id = ?').get(created.id) as any;
+const row = await getDb().prepare('SELECT * FROM api_keys WHERE id = ?').get(created.id) as any;
     expect(decrypt(row.encrypted_key, row.iv, row.auth_tag)).toBe('old-account:old-token');
     expect(row.label).toBe('Original');
     const { status } = await request(app, 'PATCH', `/api/keys/${created.id}`, { key: 'new-account:new-token' });
@@ -427,7 +425,7 @@ describe('Keys API', async () => {
   });
 
   // #1331: key-optional providers (Kilo, OVH, AI Horde) accept a real key.
-  const storedKey = async (async id: number) => {
+  const storedKey = async (id: number) => {
     const row = await getDb().prepare('SELECT encrypted_key, iv, auth_tag FROM api_keys WHERE id = ?').get(id) as any;
     return decrypt(row.encrypted_key, row.iv, row.auth_tag);
   };
@@ -456,7 +454,7 @@ describe('Keys API', async () => {
     expect(storedKey(first.body.id)).toBe('no-key');
     const { body: keys } = await request(app, 'GET', '/api/keys');
     expect(keys).toHaveLength(1);
-    expect(keys[0]).toMatchObject({ platform, async keyless: true, keyOptional: true, exportable: false });
+    expect(keys[0]).toMatchObject({ platform, keyless: true, keyOptional: true, exportable: false });
   });
 
   it.each(['kilo', 'ovh', 'aihorde', 'parallel', 'keenable'])('POST /api/keys stores a real %s key encrypted', async (platform) => {
@@ -466,7 +464,7 @@ describe('Keys API', async () => {
     expect(body.maskedKey).not.toContain(`${platform}-secret-123`);
     expect(storedKey(body.id)).toBe(`${platform}-secret-123`);
     const { body: keys } = await request(app, 'GET', '/api/keys');
-    expect(keys[0]).toMatchObject({ platform, async label: 'mine', keyless: false, keyOptional: true, exportable: true });
+    expect(keys[0]).toMatchObject({ platform, label: 'mine', keyless: false, keyOptional: true, exportable: true });
   });
 
   it('POST /api/keys upgrades the anonymous row in place when a real key arrives', async () => {
@@ -596,7 +594,7 @@ describe('Keys API', async () => {
       const { body } = await request(app, 'POST', '/api/keys', { platform, key });
       return body.id as number;
     }
-    const enabledById = async () => {
+const enabledById = async () => {
       const { body } = await request(app, 'GET', '/api/keys');
       return Object.fromEntries((body as any[]).map(k => [k.id, k.enabled]));
     };

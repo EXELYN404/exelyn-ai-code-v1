@@ -17,18 +17,15 @@ function insertState(row: {
     VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
   `).run(row.platform, row.keyId, row.pool, row.metric, row.limit, row.remaining, row.resetAt);
 }
-
 function insertRequest(platform: string, isoCreatedAt: string, keyId = 1, modelId = 'groq/llama-3.3') {
   getDb().prepare(
     `INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, request_type, created_at)
      VALUES (?, ?, ?, 'success', 10, 5, 100, NULL, 'chat', ?)`,
   ).run(platform, modelId, keyId, isoCreatedAt.slice(0, 19).replace('T', ' '));
 }
-
 function isoPlus(hours: number): string {
   return new Date(Date.now() + hours * 3600 * 1000).toISOString();
 }
-
 const future = () => isoPlus(12); // 12h ahead → within today
 
 describe('quota-forecast: daily balance aggregation (#1104)', () => {

@@ -40,19 +40,16 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data };
 }
-
 const post = (app: Express, path: string, body: unknown) => request(app, 'POST', path, body);
 const get = (app: Express, path: string) => request(app, 'GET', path);
 const patch = (app: Express, path: string, body: unknown) => request(app, 'PATCH', path, body);
 
 interface Row { id: number; key_id: number | null; enabled: number; endpoint_scope: string; speed_rank: number }
-
 async function rowsFor(modelId: string): Row[] {
   return await getDb().prepare(
     "SELECT id, key_id, enabled, endpoint_scope, speed_rank FROM models WHERE platform = 'custom' AND model_id = ? ORDER BY id",
   ).all(modelId) as Row[];
 }
-
 async function rowOn(scope: string, modelId = SHARED_MODEL): Row {
   const row = rowsFor(modelId).find(r => r.endpoint_scope === scope);
   if (!row) throw new Error(`no ${modelId} row on ${scope}`);
@@ -70,7 +67,6 @@ async function logRequests(modelId: string, keyId: number, status: 'success' | '
     stmt.run(modelId, keyId, status, latencyMs, status === 'error' ? 'upstream timeout' : null);
   }
 }
-
 async function registerBothRelays(app: Express) {
   await post(app, '/api/keys/custom', {
     baseUrl: RELAY_A, model: SHARED_MODEL, apiKey: 'key-a', label: 'Relay A',
@@ -81,7 +77,7 @@ async function registerBothRelays(app: Express) {
 }
 
 describe('per-endpoint identity for custom relay models (#651)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

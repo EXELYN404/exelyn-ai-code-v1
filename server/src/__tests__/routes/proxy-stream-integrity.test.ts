@@ -36,7 +36,6 @@ async function frames(text: string): any[] {
     .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
     .map(l => JSON.parse(l.slice(6)));
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -58,7 +57,7 @@ async function mockUpstream(script: Array<{ body: string; status?: number }>) {
     if (!/api\.groq\.com|openrouter\.ai|api\.cohere|generativelanguage|integrate\.api\.nvidia|api\.cerebras|api\.b\.ai|developer\.amd\.com\.cn|api\.mistral|router\.huggingface|api\.cloudflare|models\.github|open\.bigmodel|api\.llm7|api\.kilo|gen\.pollinations|ollama\.com|opencode\.ai|api\.aionlabs\.ai|router\.requesty\.ai|api\.navy|router\.bynara\.id/.test(urlStr)) {
       return origFetch(url as any, init);
     }
-    const reqBody = JSON.parse(String((init as RequestInit).body));
+const reqBody = JSON.parse(String((init as RequestInit).body));
     seen.push({ model: reqBody.model, streamOptions: reqBody.stream_options });
     const step = script[Math.min(call++, script.length - 1)];
     return new Response(step.body, {

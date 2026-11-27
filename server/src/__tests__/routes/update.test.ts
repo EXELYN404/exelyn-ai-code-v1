@@ -30,7 +30,6 @@ async function httpGet(app: Express, path: string): Promise<{ status: number; bo
     });
   });
 }
-
 async function httpPost(app: Express, path: string): Promise<{ status: number; body: any }> {
   return new Promise(async (resolve, reject) => {
     const server = app.listen(0, '127.0.0.1', async () => {
@@ -49,14 +48,12 @@ async function httpPost(app: Express, path: string): Promise<{ status: number; b
     });
   });
 }
-
 async function response(body: unknown, status = 200): Response {
   return new Response(body === undefined ? undefined : JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
 }
-
 async function atomResponse(commits: Array<{ sha: string; message: string; date?: string }>, status = 200): Response {
   const entries = commits.map(commit => `
   <entry>
@@ -69,7 +66,6 @@ async function atomResponse(commits: Array<{ sha: string; message: string; date?
     headers: { 'Content-Type': 'application/atom+xml' },
   });
 }
-
 async function compareBody(status: 'identical' | 'ahead' | 'behind' | 'diverged', message = 'remote commit') {
   const commit = {
     sha: status === 'identical' ? LOCAL_SHA : REMOTE_SHA,
@@ -85,7 +81,6 @@ async function compareBody(status: 'identical' | 'ahead' | 'behind' | 'diverged'
     merge_base_commit: commit,
   };
 }
-
 async function createTestApp(overrides: Parameters<typeof createUpdateRouter>[0] = {}) {
   const app = express();
   const fetchMock = overrides.fetch ?? vi.fn(async () => response(compareBody('identical')));
@@ -187,7 +182,7 @@ describe('Update API', async () => {
     // nothing to install.
     describe.each(['desktop', 'docker'] as const)('%s installs', async (installation) => {
       it('compares against the latest release tag, not main', async () => {
-        const fetchMock = vi.fn(async (async url: string | URL | RequestInfo) => {
+        const fetchMock = vi.fn(async (url: string | URL | RequestInfo) => {
           if (String(url).includes('/releases/latest')) {
             return response({
               tag_name: 'v0.11.0',
@@ -213,7 +208,7 @@ describe('Update API', async () => {
       });
 
       it('reports an update when the install trails the latest tag', async () => {
-        const fetchMock = vi.fn(async (async url: string | URL | RequestInfo) => {
+        const fetchMock = vi.fn(async (url: string | URL | RequestInfo) => {
           if (String(url).includes('/releases/latest')) {
             return response({
               tag_name: 'v0.12.0',
@@ -233,7 +228,7 @@ describe('Update API', async () => {
       });
 
       it('reports unknown when no release tag can be resolved', async () => {
-        const fetchMock = vi.fn(async (async url: string | URL | RequestInfo) => {
+        const fetchMock = vi.fn(async (url: string | URL | RequestInfo) => {
           if (String(url).includes('/releases/latest')) return response({ message: 'no releases' }, 404);
           return response(compareBody('ahead'));
         });
@@ -250,7 +245,7 @@ describe('Update API', async () => {
       });
 
       it('never falls back to the main-branch Atom feed', async () => {
-        const fetchMock = vi.fn(async (async url: string | URL | RequestInfo) => {
+        const fetchMock = vi.fn(async (url: string | URL | RequestInfo) => {
           if (String(url).includes('/releases/latest')) {
             return response({
               tag_name: 'v0.11.0',

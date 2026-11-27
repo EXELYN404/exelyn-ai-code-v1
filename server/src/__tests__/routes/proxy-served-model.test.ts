@@ -34,7 +34,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(text); } catch { /* SSE body */ }
   return { status: res.status, headers: res.headers, text, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -45,7 +44,6 @@ async function frames(text: string): any[] {
     .filter(l => l.startsWith('data: ') && l.trim() !== 'data: [DONE]')
     .map(l => JSON.parse(l.slice(6)));
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -72,13 +70,11 @@ async function mockUpstream(opts: { upstreamModel: string; stream?: boolean }) {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   });
 }
-
 async function lastRequestRow(): any {
   return getDb().prepare(
     'SELECT id, model_id, served_model, status FROM requests ORDER BY id DESC LIMIT 1'
   ).get();
 }
-
 async function servedModelWarns(): string[] {
   return vi.mocked(console.warn).mock.calls
     .map(c => String(c[0]))
@@ -86,7 +82,7 @@ async function servedModelWarns(): string[] {
 }
 
 describe('served-model drift guard (#534)', async () => {
-  let async app: Express;
+  let app: Express;
   let groqModelId: string;
 
   beforeAll(async () => {

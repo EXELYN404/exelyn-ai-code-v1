@@ -46,7 +46,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   try { json = JSON.parse(raw); } catch { /* SSE */ }
   return { status: res.status, body: json, raw, headers: res.headers };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'a real answer' }, finish_reason: 'stop' }],
   usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
@@ -65,7 +64,6 @@ async function firstCalledModelDbId(): number {
   const row = await getDb().prepare("SELECT id FROM models WHERE platform = 'groq' AND model_id = ?").get(modelId) as { id: number };
   return row.id;
 }
-
 async function cooldownRowFor(modelId: string) {
   return await getDb().prepare(
     "SELECT expires_at_ms FROM rate_limit_cooldowns WHERE platform = 'groq' AND model_id = ?",
@@ -73,7 +71,7 @@ async function cooldownRowFor(modelId: string) {
 }
 
 describe('fallback hardening (items 3, 4, 5, 6)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -164,7 +162,7 @@ describe('fallback hardening (items 3, 4, 5, 6)', async () => {
       yield { id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] };
       yield { id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'length' }] };
     }
-    async function* goodStream() {
+async function* goodStream() {
       yield { id: 'c2', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: { content: 'streamed answer' }, finish_reason: null }] };
       yield { id: 'c2', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] };
     }

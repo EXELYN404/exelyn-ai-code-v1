@@ -42,7 +42,6 @@ async function insertKey(platform: string, label: string): number {
   `).run(platform, label, encrypted, iv, authTag);
   return Number(info.lastInsertRowid);
 }
-
 async function routeFor(model: { id: number; model_id: string }, keyId: number, platform = PLATFORM): RouteResult {
   return {
     provider: {} as any,
@@ -164,11 +163,7 @@ describe('exhaustion after attempts explains why failover stopped', async () => 
         if (calls++ === 0) return route;
         throw routeError('All models async exhausted: 1 route checked (1 failed earlier this request). Add more API keys or wait for rate limits to reset. 2 models skipped: no key configured for their platform.');
       },
-      dispatch: async () => { throw RESET(); },
-      async logFailure: async () => {},
-      async onFatal: async () => {},
-      async onRoutingExhausted: async (_last, _routeErr, exhaustion) => { body = exhaustion; },
-      async onExhausted: async () => {},
+      dispatch: async () => { throw RESET(); }, logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async (_last, _routeErr, exhaustion) => { body = exhaustion; }, onExhausted: async () => {},
       ...overrides,
     }).then(() => body);
   }
@@ -194,11 +189,7 @@ describe('exhaustion after attempts explains why failover stopped', async () => 
       async state: newFallbackState(),
       timeBudgetMs: 0,
       route: async () => { throw routeError('All models exhausted: 1 route checked (1 rate-limited or on cooldown).'); },
-      dispatch: async () => 'done',
-      async logFailure: async () => {},
-      async onFatal: async () => {},
-      async onRoutingExhausted: async (_last, _routeErr, exhaustion) => { body = exhaustion; },
-      async onExhausted: async () => {},
+      dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async (_last, _routeErr, exhaustion) => { body = exhaustion; }, onExhausted: async () => {},
     });
     expect(body?.message).not.toContain('Failover stopped');
   });

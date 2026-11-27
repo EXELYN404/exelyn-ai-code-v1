@@ -29,16 +29,13 @@ async function request(method: string, path: string, body?: any, headers: Record
   try { json = JSON.parse(text); } catch { /* SSE / non-JSON */ }
   return { status: res.status, body: json, text };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
-
 async function activeProfileId(): number | null {
   const row = await getDb().prepare("SELECT value FROM settings WHERE key = 'active_profile_id'").get() as { value: string } | undefined;
   return row ? Number(row.value) : null;
 }
-
 async function addKey(platform: string): void {
   const secret = encrypt(`${platform}-claude-alias-key`);
   await getDb().prepare(`
@@ -70,7 +67,6 @@ async function addModel(modelId: string, priority: number, sizeLabel = 'Small'):
   }
   return id;
 }
-
 async function mockUpstream() {
   const origFetch = global.fetch;
   vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -90,7 +86,6 @@ async function mockUpstream() {
     return origFetch(url, init);
   });
 }
-
 async function lastServedModel(): string {
   const row = await getDb().prepare('SELECT model_id FROM requests ORDER BY id DESC LIMIT 1').get() as { async model_id: string } | undefined;
   return row?.model_id ?? '';
@@ -125,7 +120,7 @@ afterEach(async () => {
 const surfaces: [string, string, (model: string) => Record<string, unknown>][] = [
   ['chat completions', '/v1/chat/completions', model => ({ model, messages: [{ role: 'user', content: 'hi' }] })],
   ['completions', '/v1/completions', model => ({ model, prompt: 'hi' })],
-  ['responses', '/v1/responses', model => ({ model, async input: 'hi' })],
+  ['responses', '/v1/responses', model => ({ model, input: 'hi' })],
 ];
 
 describe.each(surfaces)('Claude aliases on %s', async (_name, path, body) => {

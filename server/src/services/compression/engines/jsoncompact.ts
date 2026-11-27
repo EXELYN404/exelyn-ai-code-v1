@@ -17,14 +17,12 @@ function uniformKeys(value: unknown, minRows: number): { rows: Record<string, un
   }
   return { rows, keys };
 }
-
 export function encodeJsonTable(value: unknown, minRows = 8): string | null {
   const table = uniformKeys(value, minRows);
   if (!table) return null;
   const body = table.rows.map(row => JSON.stringify(table.keys.map(key => row[key]))).join('\n');
   return `[[json-table:v1 columns=${JSON.stringify(table.keys)} rows=${table.rows.length}]]\n${body}\n[[/json-table]]`;
 }
-
 export function decodeJsonTables(text: string): string {
   return text.replace(HEADER_RE, (full, rawColumns: string, rawCount: string, rawRows: string) => {
     try {
@@ -37,13 +35,11 @@ export function decodeJsonTables(text: string): string {
     }
   });
 }
-
 interface ArrayCandidate {
   start: number;
   end: number;
   value: unknown;
 }
-
 function jsonArrayCandidates(text: string): ArrayCandidate[] {
   const spans: Array<{ start: number; end: number }> = [];
   const stack: Array<{ opener: '[' | '{'; start: number }> = [];
@@ -99,7 +95,6 @@ function jsonArrayCandidates(text: string): ArrayCandidate[] {
   }
   return candidates;
 }
-
 function compactText(text: string, minRows: number): { text: string; tables: number } {
   const candidates = jsonArrayCandidates(text);
   let output = text;
@@ -119,7 +114,6 @@ function compactText(text: string, minRows: number): { text: string; tables: num
   }
   return { text: output, tables };
 }
-
 const jsonCompactEngine: CompressionEngine = {
   id: 'jsoncompact',
   priority: 15,

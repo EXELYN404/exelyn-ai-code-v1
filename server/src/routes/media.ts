@@ -59,7 +59,7 @@ mediaRouter.get('/usage', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'modality must be image, video, audio or transcription' } });
     return;
   }
-  const modality = parsed.data;
+const modality = parsed.data;
   const db = getDb();
 
   const rows = db.prepare(`
@@ -130,8 +130,7 @@ mediaRouter.post('/custom', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const baseUrl = parsed.data.baseUrl.trim().replace(/\/+$/, '');
   const modelId = parsed.data.model.trim();
   if (!modelId) {
@@ -184,12 +183,12 @@ mediaRouter.put('/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-  const parsed = updateSchema.safeParse(req.body);
+const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: { message: 'Invalid request body' } });
     return;
   }
-  const info = getDb().prepare('UPDATE media_models SET enabled = ? WHERE id = ?').run(parsed.data.enabled ? 1 : 0, id);
+const info = getDb().prepare('UPDATE media_models SET enabled = ? WHERE id = ?').run(parsed.data.enabled ? 1 : 0, id);
   if (info.changes === 0) {
     res.status(404).json({ error: { message: `Unknown media model ${id}` } });
     return;
@@ -203,14 +202,13 @@ mediaRouter.delete('/custom/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid id' } });
     return;
   }
-
-  const db = getDb();
+const db = getDb();
   const row = db.prepare("SELECT key_id FROM media_models WHERE id = ? AND platform = 'custom'").get(id) as { key_id: number | null } | undefined;
   if (!row) {
     res.status(404).json({ error: { message: `Unknown custom media model ${id}` } });
     return;
   }
-  const remove = db.transaction(() => {
+const remove = db.transaction(() => {
     db.prepare("DELETE FROM media_models WHERE id = ? AND platform = 'custom'").run(id);
     deleteUnusedCustomEndpointKey(db, row.key_id);
   });

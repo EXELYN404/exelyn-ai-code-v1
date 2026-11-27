@@ -20,7 +20,6 @@ async function maskKey(key: string): string {
   if (key.length <= 10) return key;
   return `${key.slice(0, 7)}…${key.slice(-4)}`;
 }
-
 async function statusPayload() {
   const key = getSetting(SETTING_LICENSE_KEY);
   return {
@@ -44,14 +43,13 @@ premiumRouter.get('/', (_req: Request, res: Response) => {
  * is stored. A live-tier sync is kicked off right away so the upgrade is
  * visible within seconds, not at the next 12h poll.
  */
-premiumRouter.post('/key', async (async req: Request, res: Response) => {
+premiumRouter.post('/key', async (req: Request, res: Response) => {
   const key = typeof req.body?.key === 'string' ? req.body.key.trim() : '';
   if (key.length < 8) {
     res.status(400).json({ error: 'Enter the license key from your purchase email.' });
     return;
   }
-
-  const result = await validateLicenseKey(key, 15000);
+const result = await validateLicenseKey(key, 15000);
   if (!result) {
     res.status(502).json({ error: 'Could not reach the license service. Check your connection and try again.' });
     return;
@@ -74,7 +72,7 @@ premiumRouter.post('/key', async (async req: Request, res: Response) => {
 });
 
 /** DELETE /api/premium/key — deactivate locally (the purchase itself is untouched). */
-premiumRouter.delete('/key', async (async _req: Request, res: Response) => {
+premiumRouter.delete('/key', async (_req: Request, res: Response) => {
   const db = getDb();
   db.prepare('DELETE FROM settings WHERE key IN (?, ?)').run(SETTING_LICENSE_KEY, SETTING_LICENSE_STATUS);
   // Drop back to the free tier in the background; failure just means the next
@@ -84,7 +82,7 @@ premiumRouter.delete('/key', async (async _req: Request, res: Response) => {
 });
 
 /** POST /api/premium/sync — manual "check for updates now". */
-premiumRouter.post('/sync', async (async _req: Request, res: Response) => {
+premiumRouter.post('/sync', async (_req: Request, res: Response) => {
   await refreshLicenseStatus();
   const sync = await syncCatalog(true);
   res.json({ ...statusPayload(), sync });
@@ -95,7 +93,7 @@ premiumRouter.post('/sync', async (async _req: Request, res: Response) => {
  * This is how an annual subscriber cancels, updates a card, or pulls invoices,
  * entirely self-serve.
  */
-premiumRouter.post('/portal', async (async _req: Request, res: Response) => {
+premiumRouter.post('/portal', async (_req: Request, res: Response) => {
   const key = getSetting(SETTING_LICENSE_KEY);
   if (!key) {
     res.status(400).json({ error: 'No license key configured.' });

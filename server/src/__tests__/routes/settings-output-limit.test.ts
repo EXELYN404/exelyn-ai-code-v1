@@ -24,7 +24,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 // GET/PUT /api/settings/output-limit is the only way to configure the unified
 // output-token cap, so its contract is what a dashboard has to code against.
 describe('/api/settings/output-limit', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

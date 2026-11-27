@@ -94,7 +94,6 @@ function readAggregateSince(since: string) {
   };
   return rows;
 }
-
 function readLifetimeSettings() {
   const db = getDb();
   const row = db.prepare(`
@@ -236,8 +235,7 @@ analyticsRouter.get('/summary', (req: Request, res: Response) => {
     if (row.request_type === 'embedding') requestTypeCounts.embedding = row.count;
     else if (row.request_type === 'chat') requestTypeCounts.chat = row.count;
   }
-
-  const lifetimeFirst = readLifetimeSettings();
+const lifetimeFirst = readLifetimeSettings();
 
   res.json({
     totalRequests,
@@ -722,7 +720,7 @@ analyticsRouter.get('/requests', (req: Request, res: Response) => {
     providerFilterSql = ' AND r.platform = ?';
     providerFilterParams.push(platform);
   }
-  const db = getDb();
+const db = getDb();
 
   const filterSql =
     (status !== undefined ? ' AND r.status = ?' : '') +
@@ -794,7 +792,7 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: 'invalid request id' });
     return;
   }
-  const db = getDb();
+const db = getDb();
 
   const r = db.prepare(`
     SELECT id, platform, model_id, requested_model, served_model, request_type, status,
@@ -808,8 +806,7 @@ analyticsRouter.get('/requests/:id', (req: Request, res: Response) => {
     res.status(404).json({ error: 'request not found' });
     return;
   }
-
-  const attempts = db.prepare(`
+const attempts = db.prepare(`
     SELECT ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary
     FROM request_attempts
     WHERE request_id = ?

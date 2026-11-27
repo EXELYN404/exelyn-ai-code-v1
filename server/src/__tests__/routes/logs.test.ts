@@ -52,7 +52,6 @@ async function filler(length: number): string {
   for (let i = 0; i < length; i++) out += ALNUM[(i * 7 + 3) % ALNUM.length];
   return out;
 }
-
 interface LogsResponse {
   entries: Array<Record<string, unknown>>;
   nextId: number;
@@ -60,7 +59,7 @@ interface LogsResponse {
 }
 
 describe('server log viewer', async () => {
-  let async app: Express;
+  let app: Express;
   let dashToken: string;
   let unifiedKey: string;
 
@@ -239,7 +238,7 @@ describe('server log viewer', async () => {
     for (let i = 0; i < RING_CAPACITY + 25; i++) {
       recordLogEntry({ level: 'info', message: `line ${i}` });
     }
-    const entries = ringSnapshot();
+const entries = ringSnapshot();
     expect(entries).toHaveLength(RING_CAPACITY);
     expect(entries[0]!.message).toBe('line 25');
     expect(currentMaxId()).toBe(RING_CAPACITY + 25);
@@ -404,8 +403,7 @@ describe('server log viewer', async () => {
         VALUES (?, 'warn', ?, ?)
       `).run(id, `row ${id}`, now - ageMs);
     }
-
-    async function rowIds(): number[] {
+async function rowIds(): number[] {
       return (await getDb().prepare('SELECT id FROM server_logs ORDER BY id').all() as { id: number }[])
         .map(r => r.id);
     }

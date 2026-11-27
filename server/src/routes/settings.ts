@@ -104,7 +104,7 @@ settingsRouter.get('/compression', async (_req: Request, res: Response) => {
   res.json(getCompressionConfig());
 });
 
-settingsRouter.put('/compression', async (async req: Request, res: Response) => {
+settingsRouter.put('/compression', async (req: Request, res: Response) => {
   const parsed = compressionUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
     const detail = parsed.error.issues
@@ -112,7 +112,7 @@ settingsRouter.put('/compression', async (async req: Request, res: Response) => 
       .slice(0, 5)
       .join(', ');
     res.status(400).json({
-      error: { message: `Invalid compression settings: ${detail}`, async type: 'invalid_request_error' },
+      error: { message: `Invalid compression settings: ${detail}`, type: 'invalid_request_error' },
     });
     return;
   }
@@ -159,7 +159,7 @@ settingsRouter.put('/fusion', async (req: Request, res: Response) => {
     res.status(400).json({ error: { message: `Invalid fusion config: ${detail}`, type: 'invalid_request_error' } });
     return;
   }
-  const saved = setSavedFusionConfig(parsed.data);
+const saved = setSavedFusionConfig(parsed.data);
   res.json({ async config: saved, maxK: getFusionMaxK() });
 });
 
@@ -202,7 +202,7 @@ settingsRouter.put('/anthropic-map', async (req: Request, res: Response) => {
     const detail = err?.issues
       ? err.issues.map((e: any) => (e.path?.length ? `${e.path.join('.')}: ${e.message}` : e.message)).slice(0, 5).join(', ')
       : (err?.message ?? 'invalid');
-    res.status(400).json({ error: { message: `Invalid anthropic model map: ${detail}`, async type: 'invalid_request_error' } });
+    res.status(400).json({ error: { message: `Invalid anthropic model map: ${detail}`, type: 'invalid_request_error' } });
   }
 });
 
@@ -233,7 +233,7 @@ settingsRouter.get('/agent-compatibility', async (_req: Request, res: Response) 
   });
 });
 
-settingsRouter.put('/agent-compatibility', async (async req: Request, res: Response) => {
+settingsRouter.put('/agent-compatibility', async (req: Request, res: Response) => {
   const parsed = compatibilitySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -254,7 +254,7 @@ settingsRouter.put('/agent-compatibility', async (async req: Request, res: Respo
   });
 });
 
-settingsRouter.get('/url-tokens', async (async _req: Request, res: Response) => {
+settingsRouter.get('/url-tokens', async (_req: Request, res: Response) => {
   res.json({ async tokens: listUrlTokens() });
 });
 
@@ -294,7 +294,7 @@ async function outputLimitState(): { mode: 'off' | 'auto' | number; effectiveCap
 
 // Get the unified output-token cap ('off' = disabled, 'auto' = 32768, or an
 // explicit integer). See lib/sampling-params.ts unifiedMaxTokensCap().
-settingsRouter.get('/output-limit', async (async _req: Request, res: Response) => {
+settingsRouter.get('/output-limit', async (_req: Request, res: Response) => {
   res.json(outputLimitState());
 });
 
@@ -325,7 +325,7 @@ settingsRouter.put('/output-limit', async (req: Request, res: Response) => {
 
 // Get the min-context-window pool floor ('off' = disabled, or a preset key
 // like '128k'). See lib/min-context-window.ts minContextWindowFloor().
-settingsRouter.get('/min-context-window', async (async _req: Request, res: Response) => {
+settingsRouter.get('/min-context-window', async (_req: Request, res: Response) => {
   let value = 'off';
   try {
     value = getSetting(MIN_CONTEXT_WINDOW_SETTING) || 'off';
@@ -357,7 +357,7 @@ settingsRouter.put('/min-context-window', async (req: Request, res: Response) =>
 
 // Get the request guardrails (per-request token budget + failover circuit
 // breaker). Both default to 0 = disabled; see lib/guardrails.ts.
-settingsRouter.get('/guardrails', async (async _req: Request, res: Response) => {
+settingsRouter.get('/guardrails', async (_req: Request, res: Response) => {
   res.json({
     requestMaxTokensBudget: getRequestMaxTokensBudget(),
     maxConsecutiveUpstreamFails: getMaxConsecutiveUpstreamFails(),
@@ -372,7 +372,7 @@ const guardrailsPutSchema = z.object({
 // Get the headroom guardrail thresholds (#899): the remaining-budget fraction
 // at which proactive demotion begins and the score floor at 0 remaining. Both
 // are decimals (0.2 = 20%). null = the scoring.ts default is in effect.
-settingsRouter.get('/headroom', async (async _req: Request, res: Response) => {
+settingsRouter.get('/headroom', async (_req: Request, res: Response) => {
   const { rampStart, floor } = getHeadroomThresholds();
   res.json({ rampStart: rampStart ?? null, floor: floor ?? null });
 });
@@ -406,7 +406,7 @@ settingsRouter.put('/headroom', async (req: Request, res: Response) => {
 // Task-type weight share (#1127 follow-up): the fraction of one bandit axis
 // moved onto the other when a request declares/derives a task type (code →
 // intelligence; chat → speed). 0 = bias disabled. null = scoring.ts default.
-settingsRouter.get('/task-weight-share', async (async _req: Request, res: Response) => {
+settingsRouter.get('/task-weight-share', async (_req: Request, res: Response) => {
   res.json({ share: getTaskWeightShare() });
 });
 
@@ -434,7 +434,7 @@ settingsRouter.put('/task-weight-share', async (req: Request, res: Response) => 
 // falls below this decimal (0.8 = 80%) from routing. Under-observed models stay
 // in the exploration pool, and the floor never empties the whole chain. null =
 // disabled (the default for existing installs).
-settingsRouter.get('/min-reliability-floor', async (async _req: Request, res: Response) => {
+settingsRouter.get('/min-reliability-floor', async (_req: Request, res: Response) => {
   res.json({ floor: getMinReliabilityFloor() ?? null });
 });
 
@@ -454,7 +454,7 @@ settingsRouter.put('/min-reliability-floor', async (req: Request, res: Response)
     setMinReliabilityFloor(parsed.data.floor);
     res.json({ floor: getMinReliabilityFloor() ?? null });
   } catch (err: any) {
-    res.status(400).json({ error: { message: `Invalid min-reliability-floor: ${err.message}`, async type: 'invalid_request_error' } });
+    res.status(400).json({ error: { message: `Invalid min-reliability-floor: ${err.message}`, type: 'invalid_request_error' } });
   }
 });
 
@@ -648,8 +648,7 @@ async function proxyProbeTarget(): string {
   } catch {
     return DEFAULT_PROXY_PROBE_TARGET;
   }
-
-  const bypassed = new Set(getProxyBypassPlatforms());
+const bypassed = new Set(getProxyBypassPlatforms());
   const candidates = [
     ...platforms.filter(row => !bypassed.has(row.platform)),
     ...platforms.filter(row => bypassed.has(row.platform)),
@@ -664,7 +663,7 @@ async function proxyProbeTarget(): string {
   return DEFAULT_PROXY_PROBE_TARGET;
 }
 
-settingsRouter.post('/proxy/test', async (async req: Request, res: Response) => {
+settingsRouter.post('/proxy/test', async (req: Request, res: Response) => {
   const { proxyUrl, proxyMode, fetchRelayToken } = (req.body ?? {}) as {
     proxyUrl?: string;
     proxyMode?: ProxyMode;
@@ -674,14 +673,14 @@ settingsRouter.post('/proxy/test', async (async req: Request, res: Response) => 
     res.status(400).json({ error: { message: 'Proxy mode must be forward or fetch-relay', type: 'invalid_request_error' } });
     return;
   }
-  const mode = proxyMode ?? getProxyMode();
+const mode = proxyMode ?? getProxyMode();
   const url = (proxyUrl ?? '').trim() || getProxyUrl();
   const urlError = proxyUrlError(url, mode);
   if (urlError) {
     res.status(400).json({ error: { message: urlError, type: 'invalid_request_error' } });
     return;
   }
-  const result = await probeProxyUrl(proxyUrl, {
+const result = await probeProxyUrl(proxyUrl, {
     targetUrl: proxyProbeTarget(),
     mode,
     relayToken: typeof fetchRelayToken === 'string' && fetchRelayToken.trim()

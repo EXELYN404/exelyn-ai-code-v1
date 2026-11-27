@@ -12,7 +12,6 @@ async function checkModel(requested: string, returned: string): void {
     throw Object.assign(new Error('Septor Labs returned a different or missing model identity'), { status: 502 });
   }
 }
-
 export class SeptorProvider extends OpenAICompatProvider {
   constructor() {
     // /models rejects missing and invalid credentials (401), unlike Router9.

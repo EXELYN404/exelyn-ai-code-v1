@@ -65,8 +65,7 @@ export class CloudflareProvider extends BaseProvider {
         : contentToString(m.content),
     }));
   }
-
-  async chatCompletion(
+async chatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -114,8 +113,7 @@ export class CloudflareProvider extends BaseProvider {
       const err = await res.json().catch(() => ({}));
       throw providerHttpError(res, `Cloudflare API error ${res.status}: ${(err as any).error?.message ?? (err as any).errors?.[0]?.message ?? res.statusText}`, err);
     }
-
-    const data = await res.json() as ChatCompletionResponse;
+const data = await res.json() as ChatCompletionResponse;
     meter.settle(data.usage
       ? { inputTokens: data.usage.prompt_tokens ?? inputTokens, outputTokens: data.usage.completion_tokens ?? 0 }
       : null);
@@ -128,8 +126,7 @@ export class CloudflareProvider extends BaseProvider {
     data._routed_via = { platform: 'cloudflare', model: modelId };
     return data;
   }
-
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -210,8 +207,7 @@ export class CloudflareProvider extends BaseProvider {
       }
     }
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     // Transport errors propagate — health.ts marks status='error' without
     // counting toward auto-disable. Only confirmed bad/inactive tokens disable.
     const { accountId, token } = this.parseKey(apiKey);
@@ -220,7 +216,7 @@ export class CloudflareProvider extends BaseProvider {
     // self-verify via /accounts/{id}/tokens/verify. User-scoped tokens are the
     // opposite. Try the self-verify endpoint first, then fall back to the
     // account-scoped one before treating an auth failure as a bad key. (#297)
-    const userResult = await this.verifyAt(
+const userResult = await this.verifyAt(
       'https://api.cloudflare.com/client/v4/user/tokens/verify',
       token,
       quotaContext,

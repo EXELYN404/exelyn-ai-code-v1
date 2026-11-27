@@ -23,7 +23,6 @@ export interface CustomModelEntry {
   monthlyTokenBudget?: string;
   tpdLimit?: number | null;
 }
-
 export interface RegisteredCustomModel {
   modelDbId: number;
   model: string;
@@ -32,7 +31,6 @@ export interface RegisteredCustomModel {
   supportsVision: boolean;
   created: boolean;
 }
-
 export interface RegisterCustomModelsResult {
   keyId: number;
   /** The credential this registration bound to, for masking in responses. */

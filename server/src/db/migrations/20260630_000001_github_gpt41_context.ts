@@ -13,7 +13,6 @@ export function up(db: Db): void {
        AND model_id = 'openai/gpt-4.1'
   `).run();
 }
-
 export function down(db: Db): void {
   db.prepare(`
     UPDATE models

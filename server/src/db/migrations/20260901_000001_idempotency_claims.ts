@@ -40,7 +40,6 @@ export function up(db: Db): void {
       ON idempotency_claims(expires_at_ms);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_idempotency_claims_expires;

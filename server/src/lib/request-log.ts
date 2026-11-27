@@ -12,7 +12,6 @@ type LogTx = ReturnType<typeof getDb>;
 function hourKey(createdAt: string): string {
   return createdAt.slice(0, 13) + ':00:00';
 }
-
 function incrementSetting(db: LogTx, key: string, delta: number): void {
   // Read-then-write inside the same transaction; safe because better-sqlite3
   // is synchronous and serialized at the connection level. ON CONFLICT keeps
@@ -22,7 +21,6 @@ function incrementSetting(db: LogTx, key: string, delta: number): void {
     ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT)
   `).run(key, String(delta), delta);
 }
-
 function setSettingIfMissing(db: LogTx, key: string, value: string): void {
   db.prepare(`
     INSERT INTO settings (key, value) VALUES (?, ?)

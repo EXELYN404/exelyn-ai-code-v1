@@ -18,7 +18,6 @@ async function request(app: Express, path: string, withAuth = true) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function addKey(platform: string) {
   const secret = encrypt(`${platform}-test-key`);
   await getDb().prepare(`
@@ -28,7 +27,7 @@ async function addKey(platform: string) {
 }
 
 describe('GET /api/keys/providers — provider checklist (#543)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -28,7 +28,6 @@ async function nimDegraded400(): Error & { status?: number } {
   err.status = 400;
   return err;
 }
-
 async function plainBadRequest400(): Error & { status?: number } {
   const err = new Error('Groq API error 400: max_tokens must be a positive integer') as Error & { status?: number };
   err.status = 400;

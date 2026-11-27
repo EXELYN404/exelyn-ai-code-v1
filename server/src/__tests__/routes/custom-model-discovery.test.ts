@@ -33,7 +33,6 @@ async function request(app: Express, method: string, path: string, body?: unknow
   server.close();
   return { status: res.status, body: data as any };
 }
-
 const post = (app: Express, path: string, body: unknown) => request(app, 'POST', path, body);
 
 async function jsonResponse(payload: unknown, status = 200) {
@@ -42,18 +41,15 @@ async function jsonResponse(payload: unknown, status = 200) {
     headers: { 'content-type': 'application/json' },
   });
 }
-
 async function stubRelay(payload: unknown, status = 200) {
   const mock = vi.fn(async () => jsonResponse(payload, status));
   globalThis.fetch = mock as any;
   return mock;
 }
-
 async function customKeyIds(baseUrl = ENDPOINT): number[] {
   return (await getDb().prepare("SELECT id FROM api_keys WHERE platform = 'custom' AND base_url = ? ORDER BY id")
     .all(baseUrl) as { id: number }[]).map(r => r.id);
 }
-
 async function chatModel(modelId: string) {
   return await getDb().prepare(`
     SELECT id, key_id, intelligence_rank, speed_rank, size_label, source
@@ -63,7 +59,7 @@ async function chatModel(modelId: string) {
 }
 
 describe('custom endpoint model discovery (#488)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -173,7 +169,7 @@ describe('custom endpoint model discovery (#488)', async () => {
 });
 
 describe('bulk registration of discovered models (#488)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -311,7 +307,7 @@ describe('median seeding for custom models (#488)', async () => {
     // A registered model means the probe already knows what to hit: one POST
     // /chat/completions, no discovery GET. Were discovery consulted, it would
     // put 'aaa-first' ahead of the registered 'relay-a'.
-    const mock = vi.fn(async (async url: string, _init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, _init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'aaa-first' }, { id: 'relay-a' }] });
       }
@@ -363,7 +359,7 @@ describe('median seeding for custom models (#488)', async () => {
     await post(app, '/api/keys/custom', { baseUrl: ENDPOINT, model: 'relay-a', apiKey: 'relay-secret' });
     const keyId = customKeyIds()[0]!;
 
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) as { max_tokens?: number } : {};
       // Mirror the upstream that reported #903.
       if ((body.max_tokens ?? 0) <= 2) {
@@ -391,7 +387,7 @@ describe('median seeding for custom models (#488)', async () => {
     getDb().prepare("DELETE FROM fallback_config WHERE model_db_id IN (SELECT id FROM models WHERE platform = 'custom')").run();
     getDb().prepare("DELETE FROM models WHERE platform = 'custom'").run();
 
-    const mock = vi.fn(async (async url: string) => {
+    const mock = vi.fn(async (url: string) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-b', owned_by: 'acme' }] });
       }
@@ -420,7 +416,7 @@ describe('median seeding for custom models (#488)', async () => {
     const keyId = customKeyIds()[0]!;
     setCooldown('custom', 'relay-a', keyId, 60_000);
 
-    const mock = vi.fn(async (async url: string) => {
+    const mock = vi.fn(async (url: string) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
@@ -442,11 +438,11 @@ describe('median seeding for custom models (#488)', async () => {
     const keyId = customKeyIds()[0]!;
 
     // Ping (PROBE_MAX_TOKENS) → reasoning probe (REASONING_PROBE_MAX_TOKENS) → tool probe (tools).
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       if (reqBody.max_tokens === REASONING_PROBE_MAX_TOKENS) {
         return jsonResponse({ id: 'c', object: 'chat.completion', created: 0, model: 'relay-a',
           choices: [{ index: 0, message: { role: 'assistant', content: '63' }, finish_reason: 'stop' }],
@@ -483,11 +479,11 @@ describe('median seeding for custom models (#488)', async () => {
     const keyId = customKeyIds()[0]!;
 
     const seen: number[] = [];
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       const budget = reqBody.max_tokens ?? 0;
       seen.push(budget);
       // Mirror the binary search reported on #903: < 25 → empty, < 50 → cut off.
@@ -502,7 +498,7 @@ describe('median seeding for custom models (#488)', async () => {
           choices: [{ index: 0, message: { ...thinking, content: 'The ans' }, finish_reason: 'length' }],
           usage: { prompt_tokens: 10, completion_tokens: budget, total_tokens: 10 + budget } });
       }
-      const asksMath = JSON.stringify(reqBody.messages).includes('9*7');
+const asksMath = JSON.stringify(reqBody.messages).includes('9*7');
       return jsonResponse({ id: 'c', object: 'chat.completion', created: 0, model: 'relay-a',
         choices: [{ index: 0, message: { ...thinking, content: asksMath ? '63' : 'pong' }, finish_reason: 'stop' }],
         usage: { prompt_tokens: 10, completion_tokens: 40, total_tokens: 50 } });
@@ -523,11 +519,11 @@ describe('median seeding for custom models (#488)', async () => {
     // Start from an explicit "no tool support" flag so the write-back is provable.
     getDb().prepare("UPDATE models SET supports_tools = 0 WHERE platform = 'custom' AND model_id = 'relay-a'").run();
 
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       if (reqBody.tools) {
         return jsonResponse({ id: 'c', object: 'chat.completion', created: 0, model: 'relay-a',
           choices: [{ index: 0, message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{}' } }] }, finish_reason: 'tool_calls' }],
@@ -559,7 +555,7 @@ describe('median seeding for custom models (#488)', async () => {
 
     // All three probes answer plain text with finish_reason 'stop' — no tool
     // evidence anywhere, so supports_tools must stay 0 (only positive writes).
-    const mock = vi.fn(async (async url: string) => {
+    const mock = vi.fn(async (url: string) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
@@ -586,11 +582,11 @@ describe('median seeding for custom models (#488)', async () => {
     // bandit's speed axis, so it must reflect the PING alone — timing it after
     // the capability probes would report roughly three round trips.
     const SLOW_PROBE_MS = 300;
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       if (reqBody.tools || reqBody.max_tokens === REASONING_PROBE_MAX_TOKENS) {
         await new Promise(resolve => setTimeout(resolve, SLOW_PROBE_MS));
       }
@@ -622,11 +618,11 @@ describe('median seeding for custom models (#488)', async () => {
     const otherKeyId = customKeyIds(OTHER_ENDPOINT)[0]!;
     getDb().prepare("UPDATE models SET supports_tools = 0 WHERE platform = 'custom' AND model_id = 'shared-model'").run();
 
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'shared-model' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       if (reqBody.tools) {
         return jsonResponse({ id: 'c', object: 'chat.completion', created: 0, model: 'shared-model',
           choices: [{ index: 0, message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{}' } }] }, finish_reason: 'tool_calls' }],
@@ -655,11 +651,11 @@ describe('median seeding for custom models (#488)', async () => {
 
     // The ping succeeds, both capability probes blow up. "Unknown" is not the
     // same claim as "no": the response must OMIT the flags so the UI can say so.
-    const mock = vi.fn(async (async url: string, init?: RequestInit) => {
+    const mock = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/models')) {
         return jsonResponse({ object: 'list', data: [{ id: 'relay-a' }] });
       }
-      const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
+const reqBody = JSON.parse(String(init?.body ?? '{}')) as any;
       if (reqBody.tools || reqBody.max_tokens === REASONING_PROBE_MAX_TOKENS) {
         throw new Error('capability probe exploded');
       }

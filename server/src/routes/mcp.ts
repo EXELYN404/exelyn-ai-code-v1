@@ -49,11 +49,9 @@ interface JsonRpcRequest {
   method?: string;
   params?: Record<string, unknown>;
 }
-
 async function rpcResult(id: number | string | null, result: unknown) {
   return { jsonrpc: '2.0', id, result };
 }
-
 async function rpcError(id: number | string | null, code: number, message: string) {
   return { jsonrpc: '2.0', id, error: { code, message } };
 }
@@ -69,7 +67,6 @@ async function toolJson(data: unknown) {
     structuredContent,
   };
 }
-
 async function toolError(message: string) {
   return { content: [{ type: 'text', text: message }], isError: true };
 }
@@ -94,7 +91,6 @@ async function listModels(args: Record<string, unknown>): unknown {
     models: rows,
   };
 }
-
 async function providerHealth(): unknown {
   const db = getDb();
   const now = Date.now();
@@ -120,7 +116,7 @@ async function providerHealth(): unknown {
   `).all() as Array<{ platform: string; n: number }>;
 
   const byPlatform = new Map<string, { keys: Record<string, number>; active_cooldowns: number; available_models: number }>();
-  const entry = async (async p: string) => {
+  const entry = async (p: string) => {
     let e = byPlatform.get(p);
     if (!e) { e = { keys: {}, active_cooldowns: 0, available_models: 0 }; byPlatform.set(p, e); }
     return e;
@@ -130,7 +126,6 @@ async function providerHealth(): unknown {
   for (const m of availableModels) entry(m.platform).available_models = m.n;
   return Object.fromEntries([...byPlatform.entries()].sort(([a], [b]) => a.localeCompare(b)));
 }
-
 async function providerList(): unknown {
   const db = getDb();
   const keys = db.prepare(`
@@ -152,7 +147,6 @@ async function providerList(): unknown {
     error: k.error,
   }));
 }
-
 async function clearCacheTool(): unknown {
   const n = clearCache();
   return { cleared_entries: n };
@@ -163,7 +157,6 @@ async function clearCacheTool(): unknown {
 async function quotaOutlook(): unknown {
   return getQuotaOutlook();
 }
-
 const USAGE_RANGES: Record<string, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
 
 async function usageSummary(args: Record<string, unknown>): unknown {
@@ -202,7 +195,6 @@ async function usageSummary(args: Record<string, unknown>): unknown {
     top_models: topModels,
   };
 }
-
 async function routingInfo(): unknown {
   const scores = getRoutingScores();
   return {
@@ -216,7 +208,6 @@ async function routingInfo(): unknown {
       .map(s => ({ model: s.modelId, platform: s.platform, score: Math.round(s.score * 1000) / 1000 })),
   };
 }
-
 const ROUTING_STRATEGIES = ['priority', 'balanced', 'smartest', 'fastest', 'reliable', 'custom', 'decision'] as const;
 
 async function setStrategy(args: Record<string, unknown>): unknown {
@@ -227,7 +218,6 @@ async function setStrategy(args: Record<string, unknown>): unknown {
   setRoutingStrategy(strategy as RoutingStrategy);
   return { strategy: getRoutingStrategy() };
 }
-
 const DEFAULT_MCP_INFERENCE_TIMEOUT_MS = 120_000;
 const MAX_MCP_INFERENCE_TIMEOUT_MS = 300_000;
 
@@ -248,7 +238,6 @@ async function mcpDefaultModel(): string {
   }
   return configured;
 }
-
 async function mcpInferenceTimeoutMs(): number {
   const raw = process.env.MCP_INFERENCE_TIMEOUT_MS?.trim();
   if (!raw) return DEFAULT_MCP_INFERENCE_TIMEOUT_MS;
@@ -258,7 +247,6 @@ async function mcpInferenceTimeoutMs(): number {
   }
   return parsed;
 }
-
 async function loopbackChatCompletionsUrl(req: Request): string {
   const port = req.socket.localPort;
   if (!port) throw new Error('Cannot determine the local EXELYN AI port for inference');
@@ -270,7 +258,6 @@ async function loopbackChatCompletionsUrl(req: Request): string {
   const host = address.includes(':') ? `[${address}]` : address;
   return `http://${host}:${port}/v1/chat/completions`;
 }
-
 async function assistantText(payload: any): string {
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content === 'string') return content;
@@ -279,7 +266,6 @@ async function assistantText(payload: any): string {
     .map((part: any) => typeof part === 'string' ? part : (typeof part?.text === 'string' ? part.text : ''))
     .join('');
 }
-
 async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: Response): Promise<unknown> {
   const parsed = askFreeLlmApiSchema.safeParse(args);
   if (!parsed.success) {
@@ -289,8 +275,7 @@ async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: R
       .join(', ');
     throw new Error(`Invalid ask_freellmapi arguments: ${detail}`);
   }
-
-  const input = parsed.data;
+const input = parsed.data;
   const model = input.model?.trim() || mcpDefaultModel();
   const timeoutMs = input.timeout_ms ?? mcpInferenceTimeoutMs();
   const controller = new AbortController();
@@ -333,8 +318,7 @@ async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: R
       const upstreamMessage = payload?.error?.message ?? payload?.message ?? `HTTP ${response.status}`;
       throw new Error(`EXELYN AI inference failed (${response.status}): ${sanitizeProviderErrorMessage(upstreamMessage)}`);
     }
-
-    const answer = assistantText(payload);
+const answer = assistantText(payload);
     if (!answer) {
       throw new Error(`EXELYN AI inference returned no assistant text (finish_reason: ${payload?.choices?.[0]?.finish_reason ?? 'unknown'})`);
     }
@@ -366,7 +350,6 @@ async function askFreeLlmApi(args: Record<string, unknown>, req: Request, res: R
     res.off('close', abortOnDisconnect);
   }
 }
-
 async function healthcheck(): unknown {
   const { models } = buildModelListing();
   const availableModels = models.filter(model => model.available === 1).length;
@@ -392,7 +375,6 @@ async function healthcheck(): unknown {
     checked_at: new Date().toISOString(),
   };
 }
-
 async function webSearch(args: Record<string, unknown>): Promise<unknown> {
   const query = typeof args.query === 'string' ? args.query.trim() : '';
   if (!query) throw new Error('query is required');
@@ -424,7 +406,6 @@ interface McpTool {
   };
   run: (args: Record<string, unknown>, req: Request, res: Response) => unknown | Promise<unknown>;
 }
-
 const READ_ONLY_LOCAL = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
 const TOOLS: Record<string, McpTool> = {
@@ -588,7 +569,6 @@ async function handleRpc(msg: JsonRpcRequest, req: Request, res: Response): Prom
   const id = msg.id ?? null;
   return respond(await dispatchRpc(msg, id, req, res));
 }
-
 async function dispatchRpc(msg: JsonRpcRequest, id: number | string | null, req: Request, res: Response): Promise<unknown> {
   switch (msg.method) {
     case 'initialize': {
@@ -634,7 +614,6 @@ async function dispatchRpc(msg: JsonRpcRequest, id: number | string | null, req:
       return rpcError(id, -32601, `Method not found: ${msg.method}`);
   }
 }
-
 async function authenticate(req: Request, res: Response): boolean {
   const token = extractApiToken(req);
   const unifiedKey = getUnifiedApiKey();
@@ -671,12 +650,12 @@ mcpRouter.use(async (req: Request, res: Response, next: NextFunction) => {
     next();
     return;
   }
-  const body = req.body;
+const body = req.body;
   const id = body && typeof body === 'object' && !Array.isArray(body) && body.id !== undefined ? body.id : null;
   res.status(403).json(rpcError(id, -32000, 'MCP server is disabled. Turn it on from the dashboard (Keys -> Agent compatibility) or with PUT /api/settings/enable-mcp {"enabled":true}.'));
 });
 
-mcpRouter.post('/', async (async req: Request, res: Response) => {
+mcpRouter.post('/', async (req: Request, res: Response) => {
   if (!authenticate(req, res)) return;
 
   const body = req.body;
@@ -690,8 +669,7 @@ mcpRouter.post('/', async (async req: Request, res: Response) => {
     res.status(400).json(rpcError(null, -32600, 'Expected a JSON-RPC request object'));
     return;
   }
-
-  const response = await handleRpc(body as JsonRpcRequest, req, res);
+const response = await handleRpc(body as JsonRpcRequest, req, res);
   if (response === undefined) {
     res.status(202).end(); // notification — accepted, nothing to say
     return;

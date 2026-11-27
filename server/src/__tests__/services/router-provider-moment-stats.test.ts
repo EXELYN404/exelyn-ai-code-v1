@@ -17,7 +17,6 @@ function addModel(platform: string, modelId: string): number {
   `).run(platform, modelId, modelId.toUpperCase());
   return (db.prepare('SELECT id FROM models WHERE platform = ? AND model_id = ?').get(platform, modelId) as { id: number }).id;
 }
-
 function scoreFor(modelDbId: number) {
   return getRoutingScores().scores.find(s => s.modelDbId === modelDbId);
 }

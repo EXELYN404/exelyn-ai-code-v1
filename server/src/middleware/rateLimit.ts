@@ -22,7 +22,6 @@ interface WindowState {
   count: number;
   resetAt: number;
 }
-
 function parseLimit(): number {
   const raw = process.env.PROXY_RATE_LIMIT_RPM;
   if (raw === undefined || raw.trim() === '') return DEFAULT_RPM;
@@ -30,7 +29,6 @@ function parseLimit(): number {
   if (!Number.isFinite(n) || n < 0) return DEFAULT_RPM;
   return Math.floor(n);
 }
-
 export function createProxyRateLimiter(rpmLimit?: number) {
   const limit = rpmLimit !== undefined ? Math.floor(Math.max(0, rpmLimit)) : parseLimit();
   const windows = new Map<string, WindowState>();
@@ -40,8 +38,7 @@ export function createProxyRateLimiter(rpmLimit?: number) {
       next();
       return;
     }
-
-    const now = Date.now();
+const now = Date.now();
     const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
 
     let state = windows.get(ip);
@@ -97,7 +94,6 @@ function parseAdminLimit(): number {
   if (!Number.isFinite(n) || n < 0) return ADMIN_DEFAULT_RPM;
   return Math.floor(n);
 }
-
 export function createAdminRateLimiter(rpm?: number) {
   const limit = rpm !== undefined ? Math.floor(Math.max(0, rpm)) : parseAdminLimit();
   const windows = new Map<string, WindowState>();
@@ -107,8 +103,7 @@ export function createAdminRateLimiter(rpm?: number) {
       next();
       return;
     }
-
-    const now = Date.now();
+const now = Date.now();
     const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
 
     let state = windows.get(ip);

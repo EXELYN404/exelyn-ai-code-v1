@@ -35,12 +35,11 @@ const OLLAMA_DEFAULT_MAX_TOKENS = 8192;
 async function ollamaMaxTokens(numPredict: unknown): number | undefined {
   return typeof numPredict === 'number' && numPredict > 0 ? numPredict : undefined;
 }
-
 async function authorize(req: Request, res: Response): boolean {
   if ((req as Request & { urlTokenAuthenticated?: boolean }).urlTokenAuthenticated) {
     return true;
   }
-  const mode = getOllamaEmulationMode();
+const mode = getOllamaEmulationMode();
   if (mode === 'off') {
     res.status(404).json({ error: 'Ollama emulation is disabled' });
     return false;
@@ -52,7 +51,7 @@ async function authorize(req: Request, res: Response): boolean {
     });
     return false;
   }
-  const token = extractApiToken(req);
+const token = extractApiToken(req);
   if (!token || !timingSafeStringEqual(token, getUnifiedApiKey())) {
     res.status(401).json({ error: 'Invalid API key' });
     return false;
@@ -131,7 +130,7 @@ ollamaRouter.post('/api/show', async (req, res) => {
     res.status(400).json({ error: 'model is required' });
     return;
   }
-  const id = normalizeOllamaModel(parsed.data.model || parsed.data.name);
+const id = normalizeOllamaModel(parsed.data.model || parsed.data.name);
   const { models, autoContextWindow } = buildModelListing();
   if (id === 'auto') {
     // /api/tags advertises `auto`, and clients probe /api/show for
@@ -158,7 +157,7 @@ ollamaRouter.post('/api/show', async (req, res) => {
     });
     return;
   }
-  const model = models.find(entry => entry.id === id);
+const model = models.find(entry => entry.id === id);
   if (!model) {
     res.status(404).json({ error: `model '${id}' not found` });
     return;
@@ -203,7 +202,7 @@ async function ollamaMessages(raw: z.infer<typeof messageSchema>[]): ChatMessage
   raw.forEach(async (message, messageIndex) => {
     const toolCalls = message.tool_calls
       ?.filter((call: any) => call?.function?.name)
-      .map(async (async call: any, callIndex) => {
+      .map(async (call: any, callIndex) => {
         const id = call.id || `call_${messageIndex}_${callIndex}`;
         const name = call.function.name as string;
         const queue = pendingCalls.get(name) ?? [];
@@ -255,7 +254,6 @@ async function ollamaMessages(raw: z.infer<typeof messageSchema>[]): ChatMessage
   });
   return converted;
 }
-
 async function ollamaTools(raw: unknown[] | undefined): ChatToolDefinition[] | undefined {
   if (!raw?.length) return undefined;
   const tools = raw
@@ -270,7 +268,6 @@ async function ollamaTools(raw: unknown[] | undefined): ChatToolDefinition[] | u
     }));
   return tools.length ? tools : undefined;
 }
-
 async function ollamaToolCalls(result: Pick<InboundChatResult, 'toolCalls'>) {
   return result.toolCalls.map(async call => {
     let args: unknown = {};
@@ -303,7 +300,6 @@ async function ollamaDurations(startedMs: number, promptTokens: number, completi
     eval_duration: Math.max(1, totalNs - promptNs),
   };
 }
-
 async function ollamaWire(model: string): InboundChatWire {
   const createdAt = () => new Date().toISOString();
   const startedMs = performance.now();
@@ -318,8 +314,7 @@ async function ollamaWire(model: string): InboundChatWire {
           content: result.text,
           ...(result.reasoning ? { thinking: result.reasoning } : {}),
           ...(result.toolCalls.length ? { tool_calls: ollamaToolCalls(result) } : {}),
-        },
-        async done: true,
+        }, done: true,
         done_reason: ollamaDoneReason(result.finishReason),
         ...ollamaDurations(startedMs, result.promptTokens, result.completionTokens),
         prompt_eval_count: result.promptTokens,
@@ -329,8 +324,7 @@ async function ollamaWire(model: string): InboundChatWire {
     startStream: async (res) => {
       res.setHeader('Content-Type', 'application/x-ndjson');
       res.setHeader('Cache-Control', 'no-cache');
-    },
-    async sendTextDelta: async (res, _route, text) => {
+    }, sendTextDelta: async (res, _route, text) => {
       res.write(`${JSON.stringify({
         model,
         created_at: createdAt(),
@@ -390,7 +384,7 @@ ollamaRouter.post('/api/chat', async (req, res) => {
     res.status(400).json({ error: `invalid request: ${parsed.error.message}` });
     return;
   }
-  const body = parsed.data;
+const body = parsed.data;
   const model = normalizeOllamaModel(body.model);
   if (body.messages.length === 0) {
     // Model load/unload probe: real Ollama answers immediately without
@@ -405,7 +399,7 @@ ollamaRouter.post('/api/chat', async (req, res) => {
     });
     return;
   }
-  const options = body.options as Record<string, unknown> | undefined;
+const options = body.options as Record<string, unknown> | undefined;
   const rawSession = req.headers['x-ollama-session-id'] ?? req.headers['x-session-id'];
   const sessionId = Array.isArray(rawSession) ? rawSession[0] : rawSession;
   const tools = ollamaTools(body.tools);
@@ -446,11 +440,9 @@ async function generateWire(model: string): InboundChatWire {
   const wire = ollamaWire(model);
   const startedMs = performance.now();
   return {
-    ...wire,
-    async sendNonStream: async (res, result) => {
+    ...wire, sendNonStream: async (res, result) => {
       res.json({
-        model,
-        async created_at: new Date().toISOString(),
+        model, created_at: new Date().toISOString(),
         response: result.text,
         thinking: result.reasoning || undefined,
         done: true,
@@ -465,16 +457,14 @@ async function generateWire(model: string): InboundChatWire {
     },
     sendTextDelta: async (res, _route, text) => {
       res.write(`${JSON.stringify({
-        model,
-        async created_at: new Date().toISOString(),
+        model, created_at: new Date().toISOString(),
         response: text,
         done: false,
       })}\n`);
     },
     sendReasoningDelta: async (res, _route, thinking) => {
       res.write(`${JSON.stringify({
-        model,
-        async created_at: new Date().toISOString(),
+        model, created_at: new Date().toISOString(),
         response: '',
         thinking,
         done: false,
@@ -485,8 +475,7 @@ async function generateWire(model: string): InboundChatWire {
     // reject the terminal frame without it.
     finishStream: async (res, result) => {
       res.write(`${JSON.stringify({
-        model,
-        async created_at: new Date().toISOString(),
+        model, created_at: new Date().toISOString(),
         response: '',
         done: true,
         done_reason: ollamaDoneReason(result.finishReason),
@@ -507,7 +496,7 @@ ollamaRouter.post('/api/generate', async (req, res) => {
     res.status(400).json({ error: `invalid request: ${parsed.error.message}` });
     return;
   }
-  const body = parsed.data;
+const body = parsed.data;
   const model = normalizeOllamaModel(body.model);
   if (!body.prompt && !body.suffix) {
     // Model load/unload probe; real Ollama answers without generating.
@@ -521,7 +510,7 @@ ollamaRouter.post('/api/generate', async (req, res) => {
     });
     return;
   }
-  const options = body.options as Record<string, unknown> | undefined;
+const options = body.options as Record<string, unknown> | undefined;
   const messages: ChatMessage[] = [];
   if (body.system) messages.push({ role: 'system', content: body.system });
   messages.push({
@@ -566,7 +555,7 @@ async function handleEmbed(req: Request, res: Response, legacy: boolean): Promis
     res.status(400).json({ error: `invalid request: ${parsed.error.message}` });
     return;
   }
-  const rawInput = parsed.data.input ?? parsed.data.prompt ?? '';
+const rawInput = parsed.data.input ?? parsed.data.prompt ?? '';
   const inputs = Array.isArray(rawInput) ? rawInput : [rawInput];
   try {
     const result = await runEmbeddings(
@@ -602,7 +591,7 @@ ollamaRouter.post('/api/embed', async (req, res) => {
 // The dashboard already owns POST /api/embeddings. A valid dashboard session
 // always falls through to that router; otherwise this exact path is Ollama's
 // legacy embeddings endpoint and is governed by the emulation auth mode.
-ollamaRouter.post('/api/embeddings', async (async req: Request, res: Response, next: NextFunction) => {
+ollamaRouter.post('/api/embeddings', async (req: Request, res: Response, next: NextFunction) => {
   const dashboardToken = req.headers.authorization?.replace(/^Bearer\s+/i, '')
     ?? (req.headers['x-dashboard-token'] as string | undefined);
   if (validateSession(dashboardToken)) {

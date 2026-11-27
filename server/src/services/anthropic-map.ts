@@ -47,7 +47,6 @@ export function parseTierSelector(value: string): TierSelector | null {
   const v = value.trim().toLowerCase();
   return (TIER_SELECTORS as readonly string[]).includes(v) ? (v as TierSelector) : null;
 }
-
 export function getClaudeModelMap(): AnthropicModelMap {
   const raw = getSetting(SETTING_KEY);
   if (!raw) return { ...DEFAULT_MAP };
@@ -63,7 +62,6 @@ export function getClaudeModelMap(): AnthropicModelMap {
     return { ...DEFAULT_MAP };
   }
 }
-
 export function setClaudeModelMap(input: unknown): AnthropicModelMap {
   const patch = anthropicModelMapSchema.parse(input);
   const current = getClaudeModelMap();
@@ -92,7 +90,6 @@ export function classifyClaudeFamily(model?: string): ClaudeFamily | null {
   if (m.startsWith('claude')) return 'default';
   return null;
 }
-
 export interface ResolvedAnthropicModel {
   // The catalog model db id to pin, or undefined to auto-route.
   preferredModelDbId?: number;

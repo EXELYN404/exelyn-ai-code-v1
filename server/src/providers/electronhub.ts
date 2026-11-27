@@ -14,7 +14,6 @@ async function proxyError(): Error & { status: number } {
   // Do not echo the upstream body: it may contain provider credential details.
   return Object.assign(new Error('ElectronHub upstream proxy error returned inside a completion'), { status: 502 });
 }
-
 export class ElectronHubProvider extends OpenAICompatProvider {
   constructor() {
     super({

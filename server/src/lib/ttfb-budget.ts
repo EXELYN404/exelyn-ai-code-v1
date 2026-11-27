@@ -26,19 +26,16 @@ export interface EndpointTtfbStats {
   sampleCount: number;
   weightedSamples: number;
 }
-
 interface Config {
   bufferMs: number;
   windowMs: number;
   halfLifeMs: number;
   minSamples: number;
 }
-
 interface Sample {
   ttfbMs: number;
   weight: number;
 }
-
 let cache: {
   db: Db;
   time: number;
@@ -51,7 +48,6 @@ let cache: {
 export function invalidateTtfbBudgetCache(): void {
   cache = undefined;
 }
-
 function readConfig(db: Db): Config {
   const rows = db.prepare(`
     SELECT key, value FROM settings
@@ -73,20 +69,17 @@ function readConfig(db: Db): Config {
     minSamples: duration('ttfb_budget_min_samples', DEFAULT_MIN_SAMPLES),
   };
 }
-
 function endpointKey(platform: string, endpointScope: string): string {
   // Catalog platforms have one endpoint identity, while custom relays share a
   // platform and must never inherit each other's latency history.
   return JSON.stringify([platform, platform === 'custom' ? endpointScopeForBaseUrl(endpointScope) : '']);
 }
-
 function timestampMs(raw: string): number {
   // SQLite's datetime('now') has no suffix but is UTC. Date.parse would treat
   // it as local time; ISO values may already carry Z or an explicit offset.
   const iso = raw.trim().replace(' ', 'T');
   return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
 }
-
 function percentile(samples: Sample[], totalWeight: number, quantile: number): number {
   const target = totalWeight * quantile;
   let cumulative = 0;
@@ -96,7 +89,6 @@ function percentile(samples: Sample[], totalWeight: number, quantile: number): n
   }
   return samples[samples.length - 1].ttfbMs;
 }
-
 function statsFor(db: Db, config: Config, now: number): Map<string, EndpointTtfbStats> {
   if (cache?.db === db && cache.windowMs === config.windowMs && cache.halfLifeMs === config.halfLifeMs
     && now >= cache.time && now - cache.time < CACHE_TTL_MS) return cache.stats;
@@ -126,8 +118,7 @@ function statsFor(db: Db, config: Config, now: number): Map<string, EndpointTtfb
     if (!bucket) buckets.set(key, bucket = []);
     bucket.push({ ttfbMs: row.ttfb_ms, weight });
   }
-
-  const stats = new Map<string, EndpointTtfbStats>();
+const stats = new Map<string, EndpointTtfbStats>();
   for (const [key, samples] of buckets) {
     samples.sort((a, b) => a.ttfbMs - b.ttfbMs);
     const weightedSamples = samples.reduce((total, sample) => total + sample.weight, 0);

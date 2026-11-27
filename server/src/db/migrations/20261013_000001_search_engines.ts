@@ -34,7 +34,6 @@ export function up(db: Db): void {
     CREATE INDEX IF NOT EXISTS idx_search_requests_engine_created ON search_requests(engine_id, created_at);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_search_requests_engine_created;

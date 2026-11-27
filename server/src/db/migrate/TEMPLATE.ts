@@ -10,7 +10,6 @@ export function up(db: Db): void {
     -- your SQL here
   `);
 }
-
 export function down(db: Db): void {
   // If reversible:
   db.exec(`

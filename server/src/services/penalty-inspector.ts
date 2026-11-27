@@ -40,21 +40,17 @@ export interface InspectorRow {
   recentErrorCount: number;
   reasons: InspectorReason[];
 }
-
 export interface PenaltyInspectorSnapshot {
   generatedAtMs: number;
   lookbackMinutes: number;
   rows: InspectorRow[];
 }
-
 function toSqliteDateTime(timestamp: number): string {
   return new Date(timestamp).toISOString().slice(0, 19).replace('T', ' ');
 }
-
 function rowKey(modelDbId: number | null, platform: string, modelId: string): string {
   return modelDbId != null ? `id:${modelDbId}` : `model:${platform}:${modelId}`;
 }
-
 function ensureInspectorRow(
   rows: Map<string, InspectorRow>,
   input: {
@@ -88,11 +84,9 @@ function ensureInspectorRow(
   rows.set(key, row);
   return row;
 }
-
 function addReason(row: InspectorRow, reason: InspectorReason): void {
   if (!row.reasons.includes(reason)) row.reasons.push(reason);
 }
-
 export interface RouterPressureClearResult {
   /** Active cooldown benches lifted (every key, every model). */
   cooldowns: number;
@@ -117,7 +111,6 @@ export function clearRouterPressure(): RouterPressureClearResult {
     failureWindows: clearModelFailureWindows(),
   };
 }
-
 export function getPenaltyInspector(): PenaltyInspectorSnapshot {
   const db = getDb();
   const now = Date.now();
@@ -158,8 +151,7 @@ export function getPenaltyInspector(): PenaltyInspectorSnapshot {
       addReason(row, 'penalty');
     }
   }
-
-  const cooldownRows = db.prepare(`
+const cooldownRows = db.prepare(`
     SELECT c.platform, c.model_id, c.key_id, c.expires_at_ms,
            m.id AS model_db_id, m.display_name, m.enabled AS model_enabled,
            fc.enabled AS fallback_enabled, fc.priority,
@@ -202,8 +194,7 @@ export function getPenaltyInspector(): PenaltyInspectorSnapshot {
     });
     addReason(row, 'cooldown');
   }
-
-  const since = toSqliteDateTime(now - INSPECTOR_LOOKBACK_MINUTES * 60 * 1000);
+const since = toSqliteDateTime(now - INSPECTOR_LOOKBACK_MINUTES * 60 * 1000);
   const errorRows = db.prepare(`
     SELECT r.id, r.platform, r.model_id, r.key_id, r.error, r.latency_ms, r.created_at,
            m.id AS model_db_id, m.display_name, m.enabled AS model_enabled,
@@ -255,8 +246,7 @@ export function getPenaltyInspector(): PenaltyInspectorSnapshot {
     }
     addReason(row, 'recent_errors');
   }
-
-  const ordered = [...rows.values()].sort((a, b) =>
+const ordered = [...rows.values()].sort((a, b) =>
     b.penalty.value - a.penalty.value ||
     b.cooldowns.length - a.cooldowns.length ||
     b.recentErrorCount - a.recentErrorCount ||

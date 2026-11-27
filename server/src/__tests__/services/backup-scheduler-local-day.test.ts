@@ -15,15 +15,12 @@ const ORIGINAL_TZ = process.env.TZ;
 function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
-
 function localStamp(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-
 function useTz(tz: string): void {
   process.env.TZ = tz;
 }
-
 function restoreTz(): void {
   if (ORIGINAL_TZ === undefined) delete process.env.TZ;
   else process.env.TZ = ORIGINAL_TZ;
@@ -35,7 +32,6 @@ function expectOffsetHours(hoursFromUtc: number): void {
   const probe = new Date(Date.UTC(2026, 10, 10, 15, 0, 0));
   expect(probe.getHours()).toBe((15 + hoursFromUtc + 24) % 24);
 }
-
 function scheduledRuns(): string[] {
   const rows = getDb().prepare(
     "SELECT created_at FROM backups WHERE source = 'scheduled' ORDER BY id",

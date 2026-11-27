@@ -13,7 +13,6 @@ async function checkRoute(id: string) {
 async function checkIdentity(model: unknown, requested: string) {
   if (model !== requested) throw invalid('Nutrient returned an unexpected model');
 }
-
 export class NutrientProvider extends OpenAICompatProvider {
   constructor() {
     super({ platform: 'nutrient', name: 'Nutrient', baseUrl: origin });

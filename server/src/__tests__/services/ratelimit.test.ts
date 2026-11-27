@@ -31,7 +31,7 @@ async function removeDbFile(dbPath: string) {
 
 describe('Rate Limiter', async () => {
   // Use unique identifiers per test to avoid cross-contamination
-  let async testId: number;
+  let testId: number;
 
   beforeEach(async () => {
     testId = Math.floor(Math.random() * 1_000_000);
@@ -269,7 +269,7 @@ describe('Rate Limiter', async () => {
 
   describe('provider-wide daily request cap (#162)', async () => {
     const ENV = 'PROVIDER_DAILY_REQUEST_CAP_OPENROUTER';
-    let async original: string | undefined;
+    let original: string | undefined;
 
     beforeEach(async () => { original = process.env[ENV]; });
     afterEach(async () => {
@@ -330,8 +330,7 @@ describe('Rate Limiter', async () => {
       initDb(':memory:');
       dbReady = true;
     }
-
-    async function seedNavyModel(modelId: string, tpdLimit: number, monthlyTokenBudget: string) {
+async function seedNavyModel(modelId: string, tpdLimit: number, monthlyTokenBudget: string) {
       getDb().prepare(`
         INSERT INTO models (
           platform, model_id, display_name, intelligence_rank, speed_rank,

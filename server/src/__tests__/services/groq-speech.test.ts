@@ -28,7 +28,7 @@ describe('Groq Orpheus speech', async () => {
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe('https://api.groq.com/openai/v1/audio/speech'); expect(init?.redirect).toBe('error');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer groq-speech-test-key');
-    expect(JSON.parse(String(init?.body))).toEqual({ model, async input: 'Hello', voice, response_format: 'wav' });
+    expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice, response_format: 'wav' });
   });
   it('normalizes an explicit native voice without replacing it', async () => {
     seed(); const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(wav()));

@@ -41,7 +41,6 @@ interface ProfileRow {
   created_at: string;
   updated_at: string;
 }
-
 function maskedKeyFor(row: Pick<ProfileRow, 'encrypted_key' | 'iv' | 'auth_tag'>): string {
   try {
     return maskKey(decrypt(row.encrypted_key, row.iv, row.auth_tag));
@@ -49,7 +48,6 @@ function maskedKeyFor(row: Pick<ProfileRow, 'encrypted_key' | 'iv' | 'auth_tag'>
     return '[decrypt failed]';
   }
 }
-
 function toJson(row: ProfileRow) {
   return {
     id: row.id,
@@ -61,11 +59,9 @@ function toJson(row: ProfileRow) {
     updatedAt: row.updated_at,
   };
 }
-
 function getProfile(id: number): ProfileRow | undefined {
   return getDb().prepare('SELECT * FROM client_profiles WHERE id = ?').get(id) as ProfileRow | undefined;
 }
-
 function parseId(req: Request, res: Response): number | null {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -74,7 +70,6 @@ function parseId(req: Request, res: Response): number | null {
   }
   return id;
 }
-
 function notFound(res: Response): void {
   res.status(404).json({ error: { message: 'Client profile not found' } });
 }
@@ -90,7 +85,7 @@ clientProfilesRouter.post('/', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'A profile name is required' } });
     return;
   }
-  const key = mintClientProfileKey();
+const key = mintClientProfileKey();
   const { encrypted, iv, authTag } = encrypt(key);
   const prompt = parsed.data.systemPrompt?.trim() || null;
   const info = getDb().prepare(`
@@ -110,7 +105,7 @@ clientProfilesRouter.patch('/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid profile update' } });
     return;
   }
-  const row = getProfile(id);
+const row = getProfile(id);
   if (!row) return notFound(res);
 
   const { name, systemPrompt, enabled } = parsed.data;

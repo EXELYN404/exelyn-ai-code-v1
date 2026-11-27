@@ -23,7 +23,6 @@ import type { ChatCompletionChunk } from '@freellmapi/shared/types.js';
  * reads keep the mid-stream stall budget (PROVIDER_STREAM_STALL_TIMEOUT_MS,
  * now also per-platform via PROVIDER_STREAM_STALL_TIMEOUT_<PLATFORM>).
  */
-
 const MESSAGES: ChatMessage[] = [{ role: 'user', content: 'hi' }];
 
 const STALL_ENV_VARS = [
@@ -64,13 +63,11 @@ async function delayedSseResponse(segments: Array<{ afterMs: number; data: strin
   });
   return { ok: true, body: stream, headers: new Headers() };
 }
-
 async function collect(gen: AsyncGenerator<ChatCompletionChunk>): Promise<ChatCompletionChunk[]> {
   const out: ChatCompletionChunk[] = [];
   for await (const chunk of gen) out.push(chunk);
   return out;
 }
-
 const CONTENT_FRAME = 'data: {"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"hello"},"finish_reason":null}]}\n\n';
 const FINISH_FRAME = 'data: {"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\async ndata: [DONE]\n\n';
 

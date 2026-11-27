@@ -26,13 +26,11 @@ async function addKey(platform: string, monthlyRequestCap = 0): number {
   `).run(platform, encrypted, iv, authTag, monthlyRequestCap);
   return Number(row.lastInsertRowid);
 }
-
 async function spendRequests(keyId: number, requests: number) {
   getDb().prepare(
     'INSERT INTO key_monthly_usage (key_id, month, requests, tokens) VALUES (?, ?, ?, 10)',
   ).run(keyId, new Date().toISOString().slice(0, 7), requests);
 }
-
 const ANSWERS = { tier: { type: 'choice', choice: 'code', probabilities: { light: 0.02, code: 0.98 }, confidence: 0.96 } };
 const REQUEST = {
   state: 'Write a Python function that merges two sorted lists.',

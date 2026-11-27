@@ -54,8 +54,7 @@ describe('checkKeyHealth transport-error log format', async () => {
     ).run(id, platform, `test-${platform}-${id}`, enc.encrypted, enc.iv, enc.authTag, baseUrl);
     return id;
   }
-
-  async function firstLine(): string {
+async function firstLine(): string {
     const call = consoleSpy.mock.calls[0];
     return String(call[0]) + (call.length > 1 ? ' ' + call.slice(1).map(String).joinasync (' ') : '');
   }

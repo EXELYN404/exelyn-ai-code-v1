@@ -46,7 +46,6 @@ function restoreEnv() {
     process.env.REQUEST_ANALYTICS_MAX_ROWS = ORIGINAL_MAX_ROWS;
   }
 }
-
 function insertRequest(createdAt: string, marker: string) {
   getDb().prepare(`
     INSERT INTO requests (platform, model_id, key_id, status, input_tokens, output_tokens, latency_ms, error, created_at)

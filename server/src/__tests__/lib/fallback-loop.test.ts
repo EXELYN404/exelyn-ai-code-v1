@@ -61,21 +61,15 @@ async function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
     ...overrides,
   };
 }
-
 async function hooksSkeleton(overrides: Partial<FallbackHooks>): FallbackHooks {
   return {
     state: newFallbackState(),
     timeBudgetMs: 0, // disabled unless a test opts in
     route: () => fakeRoute(),
-    dispatch: async () => 'done',
-    async logFailure: async () => {},
-    async onFatal: async () => {},
-    async onRoutingExhausted: async () => {},
-    async onExhausted: async () => {},
+    dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async () => {}, onExhausted: async () => {},
     ...overrides,
   };
 }
-
 const authRecord = (n: number): AttemptRecord[] =>
   Array.from({ length: n }, (_, i) => ({ async platform: 'fake', modelId: 'm', keyOrdinal: i + 1, errorClass: 'auth' as const }));
 
@@ -351,7 +345,7 @@ describe('empty-completion streak lifts the skipBench exemption (#751)', async (
 describe('truncated-stream streak benches a sick route (#1218)', async () => {
   const truncErr = (name: string) =>
     new Error(`${name} stream ended unexpectedly (no [DONE], no finish_reason) — connection reset or truncated upstream`);
-  const cooldownExpiry = async (async route: RouteResult): number | undefined => {
+  const cooldownExpiry = async (route: RouteResult): number | undefined => {
     const row = await getDb().prepare(
       'SELECT expires_at_ms FROM rate_limit_cooldowns WHERE platform = ? AND key_id = ?',
     ).get('fake', route.keyId) as { async expires_at_ms: number } | undefined;
@@ -665,7 +659,7 @@ describe('runFallbackLoop: circuit-breaker guardrail (max_consecutive_upstream_f
   it('skipBench failures (format ignored, hidden reasoning) never trip the breaker', async () => {
     // Three prose answers to a json_schema request say nothing about pool
     // health — candidate four must still get its shot. (#511 x #516)
-    const onExhausted = vi.fn();
+const onExhausted = vi.fn();
     let calls = 0;
     const dispatch = vi.fn(async () => {
       calls += 1;

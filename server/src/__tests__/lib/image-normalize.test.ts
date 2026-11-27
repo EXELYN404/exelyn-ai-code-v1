@@ -27,14 +27,12 @@ async function noiseJpeg(width: number, height: number, quality: number): Promis
     .toBuffer();
   return `data:image/jpeg;base64,${buf.toString('base64')}`;
 }
-
 async function smallJpeg(width = 64, height = 64): Promise<string> {
   const buf = await sharp({
     create: { width, height, channels: 3, background: { r: 0, g: 128, b: 255 } },
   }).jpeg({ quality: 80 }).toBuffer();
   return `data:image/jpeg;base64,${buf.toString('base64')}`;
 }
-
 async function dims(dataUrl: string): Promise<{ width?: number; height?: number }> {
   const meta = await sharp(Buffer.from(dataUrl.split(',')[1]!, 'base64')).metadata();
   return { width: meta.width, height: meta.height };
@@ -191,7 +189,7 @@ describe('inbound image normalization', async () => {
       content: [{ type: 'image_url', image_url: { url } }],
     } as any];
 
-    const summary = await normalizeMessageImages(messages, { ...FORCE, async enabled: false });
+    const summary = await normalizeMessageImages(messages, { ...FORCE, enabled: false });
     expect(summary.normalized).toBe(0);
     expect((messages[0].content as any[])[0].image_url.url).toBe(url);
   });

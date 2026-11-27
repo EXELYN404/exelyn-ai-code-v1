@@ -42,8 +42,7 @@ export function repairToolArguments(args: string, paramSchema?: JsonSchemaish): 
   } catch {
     return args;
   }
-
-  let changed = false;
+let changed = false;
 
   // Whole-arguments double encoding: `"{\"a\":1}"` parses to a string that is
   // itself JSON of an object. Unwrap one level.
@@ -135,8 +134,7 @@ function repairInPlace(node: unknown, schema: JsonSchemaish | undefined): boolea
     }
     return changed;
   }
-
-  const props = schema?.properties;
+const props = schema?.properties;
   if (!props) return false;
 
   const obj = node as Record<string, unknown>;

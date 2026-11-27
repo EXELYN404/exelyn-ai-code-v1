@@ -14,7 +14,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
@@ -36,7 +35,6 @@ async function seedTranscriptionModels(): void {
   insert.run('cloudflare', '@cf/openai/whisper', 'Whisper (Cloudflare Workers AI)', 3,
     JSON.stringify({ subtitleFormats: ['vtt'], requestStyle: 'binary' }));
 }
-
 const AUDIO = Buffer.from('RIFFfakewavbytes');
 
 async function params(overrides: Record<string, unknown> = {}) {
@@ -202,7 +200,7 @@ describe('transcription service', async () => {
   it('falls back to cloudflare when groq returns 429, and benches the groq key', async () => {
     const groqKeyId = addKey('groq');
     addKey('cloudflare', 'acct123:token456');
-    const fetchMock = vi.fn(async (async url: string) => {
+    const fetchMock = vi.fn(async (url: string) => {
       if (String(url).includes('groq.com')) {
         return jsonResponse({ error: { message: 'rate limited' } }, 429);
       }

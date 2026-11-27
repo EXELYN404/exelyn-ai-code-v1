@@ -33,7 +33,7 @@ async function session(key: string | null, modality: 'image' | 'audio' | 'video'
     if (clientSignal?.aborted) throw new VarosityMediaError('Client disconnected', 499);
     if (signal.aborted || Date.now() >= deadline) throw new VarosityMediaError('Varosity generation timed out', 504);
   };
-  const fetch = async (async url: string, init: RequestInit) => {
+  const fetch = async (url: string, init: RequestInit) => {
     check();
     let response: Response;
     try { response = await proxyFetch(url, { ...init, redirect: 'error', signal }, 'varosity', modality, Math.max(1, deadline - Date.now())); }
@@ -44,11 +44,11 @@ async function session(key: string | null, modality: 'image' | 'audio' | 'video'
     }
     return response;
   };
-  const bytes = async (async response: Response, max: number): Promise<Buffer> => {
+  const bytes = async (response: Response, max: number): Promise<Buffer> => {
     if (!response.body || Number(response.headers.get('content-length')) > max) {
       await response.body?.cancel(); throw new VarosityMediaError('Varosity output is missing or too large');
     }
-    const reader = response.body.getReader(), chunks: Buffer[] = [];
+const reader = response.body.getReader(), chunks: Buffer[] = [];
     let length = 0;
     try {
       while (true) {
@@ -81,11 +81,11 @@ async function session(key: string | null, modality: 'image' | 'audio' | 'video'
     }
     return data;
   };
-  const download = async (async value: unknown, max: number) => {
+  const download = async (value: unknown, max: number) => {
     let url: URL;
     try { if (typeof value !== 'string') throw new Error(); url = new URL(value); }
     catch { throw new VarosityMediaError('Varosity returned no valid output URL'); }
-    const storage = url.hostname === STORAGE_HOST && /^\/storage\/v1\/object\/public\/varosity-(assets|audio)\//.test(url.pathname);
+const storage = url.hostname === STORAGE_HOST && /^\/storage\/v1\/object\/public\/varosity-(assets|audio)\//.test(url.pathname);
     const fal = /^v\d+[a-z]?\.fal\.media$/.test(url.hostname) && url.pathname.startsWith('/files/');
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash || !(storage || fal) || !(await assessProviderUrl(url.href)).allowed) {
       throw new VarosityMediaError('Varosity returned an unsafe output URL');
@@ -106,7 +106,6 @@ async function session(key: string | null, modality: 'image' | 'audio' | 'video'
   };
   return { json, download, wait, check };
 }
-
 export async function varosityImage(model: string, key: string | null, p: ImageParams): Promise<Array<{ b64_json: string }>> {
   if (!IMAGES.has(model)) throw new VarosityMediaError('Varosity image model is not a tested route', 400);
   // Native API selects aspect ratio, not exact pixel dimensions. Keep the
@@ -115,7 +114,7 @@ export async function varosityImage(model: string, key: string | null, p: ImageP
   if (!cpuCanRunSharp()) throw new VarosityMediaError('Varosity images require a compatible image decoder');
   let sharp: typeof import('sharp').default;
   try { sharp = (await import('sharp')).default; } catch { throw new VarosityMediaError('Varosity images require the optional image decoder'); }
-  const work = session(key, 'image');
+const work = session(key, 'image');
   const body = await work.json('/v1/images', { model, prompt: p.prompt, aspect_ratio: '1:1', ...(model === 'gpt-image-2.5-flare' ? { providerOptions: { quality: 'low' } } : {}) }, true);
   if (body.model !== model) throw new VarosityMediaError('Varosity returned a different or missing image model identity');
   const bytes = await work.download(body.imageUrl, 16 * MB);
@@ -131,13 +130,11 @@ export async function varosityImage(model: string, key: string | null, p: ImageP
     throw new VarosityMediaError('Varosity returned an invalid or oversized image');
   }
 }
-
 async function audioResult(audio: Buffer): { audio: Buffer; contentType: string } {
   if (audio.length >= 44 && audio.toString('ascii', 0, 4) === 'RIFF' && audio.toString('ascii', 8, 12) === 'WAVE') return { audio, contentType: 'audio/wav' };
   if (audio.length > 10 && (audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 255 && (audio[1] & 0xe0) === 0xe0))) return { audio, contentType: 'audio/mpeg' };
   throw new VarosityMediaError('Varosity returned no recognized WAV or MP3 audio');
 }
-
 export async function varositySpeech(model: string, key: string | null, p: SpeechParams): Promise<{ audio: Buffer; contentType: string }> {
   if (!Object.hasOwn(VOICES, model) && model !== 'lyria-2') throw new VarosityMediaError('Varosity audio model is not a tested route', 400);
   if (p.format && !['mp3', 'wav'].includes(p.format)) throw new VarosityMediaError('Varosity supports MP3/WAV audio through this adapter', 400);
@@ -153,7 +150,7 @@ export async function varositySpeech(model: string, key: string | null, p: Speec
     // Some providers ignore format=mp3 and deliver WAV. Report the actual bytes.
     return audioResult(await work.download(body.audioUrl, 32 * MB));
   }
-  let job = await work.json('/v1/music', { modelId: model, prompt: p.input, durationSec: 30, instrumental: true }, true);
+let job = await work.json('/v1/music', { modelId: model, prompt: p.input, durationSec: 30, instrumental: true }, true);
   const id = job.trackId;
   if (typeof id !== 'string' || !UUID.test(id)) throw new VarosityMediaError('Varosity returned no valid music track ID');
   if (job.sync !== true && (job.sync !== false || typeof job.providerJobId !== 'string' || !job.providerJobId)) throw new VarosityMediaError('Varosity returned an invalid music submission');
@@ -169,7 +166,6 @@ export async function varositySpeech(model: string, key: string | null, p: Speec
   if (job.trackId !== undefined && job.trackId !== id) throw new VarosityMediaError('Varosity returned a different music track');
   return audioResult(await work.download(job.audioUrl, 32 * MB));
 }
-
 export async function varosityVideo(model: string, key: string | null, p: VideoParams, clientSignal?: AbortSignal): Promise<{ video: Buffer; contentType: string }> {
   if (model !== 'grok-imagine-video') throw new VarosityMediaError('Varosity video model is not a tested route', 400);
   // One second keeps each clip cheap (about 7 cents). Never silently use the
@@ -186,7 +182,7 @@ export async function varosityVideo(model: string, key: string | null, p: VideoP
     await work.wait();
     job = await work.json(`/v1/jobs/${id}`);
   }
-  const video = await work.download(job.outputUrl, 100 * MB);
+const video = await work.download(job.outputUrl, 100 * MB);
   if (video.length < 16 || video.toString('ascii', 4, 8) !== 'ftyp') throw new VarosityMediaError('Varosity returned no valid MP4 video');
   return { video, contentType: 'video/mp4' };
 }

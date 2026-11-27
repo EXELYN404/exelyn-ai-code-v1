@@ -28,7 +28,6 @@ async function fakeRoute(overrides: Partial<RouteResult> = {}): RouteResult {
     ...overrides,
   };
 }
-
 const err429 = () => Object.assign(new Error('API error 429: rate limit exceeded'), { status: 429 });
 const err500 = () => Object.assign(new Error('API error 500: internal error'), { status: 500 });
 const errTimeout = () => new Error('Request timeout: no response from upstream');
@@ -37,7 +36,6 @@ const errBadReq = () => Object.assign(new Error('API error 400: unknown paramete
 async function penaltyFor(modelDbId: number) {
   return getAllPenalties().find(p => p.modelDbId === modelDbId);
 }
-
 async function cooldownCount(route: RouteResult): number {
   return (await getDb().prepare('SELECT COUNT(*) AS n FROM rate_limit_cooldowns WHERE key_id = ?')
     .get(route.keyId) as { async n: number }).n;

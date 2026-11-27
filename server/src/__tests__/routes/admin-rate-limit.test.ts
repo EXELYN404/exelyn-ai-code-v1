@@ -22,7 +22,7 @@ async function request(app: Express, path: string, token?: string) {
 }
 
 describe('Admin API rate limiter', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

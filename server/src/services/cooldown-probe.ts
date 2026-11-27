@@ -73,7 +73,6 @@ async function getMaxProbesPerPass(): number {
   }
   return DEFAULT_MAX_PROBES_PER_PASS;
 }
-
 interface KeyProbeState {
   failures: number;
   nextProbeAtMs: number;
@@ -91,7 +90,6 @@ export interface ProbePassOptions {
   jitter?: () => number; // [0, 1), defaults to Math.random
   maxProbes?: number;
 }
-
 export interface ProbePassResult {
   probedKeyIds: number[];
   clearedCooldowns: number;
@@ -128,16 +126,14 @@ export async function runCooldownProbePass(opts: ProbePassOptions = {}): Promise
   for (const keyId of [...keyState.keys()]) {
     if (!keysWithCooldowns.has(keyId)) keyState.delete(keyId);
   }
-
-  const ripeByKey = new Map<number, ProbeableCooldown[]>();
+const ripeByKey = new Map<number, ProbeableCooldown[]>();
   for (const cooldown of all) {
     if (!isRipe(cooldown, now)) continue;
     const list = ripeByKey.get(cooldown.keyId) ?? [];
     list.push(cooldown);
     ripeByKey.set(cooldown.keyId, list);
   }
-
-  const probedKeyIds: number[] = [];
+const probedKeyIds: number[] = [];
   let clearedCooldowns = 0;
 
   for (const [keyId, cooldownsForKey] of ripeByKey) {
@@ -185,7 +181,8 @@ export async function runCooldownProbePass(opts: ProbePassOptions = {}): Promise
 }
 
 // Overlap guard, same shape as checkAllKeys: a slow provider validate must not
-// let the next scheduled pass stack a second set of probes on top.
+//
+let the next scheduled pass stack a second set of probes on top.
 let passInFlight: Promise<ProbePassResult> | null = null;
 
 async function runGuardedPass(): Promise<ProbePassResult> {
@@ -195,7 +192,6 @@ async function runGuardedPass(): Promise<ProbePassResult> {
   });
   return passInFlight;
 }
-
 let cancelProbeJob: (() => void) | null = null;
 
 export async function startCooldownProbe(scheduler: Scheduler): void {
@@ -213,7 +209,6 @@ export async function startCooldownProbe(scheduler: Scheduler): void {
     { name: 'cooldown-probe' },
   );
 }
-
 export async function stopCooldownProbe(): void {
   if (cancelProbeJob) {
     cancelProbeJob();

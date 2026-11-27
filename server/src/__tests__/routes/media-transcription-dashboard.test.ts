@@ -23,7 +23,6 @@ async function get(app: Express, path: string) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function put(app: Express, path: string, body: unknown) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -40,7 +39,6 @@ async function put(app: Express, path: string, body: unknown) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function seedTranscriptionRows() {
   const insert = await getDb().prepare(`
     INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label)
@@ -51,7 +49,7 @@ async function seedTranscriptionRows() {
 }
 
 describe('transcription models on the media dashboard API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -16,7 +16,7 @@ function textMessages(messages: ChatMessage[], options?: CompletionOptions): Cha
     if (!['system', 'developer', 'user', 'assistant'].includes(message.role) || message.tool_calls?.length) {
       throw providerRequestError('Gizmo chat does not support tool messages', 'request');
     }
-    const content = Array.isArray(message.content)
+const content = Array.isArray(message.content)
       ? message.content.every(part => typeof part === 'string' || part.type === 'text')
         ? message.content.map(part => typeof part === 'string' ? part : part.type === 'text' ? part.text : '').join('')
         : null

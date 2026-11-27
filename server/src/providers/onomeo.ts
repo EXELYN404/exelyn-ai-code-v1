@@ -106,7 +106,7 @@ export class OnomeoProvider extends OpenAICompatProvider {
         yield chunk;
         continue;
       }
-      const hadText = delta.content.length > 0;
+const hadText = delta.content.length > 0;
       let text = held + delta.content;
       if (text.trimEnd().endsWith(SIGNATURE)) text = stripOnomeoSignature(text);
       const keep = heldSuffixLength(text);
@@ -116,7 +116,7 @@ export class OnomeoProvider extends OpenAICompatProvider {
       // and finish chunks with empty content still pass through.
       if (delta.content || !hadText || chunk.choices[0].finish_reason) yield chunk;
     }
-    const tail = stripOnomeoSignature(held);
+const tail = stripOnomeoSignature(held);
     if (tail && lastChunk) {
       yield {
         ...lastChunk,

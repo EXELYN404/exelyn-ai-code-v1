@@ -27,7 +27,6 @@ async function request(app: Express, method: string, path: string, body?: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 const PROXY_WITH_CREDS = 'async socks5h://alice:hunter2@proxy.internal:1080';
 
 // Per-key proxy override (#590). The URL is a credential in its own right —
@@ -35,7 +34,7 @@ const PROXY_WITH_CREDS = 'async socks5h://alice:hunter2@proxy.internal:1080';
 // same AES-256-GCM treatment as the API key on the row, never echoed back in
 // the clear, and only accepted on schemes the proxy layer can dispatch through.
 describe('Keys API — per-key proxy override (#590)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -56,8 +55,7 @@ describe('Keys API — per-key proxy override (#590)', async () => {
     `).run(encrypted, iv, authTag);
     return Number(result.lastInsertRowid);
   }
-
-  const proxyRow = (id: number) => await getDb().prepare(
+const proxyRow = (id: number) => await getDb().prepare(
     'SELECT proxy_encrypted, proxy_iv, proxy_auth_tag FROM api_keys WHERE id = ?',
   ).get(id) as { async proxy_encrypted: string | null; proxy_iv: string | null; proxy_auth_tag: string | null };
 

@@ -53,14 +53,12 @@ export interface DecisionRoutingSettings {
   /** 0..1: below this top probability the request routes as Balanced. */
   minProbability: number;
 }
-
 export async function getDecisionRoutingSettings(): DecisionRoutingSettings {
   const model = getSetting(DECISION_MODEL_KEY)?.trim() || 'auto';
   const raw = getSetting(MIN_PROBABILITY_KEY);
   const n = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
   return { model, minProbability: Number.isFinite(n) && n >= 0 && n <= 1 ? n : DEFAULT_MIN_PROBABILITY };
 }
-
 export async function setDecisionRoutingSettings(patch: Partial<DecisionRoutingSettings>): void {
   if (patch.model !== undefined) {
     const model = patch.model.trim();
@@ -74,7 +72,6 @@ export async function setDecisionRoutingSettings(patch: Partial<DecisionRoutingS
     setSetting(MIN_PROBABILITY_KEY, String(patch.minProbability));
   }
 }
-
 export type DecisionPickSource = 'decision' | 'cache' | 'low_confidence' | 'timeout' | 'unavailable' | 'error';
 
 export interface DecisionPick {
@@ -98,12 +95,10 @@ async function cacheGet(key: string): DecisionPick | undefined {
   }
   return hit.pick;
 }
-
 async function cachePut(key: string, pick: DecisionPick): void {
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(key, { pick, at: Date.now() });
 }
-
 export async function resetDecisionRoutingCache(): void {
   cache.clear();
   stats.counts = { smartest: 0, fastest: 0, balanced: 0, reliable: 0 };
@@ -127,7 +122,6 @@ async function record(pick: DecisionPick): void {
   stats.recent.unshift({ ...pick, at: Date.now() });
   if (stats.recent.length > RECENT_MAX) stats.recent.length = RECENT_MAX;
 }
-
 export async function getDecisionRoutingStats() {
   return { counts: { ...stats.counts }, fallbacks: { ...stats.fallbacks }, recent: stats.recent.slice() };
 }
@@ -160,7 +154,6 @@ export async function decisionStateFor(messages: readonly ChatMessage[]): string
   parts.push(`Request: ${user.slice(0, USER_CHARS)}`);
   return parts.join('\n\n');
 }
-
 async function topProbability(answer: unknown, chosen: string): number | undefined {
   const probs = (answer as { probabilities?: unknown } | null)?.probabilities;
   if (!probs || typeof probs !== 'object') return undefined;
@@ -201,7 +194,7 @@ export async function chooseRoutingPreset(messages: readonly ChatMessage[], sign
     if (typeof choice !== 'string' || !DECISION_PRESETS.includes(choice as PresetStrategy)) {
       return { strategy: 'balanced', source: 'error', model: out.model };
     }
-    const probability = topProbability(answer, choice);
+const probability = topProbability(answer, choice);
     const pick: DecisionPick = (probability ?? 0) >= settings.minProbability
       ? { strategy: choice as PresetStrategy, source: 'decision', probability, model: out.model }
       : { strategy: 'balanced', source: 'low_confidence', probability, model: out.model };

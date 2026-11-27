@@ -314,7 +314,7 @@ describe('scoring: time-of-day dynamic ranking (#760)', () => {
 
   it('shifts speed→reliability inside the window, intelligence untouched', () => {
     const base = BANDIT_PRESETS.balanced; // { reliability: 0.5, speed: 0.25, intelligence: 0.25 }
-    const { weights, adjusted } = peakAdjustedWeights(base, 'balanced', cfg(), new Date('2026-08-18T20:00:00Z'));
+const { weights, adjusted } = peakAdjustedWeights(base, 'balanced', cfg(), new Date('2026-08-18T20:00:00Z'));
     const shift = base.speed * PEAK_SPEED_TO_RELIABILITY;
     expect(adjusted).toBe(true);
     expect(weights.reliability).toBeCloseTo(base.reliability + shift, 5);

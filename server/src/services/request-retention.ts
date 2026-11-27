@@ -45,7 +45,6 @@ export interface RequestAnalyticsRetentionConfig {
   retentionDays: number;
   maxRows: number;
 }
-
 let nextPruneAtMs = 0;
 let nextHourlyPruneAtMs = 0;
 let nextQuotaObservationsPruneAtMs = 0;
@@ -58,18 +57,15 @@ function readNonNegativeInt(name: string, defaultValue: number): number {
   if (!Number.isInteger(parsed) || parsed < 0) return defaultValue;
   return parsed;
 }
-
 function toSqliteTimestamp(date: Date): string {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
-
 export function getRequestAnalyticsRetentionConfig(): RequestAnalyticsRetentionConfig {
   return {
     retentionDays: readNonNegativeInt('REQUEST_ANALYTICS_RETENTION_DAYS', DEFAULT_RETENTION_DAYS),
     maxRows: readNonNegativeInt('REQUEST_ANALYTICS_MAX_ROWS', DEFAULT_MAX_ROWS),
   };
 }
-
 export interface ServerLogRetentionConfig {
   retentionDays: number;
   maxRows: number;
@@ -83,7 +79,6 @@ export function getServerLogRetentionConfig(): ServerLogRetentionConfig {
     maxRows: readNonNegativeInt('SERVER_LOGS_MAX_ROWS', DEFAULT_SERVER_LOGS_MAX_ROWS),
   };
 }
-
 export interface QuotaObservationRetentionConfig {
   retentionDays: number;
   maxRows: number;
@@ -96,7 +91,6 @@ export function getQuotaObservationRetentionConfig(): QuotaObservationRetentionC
     maxRows: readNonNegativeInt('QUOTA_OBSERVATIONS_MAX_ROWS', DEFAULT_QUOTA_OBSERVATIONS_MAX_ROWS),
   };
 }
-
 export interface SearchLogRetentionConfig {
   retentionDays: number;
   maxRows: number;
@@ -109,7 +103,6 @@ export function getSearchLogRetentionConfig(): SearchLogRetentionConfig {
     maxRows: readNonNegativeInt('SEARCH_LOGS_MAX_ROWS', DEFAULT_SEARCH_MAX_ROWS),
   };
 }
-
 export interface DecisionLogRetentionConfig {
   retentionDays: number;
   maxRows: number;
@@ -354,7 +347,6 @@ export function pruneDecisionLogs(db: RetentionDb, nowMs: number): number {
 
   return deleted;
 }
-
 export function pruneRequestAnalytics(options: {
   db?: RetentionDb;
   force?: boolean;

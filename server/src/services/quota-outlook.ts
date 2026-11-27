@@ -10,7 +10,6 @@ function utcMillis(value: string | null): number {
   if (!value) return NaN;
   return Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
 }
-
 function unavailableReason(row: QuotaObservationView, now: number): QuotaOutlookPool['unavailableReason'] {
   if (row.limit == null || !Number.isFinite(row.limit) || row.limit <= 0
       || row.remaining == null || !Number.isFinite(row.remaining) || row.remaining < 0 || row.remaining > row.limit) return 'quota_not_reported';
@@ -44,8 +43,7 @@ export function getQuotaOutlook(): QuotaOutlookResponse {
       selected.set(row.quotaPoolKey, row);
     }
   }
-
-  const pools: QuotaOutlookPool[] = [];
+const pools: QuotaOutlookPool[] = [];
   for (const row of selected.values()) {
     const reason = unavailableReason(row, now);
     const count = counts.get(row.quotaPoolKey) ?? 0;

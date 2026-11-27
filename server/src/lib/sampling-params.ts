@@ -127,7 +127,6 @@ export interface ResponseFormat {
     schema?: Record<string, unknown>;
   } & Record<string, unknown>;
 }
-
 export interface ExtendedSamplingOptions {
   top_k?: number;
   min_p?: number;
@@ -141,7 +140,6 @@ export interface ExtendedSamplingOptions {
   response_format?: ResponseFormat;
   reasoning_effort?: ReasoningEffort;
 }
-
 export const EXTENDED_SAMPLING_KEYS = [
   'top_k', 'min_p', 'seed', 'presence_penalty', 'frequency_penalty',
   'repetition_penalty', 'logit_bias', 'logprobs', 'top_logprobs',

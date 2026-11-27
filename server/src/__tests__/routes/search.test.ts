@@ -27,7 +27,6 @@ async function addKey(platform: string): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function call(app: Express, method: string, path: string, opts: { body?: unknown; auth?: 'dash' | 'api' | null } = {}) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -45,13 +44,12 @@ async function call(app: Express, method: string, path: string, opts: { body?: u
   server.close();
   return { status: res.status, body, headers: res.headers };
 }
-
 async function mockUpstream(handler: (url: string) => Response) {
   globalThis.fetch = vi.fn((url: string) => Promise.resolve(handler(String(url)))) as unknown as typeof fetch;
 }
 
 describe('search routes', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -206,7 +204,7 @@ describe('search routes', async () => {
     expect(created.status).toBe(201);
 
     const upstreamCalls: Array<{ url: string; body: any; auth: string | null }> = [];
-    globalThis.fetch = vi.fn(async (async url: string, init: RequestInit) => {
+    globalThis.fetch = vi.fn(async (url: string, init: RequestInit) => {
       const urlStr = String(url);
       if (!urlStr.startsWith('https://relay.example.com')) {
         throw new Error(`unexpected upstream call to ${urlStr} — the custom relay should have answered first`);

@@ -19,7 +19,6 @@ async function addRequest(ttfbMs: number | string | null, opts: {
   `).run(opts.platform ?? 'google', opts.modelId ?? 'model', opts.keyId ?? null,
     opts.status ?? 'success', ttfbMs, typeof at === 'string' ? at : new Date(at).toISOString());
 }
-
 async function addCustomKey(baseUrl: string): number {
   return Number(await getDb().prepare(`
     INSERT INTO api_keys (platform, encrypted_key, iv, auth_tag, base_url)

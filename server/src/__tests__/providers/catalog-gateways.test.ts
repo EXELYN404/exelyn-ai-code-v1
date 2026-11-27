@@ -92,7 +92,7 @@ describe.each(configs)('$platform catalog-only adapter', config => {
 
   it.each([402, 429, 503])('preserves inference error HTTP %s without retrying paid fallback', async status => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ error: { message: 'Unavailable' } }, status, { 'Retry-After': '17' }));
-    await expect(new config.provider().chatCompletion('test-key', [], config.model)).rejects.toMatchObject({ status, async retryAfterMs: 17_000 });
+    await expect(new config.provider().chatCompletion('test-key', [], config.model)).rejects.toMatchObject({ status, retryAfterMs: 17_000 });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

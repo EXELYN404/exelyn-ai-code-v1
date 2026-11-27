@@ -31,7 +31,6 @@ export function up(db: Db): void {
     else uncertain.run(...identity); // Retention may have removed the actual observation.
   }
 }
-
 export function down(db: Db): void {
   db.exec('DROP INDEX IF EXISTS idx_quota_balance_observations');
 }

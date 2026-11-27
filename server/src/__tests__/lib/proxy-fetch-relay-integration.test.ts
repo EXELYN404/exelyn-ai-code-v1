@@ -19,7 +19,6 @@ async function listen(server: http.Server): Promise<string> {
     });
   });
 }
-
 async function close(server: http.Server): Promise<void> {
   return new Promise(resolve => server.close(() => resolve()));
 }
@@ -44,8 +43,7 @@ describe('fetch-relay local smoke test', async () => {
         sseResponse = res;
         return;
       }
-
-      const chunks: Buffer[] = [];
+const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
@@ -62,12 +60,12 @@ describe('fetch-relay local smoke test', async () => {
         res.writeHead(401).end('unauthorized');
         return;
       }
-      const target = req.headers[FETCH_RELAY_TARGET_HEADER];
+const target = req.headers[FETCH_RELAY_TARGET_HEADER];
       if (typeof target !== 'string') {
         res.writeHead(400).end('missing target');
         return;
       }
-      const chunks: Buffer[] = [];
+const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       const headers = new Headers();
       for (const [name, value] of Object.entries(req.headers)) {
@@ -88,7 +86,7 @@ describe('fetch-relay local smoke test', async () => {
         res.end();
         return;
       }
-      const reader = upstreamResponse.body.getReader();
+const reader = upstreamResponse.body.getReader();
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;

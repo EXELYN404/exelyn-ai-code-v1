@@ -47,7 +47,6 @@ export function up(db: Db): void {
       ON server_logs(created_at_ms, id);
   `);
 }
-
 export function down(db: Db): void {
   db.exec(`
     DROP INDEX IF EXISTS idx_server_logs_created;

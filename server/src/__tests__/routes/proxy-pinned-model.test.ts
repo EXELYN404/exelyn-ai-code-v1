@@ -26,7 +26,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
 
   return { status: res.status, body: json };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -35,7 +34,7 @@ async function authHeaders() {
 // named; an auto request records NULL. This is what lets analytics split
 // pinned vs auto traffic and surface failover overrides.
 describe('requested_model analytics logging', async () => {
-  let async app: Express;
+  let app: Express;
   let groqModelId: string;
 
   beforeAll(async () => {
@@ -100,7 +99,7 @@ describe('requested_model analytics logging', async () => {
     expect(row.model_id).toBe(groqModelId); // pin honored
   });
 
-  it.each([['auto'], [undefined]])('logs NULL requested_model for auto routing (async model: %s)', async (model) => {
+  it.each([['auto'], [undefined]])('logs NULL requested_model for auto routing (model: %s)', async (model) => {
     const { status } = await request(app, 'POST', '/v1/chat/completions', {
       ...(model ? { model } : {}),
       messages: [{ role: 'user', content: 'hi' }],

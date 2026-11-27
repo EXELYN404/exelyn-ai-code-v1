@@ -25,7 +25,6 @@ async function post(app: Express, path: string, body?: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function del(app: Express, path: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -40,7 +39,7 @@ async function del(app: Express, path: string) {
 }
 
 describe('Model Provider Actions API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     await initDb(':memory:');
@@ -220,7 +219,7 @@ describe('Model Provider Actions API', async () => {
       const id = res1.body.id;
 
       // Delete it (marks tombstone)
-      const delRes = await del(app, `/api/models/${id}`);
+const delRes = await del(app, `/api/models/${id}`);
       expect(delRes.status).toBe(200);
 
       // Recreate it

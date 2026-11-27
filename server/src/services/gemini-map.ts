@@ -36,7 +36,6 @@ export function getGeminiModelMap(): GeminiModelMap {
     return { ...DEFAULT_MAP };
   }
 }
-
 export function setGeminiModelMap(input: unknown): GeminiModelMap {
   const patch = schema.parse(input);
   const current = getGeminiModelMap();
@@ -49,7 +48,6 @@ export function setGeminiModelMap(input: unknown): GeminiModelMap {
   setSetting(SETTING_KEY, JSON.stringify(next));
   return next;
 }
-
 export function classifyGeminiFamily(model?: string): GeminiFamily | null {
   const normalized = (model ?? '').trim().toLowerCase().replace(/^models\//, '');
   if (!normalized || normalized === 'auto') return 'default';

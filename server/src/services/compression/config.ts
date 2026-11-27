@@ -60,14 +60,12 @@ function safeSetting(): string | undefined {
     return undefined;
   }
 }
-
 function envMode(): CompressionMode {
   const raw = process.env.FREELLMAPI_COMPRESSION?.trim().toLowerCase();
   return (COMPRESSION_MODES as readonly string[]).includes(raw ?? '')
     ? raw as CompressionMode
     : 'off';
 }
-
 function mergeDefaults(value: Partial<CompressionConfig>): CompressionConfig {
   const engines: Record<string, CompressionEngineConfig> = {};
   for (const [id, fallback] of Object.entries(engineDefaults)) {
@@ -85,7 +83,6 @@ function mergeDefaults(value: Partial<CompressionConfig>): CompressionConfig {
     prefixFreeze: value.prefixFreeze ?? true,
   };
 }
-
 export function getCompressionConfig(): CompressionConfig {
   const raw = safeSetting();
   if (!raw) return mergeDefaults({ mode: envMode() });
@@ -96,7 +93,6 @@ export function getCompressionConfig(): CompressionConfig {
     return mergeDefaults({ mode: envMode() });
   }
 }
-
 export function setCompressionConfig(update: z.infer<typeof compressionUpdateSchema>): CompressionConfig {
   const parsed = compressionUpdateSchema.parse(update);
   const current = getCompressionConfig();
@@ -110,7 +106,7 @@ export function setCompressionConfig(update: z.infer<typeof compressionUpdateSch
         : (engines[id]?.enabled ?? true),
     };
   }
-  const next: CompressionConfig = {
+const next: CompressionConfig = {
     ...current,
     ...(parsed.mode ? { mode: parsed.mode } : {}),
     engines,
@@ -124,7 +120,6 @@ export function setCompressionConfig(update: z.infer<typeof compressionUpdateSch
   setSetting(COMPRESSION_SETTING, JSON.stringify(next));
   return getCompressionConfig();
 }
-
 export type CompressionDirective = 'default' | 'off' | 'on' | Exclude<CompressionMode, 'off'>;
 
 export function parseCompressionDirective(header: string | string[] | undefined): CompressionDirective {
@@ -135,7 +130,6 @@ export function parseCompressionDirective(header: string | string[] | undefined)
   if (raw === 'lossless' || raw === 'standard' || raw === 'aggressive') return raw;
   return 'default';
 }
-
 const modeRank: Record<CompressionMode, number> = {
   off: 0,
   lossless: 1,
@@ -153,7 +147,6 @@ export function resolveCompressionMode(
   if (directive === 'default' || directive === 'on') return config.mode;
   return modeRank[directive] < modeRank[config.mode] ? directive : config.mode;
 }
-
 function sorted(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sorted);
   if (!value || typeof value !== 'object') return value;
@@ -163,7 +156,6 @@ function sorted(value: unknown): unknown {
       .map(([key, child]) => [key, sorted(child)]),
   );
 }
-
 export function compressionConfigFingerprint(config: CompressionConfig, mode: CompressionMode): string {
   return JSON.stringify(sorted({ version: 1, mode, config }));
 }

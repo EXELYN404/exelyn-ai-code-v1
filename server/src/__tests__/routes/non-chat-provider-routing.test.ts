@@ -13,7 +13,6 @@ async function addKey(platform: string): number {
   `).run(platform, secret.encrypted, secret.iv, secret.authTag);
   return Number(inserted.lastInsertRowid);
 }
-
 async function clearChain(): void {
   const db = getDb();
   await db.prepare('DELETE FROM fallback_config').run();
@@ -21,7 +20,6 @@ async function clearChain(): void {
   await db.prepare('DELETE FROM models').run();
   await db.prepare('DELETE FROM api_keys').run();
 }
-
 async function mockUpstream() {
   const origFetch = global.fetch;
   vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -151,8 +149,7 @@ describe('Router guard for non-chat providers (#1741)', async () => {
       await db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, 1, 1)')
         .run(Number(active.value), modelId);
     }
-
-    const route = routeRequest(1000);
+const route = routeRequest(1000);
     expect(route.modelDbId).toBe(modelId);
     expect(route.platform).toBe('beatapi');
     expect(route.provider).toBe(getProvider('beatapi'));
@@ -183,8 +180,7 @@ describe('Router guard for non-chat providers (#1741)', async () => {
       await getDb().prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, 1, 1)')
         .run(Number(profileId.value), modelId);
     }
-
-    const route = routeRequest(1000);
+const route = routeRequest(1000);
     expect(route).not.toBeNull();
     expect(route!.modelDbId).toBe(modelId);
   });

@@ -37,7 +37,7 @@ describe.each([
     expect(new Headers(fetch.mock.calls[0][1]?.headers).get('authorization')).toBe('Bearer test-key');
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model: 'test-model', max_tokens: 1024, temperature: 0.2 });
     expect(response.usage).toEqual(usage);
-    expect(response._routed_via).toEqual({ platform, async model: 'test-model' });
+    expect(response._routed_via).toEqual({ platform, model: 'test-model' });
   });
 
   it('streams text and usage', async () => {
@@ -63,7 +63,7 @@ describe.each([
 
   it.each([402, 429, 500, 503])('keeps transient/account validation failures inconclusive (%s)', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json({}, status));
-    await expect(new Provider().validateKey('key')).rejects.toMatchObject({ status, async retryAfterMs: 30_000 });
+    await expect(new Provider().validateKey('key')).rejects.toMatchObject({ status, retryAfterMs: 30_000 });
   });
 
   it('preserves rate-limit backoff on inference', async () => {

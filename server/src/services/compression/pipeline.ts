@@ -75,7 +75,6 @@ function stablePrefixIndexes(messages: ChatMessage[], enabled: boolean): Set<num
   }
   return frozen;
 }
-
 function emptyStats(chars: number, started: number): CompressionRequestStats {
   const tokens = estimateTokensFromChars(chars);
   return {
@@ -90,7 +89,6 @@ function emptyStats(chars: number, started: number): CompressionRequestStats {
     stages: [],
   };
 }
-
 export function compressRequest(
   messages: ChatMessage[],
   options: CompressRequestOptions = {},
@@ -117,8 +115,7 @@ export function compressRequest(
       stats,
     };
   }
-
-  const stableFrozen = stablePrefixIndexes(messages, config.prefixFreeze);
+const stableFrozen = stablePrefixIndexes(messages, config.prefixFreeze);
   const cacheFrozen = new Set<number>();
   const cachePrefixLength = Math.max(0, Math.min(messages.length, options.cacheControlPrefixLength ?? 0));
   for (let index = 0; index < cachePrefixLength; index += 1) cacheFrozen.add(index);
@@ -152,8 +149,7 @@ export function compressRequest(
       });
       continue;
     }
-
-    const inputChars = messageChars(current);
+const inputChars = messageChars(current);
     try {
       const validated = engine.configSchema.safeParse({
         ...engineConfig,
@@ -187,7 +183,7 @@ export function compressRequest(
         });
         continue;
       }
-      const fidelity = checkFidelity(current, result.messages);
+const fidelity = checkFidelity(current, result.messages);
       if (!fidelity.accepted) {
         const discarded = fidelity.reason === 'inflation' ? 'inflation' : 'fidelity';
         if (discarded === 'fidelity') discardedByGate.push(engine.id);
@@ -238,8 +234,7 @@ export function compressRequest(
       });
     }
   }
-
-  const compressedChars = messageChars(current);
+const compressedChars = messageChars(current);
   const stats: CompressionRequestStats = {
     originalChars,
     compressedChars,
@@ -259,11 +254,9 @@ export function compressRequest(
     stats,
   };
 }
-
 export function formatCompressionHeader(result: CompressionResult): string {
   return `${result.mode}; saved~=${result.stats.estSavedTokens}`;
 }
-
 export function _clearPrefixFreezeForTesting(): void {
   prefixOccurrences.clear();
 }

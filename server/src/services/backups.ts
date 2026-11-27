@@ -45,7 +45,6 @@ export interface BackupSchedule {
   /** Optional sub-directory of the database directory; '' means <db-dir>/backups. */
   backupPath: string;
 }
-
 export interface BackupMeta {
   id: number;
   filename: string;
@@ -55,7 +54,6 @@ export interface BackupMeta {
   createdAt: string;
   tables: string[];
 }
-
 const DEFAULT_SCHEDULE: BackupSchedule = {
   enabled: false,
   time: '03:00',
@@ -86,11 +84,9 @@ const EXCLUDED_TABLES = new Set(['users', 'sessions', 'url_tokens']);
 function isInternalTable(name: string): boolean {
   return name === 'migrations' || name === 'backups' || name.startsWith('sqlite_');
 }
-
 export function isExcludedTable(name: string): boolean {
   return EXCLUDED_TABLES.has(name);
 }
-
 function isBackupableTable(name: string): boolean {
   return !isInternalTable(name) && !isExcludedTable(name);
 }
@@ -115,7 +111,6 @@ function dataDir(db: Db): string {
   }
   return path.resolve(path.dirname(path.resolve(getDefaultDbPath())));
 }
-
 function isInside(root: string, target: string): boolean {
   if (target === root) return true;
   return target.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
@@ -163,7 +158,6 @@ export function assertBackupPathAllowed(db: Db, backupPath: string): void {
 /* ------------------------------------------------------------------ */
 /* Schedule                                                           */
 /* ------------------------------------------------------------------ */
-
 export function readBackupSchedule(): BackupSchedule {
   const raw = getSetting(SCHEDULE_SETTING);
   if (!raw) return { ...DEFAULT_SCHEDULE };
@@ -179,7 +173,6 @@ export function readBackupSchedule(): BackupSchedule {
     return { ...DEFAULT_SCHEDULE };
   }
 }
-
 export function writeBackupSchedule(schedule: BackupSchedule): BackupSchedule {
   setSetting(SCHEDULE_SETTING, JSON.stringify(schedule));
   return schedule;
@@ -198,18 +191,15 @@ export function schemaVersion(db: Db): string {
   const latest = rows.length > 0 ? rows[rows.length - 1].filename : '(none)';
   return `${rows.length} migrations, latest ${latest}`;
 }
-
 function currentKeyFingerprint(): string {
   return encryptionKeyFingerprint() ?? 'none';
 }
-
 interface DumpHeader {
   format: number;
   schema: string;
   keyFingerprint: string;
   tables: string[];
 }
-
 function renderHeader(db: Db, tables: string[], createdAt: string): string {
   return [
     '-- freellmapi database backup',
@@ -222,12 +212,10 @@ function renderHeader(db: Db, tables: string[], createdAt: string): string {
     '',
   ].join('\n');
 }
-
 function readHeaderField(sql: string, field: string): string | null {
   const match = new RegExp(`^--\\s*${field}:\\s*(.*)$`, 'm').exec(sql);
   return match ? match[1].trim() : null;
 }
-
 function parseHeader(sql: string): DumpHeader {
   const format = Number.parseInt(readHeaderField(sql, 'format') ?? '', 10);
   const schema = readHeaderField(sql, 'schema');
@@ -247,7 +235,6 @@ function parseHeader(sql: string): DumpHeader {
 /* ------------------------------------------------------------------ */
 /* SQLite dump                                                        */
 /* ------------------------------------------------------------------ */
-
 function sqliteEscape(value: unknown): string {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'NULL';
@@ -256,13 +243,11 @@ function sqliteEscape(value: unknown): string {
   const s = String(value);
   return `'${s.replace(/'/g, "''")}'`;
 }
-
 function sqliteCreateTable(db: Db, table: string): string | null {
   const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as { sql: string } | undefined;
   if (!row?.sql) return null;
   return `${row.sql.replace(/^CREATE TABLE/i, 'CREATE TABLE IF NOT EXISTS')};`;
 }
-
 function sqliteDumpTable(db: Db, table: string): string {
   const columns = (db.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]).map((c) => c.name);
   const rows = db.prepare(`SELECT * FROM "${table}"`).all() as Record<string, unknown>[];
@@ -291,7 +276,6 @@ function sqliteDump(db: Db, tables: string[], createdAt: string): string {
 /* ------------------------------------------------------------------ */
 /* Backup creation                                                    */
 /* ------------------------------------------------------------------ */
-
 export function createBackup(
   db: Db,
   opts: { tables?: string[]; source?: BackupSource; backupPath?: string } = {},
@@ -304,8 +288,7 @@ export function createBackup(
   if (tables.length === 0) {
     throw httpError('No tables to backup', 400);
   }
-
-  const source: BackupSource = opts.source ?? 'manual';
+const source: BackupSource = opts.source ?? 'manual';
   const now = new Date();
   const createdAt = now.toISOString();
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
@@ -380,7 +363,6 @@ export function pruneAutoDumps(db: Db, keep = getAutoDumpRetention()): number {
 /* ------------------------------------------------------------------ */
 /* Backup listing / download / delete / restore                       */
 /* ------------------------------------------------------------------ */
-
 interface BackupRow {
   id: number;
   filename: string;
@@ -391,7 +373,6 @@ interface BackupRow {
   created_at: string;
   tables_json: string;
 }
-
 const SELECT_COLUMNS = 'id, filename, filepath, filesize, is_full, source, created_at, tables_json';
 
 function toMeta(row: BackupRow): BackupMeta {
@@ -402,7 +383,7 @@ function toMeta(row: BackupRow): BackupMeta {
   } catch {
     tables = [];
   }
-  const source: BackupSource = (BACKUP_SOURCES as readonly string[]).includes(row.source)
+const source: BackupSource = (BACKUP_SOURCES as readonly string[]).includes(row.source)
     ? row.source as BackupSource
     : 'manual';
   return {
@@ -415,7 +396,6 @@ function toMeta(row: BackupRow): BackupMeta {
     tables,
   };
 }
-
 export function listBackups(db: Db, opts: { page?: number; pageSize?: number } = {}): { items: BackupMeta[]; total: number } {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(200, Math.max(1, opts.pageSize ?? 20));
@@ -423,7 +403,6 @@ export function listBackups(db: Db, opts: { page?: number; pageSize?: number } =
   const rows = db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups ORDER BY id DESC LIMIT ? OFFSET ?`).all(pageSize, (page - 1) * pageSize) as BackupRow[];
   return { items: rows.map(toMeta), total };
 }
-
 function readBackupRecord(db: Db, id: number): BackupRow {
   const row = db.prepare(`SELECT ${SELECT_COLUMNS} FROM backups WHERE id = ?`).get(id) as BackupRow | undefined;
   if (!row) throw httpError('Backup not found', 404);
@@ -443,7 +422,6 @@ function backupFilePath(db: Db, row: BackupRow): string {
   }
   return candidate;
 }
-
 export function getBackupFile(db: Db, id: number): { path: string; filename: string } {
   const row = readBackupRecord(db, id);
   const filePath = backupFilePath(db, row);
@@ -452,7 +430,6 @@ export function getBackupFile(db: Db, id: number): { path: string; filename: str
   }
   return { path: filePath, filename: row.filename };
 }
-
 export function deleteBackup(db: Db, id: number): void {
   const row = readBackupRecord(db, id);
   const filePath = backupFilePath(db, row);
@@ -485,21 +462,18 @@ function withoutLiterals(sql: string): string {
   return sql.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g,
     (token) => (token[0] === '"' ? token : token[0] === "'" ? "''" : ' '));
 }
-
 export interface RestoreResult {
   backup: BackupMeta;
   /** Dump of the pre-restore state, written before anything was changed. */
   snapshot: BackupMeta;
 }
-
 export function restoreBackup(db: Db, id: number): RestoreResult {
   const row = readBackupRecord(db, id);
   const filePath = backupFilePath(db, row);
   if (!fs.existsSync(filePath)) {
     throw httpError('Backup file is missing', 404);
   }
-
-  const sql = fs.readFileSync(filePath, 'utf8');
+const sql = fs.readFileSync(filePath, 'utf8');
   const header = parseHeader(sql);
 
   if (header.format !== DUMP_FORMAT) {
@@ -530,8 +504,7 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
       409,
     );
   }
-
-  const offending = header.tables.find(isExcludedTable);
+const offending = header.tables.find(isExcludedTable);
   if (offending || EXCLUDED_STATEMENT_RE.test(withoutLiterals(sql))) {
     throw httpError(
       `This backup writes to ${offending ?? 'an account or session table'}, which backups never include. Refusing to restore it.`,
@@ -587,7 +560,6 @@ export function restoreBackup(db: Db, id: number): RestoreResult {
 
   return { backup: toMeta(row), snapshot };
 }
-
 function readForeignKeysPragma(db: Db): boolean {
   try {
     const result = db.pragma('foreign_keys') as unknown;
@@ -618,7 +590,6 @@ function localDayKey(now: Date): string {
   const day = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${month}-${day}`;
 }
-
 export function startBackupScheduler(scheduler: Scheduler): () => void {
   let lastRunDay: string | null = getSetting(LAST_RUN_SETTING) ?? null;
 

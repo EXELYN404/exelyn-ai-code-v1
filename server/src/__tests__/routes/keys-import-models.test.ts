@@ -27,7 +27,6 @@ async function post(app: Express, path: string, body: unknown) {
   server.close();
   return { status: res.status, body: json as any };
 }
-
 async function previewFile(app: Express, filename: string, content: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -43,20 +42,17 @@ async function previewFile(app: Express, filename: string, content: string) {
   server.close();
   return { status: res.status, body: json as any };
 }
-
 async function embeddingResponse(dimensions: number) {
   return new Response(JSON.stringify({
     data: [{ index: 0, embedding: Array(dimensions).fill(0.1) }],
     usage: { prompt_tokens: 1 },
   }), { status: 200, headers: { 'content-type': 'application/json' } });
 }
-
 async function customModels() {
   return await getDb().prepare(
     "SELECT model_id, supports_tools, supports_vision, key_id, endpoint_scope FROM models WHERE platform = 'custom' ORDER BY model_id",
   ).all() as Array<{ model_id: string; supports_tools: number; supports_vision: number; key_id: number; endpoint_scope: string }>;
 }
-
 async function customEmbeddings() {
   return await getDb().prepare(
     "SELECT model_id, family, dimensions, key_id FROM embedding_models WHERE platform = 'custom' ORDER BY model_id",
@@ -64,7 +60,7 @@ async function customEmbeddings() {
 }
 
 describe('POST /api/keys/import-selected — model lists (#382)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

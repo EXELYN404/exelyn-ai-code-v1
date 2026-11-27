@@ -23,7 +23,6 @@ async function respond(status: number) {
   globalThis.fetch = fn as unknown as typeof fetch;
   return fn;
 }
-
 const cases = [
   { provider: new TavilyProvider(), url: 'https://api.tavily.com/usage', method: 'GET' },
   { provider: new ExaProvider(), url: 'https://api.exa.ai/search', method: 'POST' },

@@ -24,7 +24,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 // GET/PUT /api/settings/headroom async (#899): tunable proactive-demotion thresholds
 // for the free-quota headroom guardrail.
 describe('/api/settings/headroom', () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

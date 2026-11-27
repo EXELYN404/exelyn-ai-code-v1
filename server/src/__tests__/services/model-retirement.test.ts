@@ -39,14 +39,12 @@ function seedModel(modelId = MODEL_ID): number {
   `).run(row.id);
   return row.id;
 }
-
 function isRoutable(modelDbId: number): boolean {
   const row = getDb()
     .prepare('SELECT enabled FROM fallback_config WHERE model_db_id = ?')
     .get(modelDbId) as { enabled: number } | undefined;
   return row?.enabled === 1;
 }
-
 function routeFor(modelDbId: number, modelId = MODEL_ID) {
   return { modelDbId, platform: PLATFORM, modelId };
 }

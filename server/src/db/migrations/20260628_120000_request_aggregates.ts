@@ -20,12 +20,10 @@ function tableExists(db: Db, name: string): boolean {
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?")
     .get(name);
 }
-
 function hourKey(createdAt: string): string {
   // SQLite stores created_at as 'YYYY-MM-DD HH:MM:SS' (UTC). Truncate to hour.
   return createdAt.slice(0, 13) + ':00:00';
 }
-
 export function up(db: Db): void {
   // Hourly aggregate table. `hour` is the primary key so the same-hour upsert
   // is a single-row write. We never update tokens on a partial failure, so
@@ -107,7 +105,6 @@ export function up(db: Db): void {
     }
   }
 }
-
 export function down(db: Db): void {
   db.prepare(`DROP INDEX IF EXISTS idx_request_hourly_hour`).run();
   db.prepare(`DROP TABLE IF EXISTS request_hourly`).run();

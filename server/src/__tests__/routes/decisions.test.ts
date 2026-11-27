@@ -23,7 +23,6 @@ async function addKey(platform: string, raw: string): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function call(app: Express, method: string, path: string, opts: { body?: unknown; auth?: 'dash' | 'api' | null } = {}) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -41,7 +40,6 @@ async function call(app: Express, method: string, path: string, opts: { body?: u
   server.close();
   return { status: res.status, body };
 }
-
 const ANSWERS = { tier: { type: 'choice', choice: 'code', probabilities: { light: 0.1, code: 0.9 }, confidence: 0.8 } };
 // What the per-card test asks: one fixed positive/negative question, keyed
 // `answer` so the adapters' typed-answer check passes.
@@ -52,7 +50,7 @@ const BODY = {
 };
 
 describe('decision routes', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -195,7 +193,7 @@ describe('decision routes', async () => {
     expect(relay).toBeTruthy();
 
     const called: string[] = [];
-    globalThis.fetch = vi.fn(async (async url: unknown) => {
+    globalThis.fetch = vi.fn(async (url: unknown) => {
       called.push(String(url));
       return Promise.resolve(new Response(
         JSON.stringify({ decision: 'positive', confidence: 0.9, reasoning: 'The review praises the order.' }),

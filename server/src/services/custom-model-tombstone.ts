@@ -27,7 +27,6 @@ export function recordCustomModelTombstone(
     DO UPDATE SET created_at = datetime('now')
   `).run(endpointScope, modelId);
 }
-
 export function isCustomModelTombstoned(
   db: Db,
   endpointScope: string,
@@ -37,7 +36,6 @@ export function isCustomModelTombstoned(
     'SELECT 1 FROM custom_model_tombstones WHERE endpoint_scope = ? AND model_id = ?',
   ).get(endpointScope, modelId) !== undefined;
 }
-
 export function clearCustomModelTombstone(
   db: Db,
   endpointScope: string,

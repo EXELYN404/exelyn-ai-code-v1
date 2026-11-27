@@ -15,7 +15,7 @@ async function boundedBody(response: Response, maximum: number): Promise<Buffer>
   if (!response.body || Number(response.headers.get('content-length')) > maximum) {
     await response.body?.cancel(); throw new VoiceGatewayMediaError('Speech response is missing or too large', 502);
   }
-  const reader = response.body.getReader(), chunks: Buffer[] = [];
+const reader = response.body.getReader(), chunks: Buffer[] = [];
   let size = 0;
   try {
     while (true) {
@@ -35,7 +35,7 @@ async function validWave(audio: Buffer): boolean {
   for (let offset = 12; offset + 8 <= audio.length;) {
     const id = audio.toString('ascii', offset, offset + 4), size = audio.readUInt32LE(offset + 4);
     if (id === 'data' && size === 0xffffffff) { data = audio.subarray(offset + 8); break; }
-    const end = offset + 8 + size; if (end > audio.length) return false;
+const end = offset + 8 + size; if (end > audio.length) return false;
     if (id === 'fmt ') format = audio.subarray(offset + 8, end);
     if (id === 'data') data = audio.subarray(offset + 8, end);
     offset = end + size % 2;
@@ -44,7 +44,6 @@ async function validWave(audio: Buffer): boolean {
     && format.readUInt32LE(4) === 44100 && format.readUInt16LE(14) === 16 && format.readUInt16LE(12) === 2
     && !!data && data.length > 0 && data.length % 2 === 0;
 }
-
 async function request(platform: 'typecast' | 'cartesia', url: string, init: RequestInit, maximum: number): Promise<Buffer> {
   const signal = AbortSignal.timeout(60_000);
   try {
@@ -73,7 +72,7 @@ export async function voiceGatewaySpeech(platform: 'typecast' | 'cartesia', mode
   if (!(platform === 'typecast' ? /^(?:tc|uc)_[a-f0-9]{24}$/i : /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i).test(voice)) {
     throw new VoiceGatewayMediaError(`${platform} requires a native voice ID`, 400);
   }
-  const headers: Record<string, string> = platform === 'typecast' ? { 'X-API-KEY': key } : { Authorization: `Bearer ${key}`, 'Cartesia-Version': CARTESIA_VERSION };
+const headers: Record<string, string> = platform === 'typecast' ? { 'X-API-KEY': key } : { Authorization: `Bearer ${key}`, 'Cartesia-Version': CARTESIA_VERSION };
   const body = platform === 'typecast'
     ? { model, voice_id: voice, text: p.input, prompt: { emotion_type: 'preset', emotion_preset: 'normal' }, output: { audio_format: 'wav' } }
     : { model_id: model, voice, transcript: p.input, language: 'en', output_format: { container: 'wav', encoding: 'pcm_s16le', sample_rate: 44100 } };
@@ -83,7 +82,6 @@ export async function voiceGatewaySpeech(platform: 'typecast' | 'cartesia', mode
   if (!validWave(audio)) throw new VoiceGatewayMediaError(`${platform} returned no valid PCM WAV audio`, 502);
   return { audio, contentType: 'audio/wav' };
 }
-
 export async function cartesiaTranscription(model: string, key: string | null, p: TranscriptionParams): Promise<{ text: string; language?: string; duration?: number }> {
   if (!key?.trim()) throw new VoiceGatewayMediaError('Cartesia API key required', 401);
   if (!['ink-whisper', 'ink-2'].includes(model)) throw new VoiceGatewayMediaError('Unknown Cartesia transcription model', 400);
@@ -122,7 +120,7 @@ async function cartesiaInk2(key: string, p: TranscriptionParams): Promise<{ text
     if (error instanceof RimeMediaError) throw new VoiceGatewayMediaError(error.message.replaceAll('Rime', 'Cartesia Ink 2'), error.status);
     throw error;
   }
-  const url = new URL('wss://api.cartesia.ai/stt/websocket');
+const url = new URL('wss://api.cartesia.ai/stt/websocket');
   url.search = new URLSearchParams({ model: 'ink-2', encoding: 'pcm_s16le', sample_rate: '16000', cartesia_version: CARTESIA_VERSION, language }).toString();
   const socket = await openProviderWebSocket(url.href, 'cartesia', { headers: { 'X-API-Key': key } });
   return new Promise(async (resolve, reject) => {
@@ -142,7 +140,7 @@ async function cartesiaInk2(key: string, p: TranscriptionParams): Promise<{ text
       try {
         if (socket.bufferedAmount < 128 * 1024) {
           if (offset >= pcm.length) { finalized = true; socket.send('finalize'); return; }
-          const chunk = pcm.subarray(offset, offset + 3200); offset += chunk.length; socket.send(chunk);
+const chunk = pcm.subarray(offset, offset + 3200); offset += chunk.length; socket.send(chunk);
         }
         pump = setTimeout(send, 100);
       } catch { finish(new VoiceGatewayMediaError('Cartesia Ink 2 upload failed', 502)); }

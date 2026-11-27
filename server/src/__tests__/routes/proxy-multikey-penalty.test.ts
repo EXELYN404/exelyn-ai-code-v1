@@ -36,7 +36,6 @@ async function post(app: Express, body: any, key: string) {
   try { json = JSON.parse(raw); } catch {}
   return { status: res.status, body: json };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'ok' } }],
   usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
@@ -105,7 +104,7 @@ describe('hasOtherUsableKey (#454)', async () => {
 });
 
 describe('one key\'s 429 must not demote the whole model (#454)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

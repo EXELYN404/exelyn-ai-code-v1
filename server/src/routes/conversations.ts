@@ -94,7 +94,6 @@ interface ConversationRow {
   created_at_ms: number;
   updated_at_ms: number;
 }
-
 interface SummaryRow {
   id: number;
   title: string;
@@ -103,7 +102,6 @@ interface SummaryRow {
   created_at_ms: number;
   updated_at_ms: number;
 }
-
 function toJson(row: ConversationRow) {
   return {
     id: row.id,
@@ -118,7 +116,6 @@ function toJson(row: ConversationRow) {
     updatedAt: row.updated_at_ms,
   };
 }
-
 function parseMessages(json: string): unknown[] {
   try {
     const parsed = JSON.parse(json);
@@ -127,13 +124,11 @@ function parseMessages(json: string): unknown[] {
     return [];
   }
 }
-
 function getConversation(id: number): ConversationRow | undefined {
   return getDb()
     .prepare('SELECT * FROM playground_conversations WHERE id = ?')
     .get(id) as ConversationRow | undefined;
 }
-
 function parseId(req: Request, res: Response): number | null {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -142,7 +137,6 @@ function parseId(req: Request, res: Response): number | null {
   }
   return id;
 }
-
 function notFound(res: Response): void {
   res.status(404).json({ error: { message: 'Conversation not found' } });
 }
@@ -207,7 +201,7 @@ conversationsRouter.post('/', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid conversation' } });
     return;
   }
-  const messagesJson = serialiseMessages(parsed.data.messages ?? [], res);
+const messagesJson = serialiseMessages(parsed.data.messages ?? [], res);
   if (messagesJson === null) return;
 
   const now = Date.now();
@@ -234,7 +228,7 @@ conversationsRouter.put('/:id', (req: Request, res: Response) => {
     res.status(400).json({ error: { message: 'Invalid conversation update' } });
     return;
   }
-  const row = getConversation(id);
+const row = getConversation(id);
   if (!row) return notFound(res);
 
   const { title, messages, model, systemPrompt } = parsed.data;

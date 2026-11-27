@@ -24,7 +24,6 @@ async function streamRequest(app: Express, body: any, signal?: AbortSignal) {
   server.close();
   return { status: res.status, headers: res.headers, text };
 }
-
 const sse = (...payloads: (object | string)[]) =>
   payloads.map(p => `data: ${typeof p === 'string' ? p : JSON.stringify(p)}\n\n`).join('');
 
@@ -104,7 +103,7 @@ describe('proxy SSE keep-alive (#1642)', async () => {
   async function restKey() {
     // mint a groq key through the dashboard API (same shape as the other
     // stream-integrity suites)
-    const server = app.listen(0, '127.0.0.1');
+const server = app.listen(0, '127.0.0.1');
     if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
     const addr = server.address() as any;
     const res = await fetch(`http://127.0.0.1:${addr.port}/api/keys`, {

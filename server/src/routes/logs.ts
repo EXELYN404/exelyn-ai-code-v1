@@ -38,7 +38,6 @@ function firstParam(value: unknown): string | undefined {
   if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
   return undefined;
 }
-
 function toJson(entry: ServerLogEntry) {
   return {
     id: entry.id,
@@ -68,8 +67,7 @@ logsRouter.get('/', (req: Request, res: Response) => {
     }
     levels = parts as ServerLogLevel[];
   }
-
-  const rawSinceId = firstParam(req.query.sinceId);
+const rawSinceId = firstParam(req.query.sinceId);
   let sinceId: number | undefined;
   if (rawSinceId !== undefined && rawSinceId.trim() !== '') {
     const parsed = Number(rawSinceId);

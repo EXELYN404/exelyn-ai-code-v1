@@ -13,7 +13,7 @@ let ids: number[];
 let token: string;
 let sequence = 20000;
 const answer = {id:'mock',object:'chat.completion',created:0,model:'mock',choices:[{index:0,message:{role:'assistant' as const,content:'pong'},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:2,total_tokens:5}};
-const post = async (async path: string, body?: object) => {
+const post = async (path: string, body?: object) => {
   const res = await fetch('http://127.0.0.1:'+(server.address() as {port:number}).port+path, {
     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body && JSON.stringify(body),
   });

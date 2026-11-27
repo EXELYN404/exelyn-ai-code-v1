@@ -17,7 +17,7 @@ beforeEach(() => stubPublicDns());
 
 const realFetch = globalThis.fetch;
 
-let async server: Server;
+let server: Server;
 let baseUrl: string;
 let token: string;
 
@@ -53,14 +53,12 @@ async function rateLimited(retryAfter: string) {
     headers: { 'content-type': 'application/json', 'Retry-After': retryAfter },
   });
 }
-
 async function postJson(path: string, body: unknown) {
   // realFetch: globalThis.fetch is replaced with the provider mock inside each
   // test, and the request to OUR server must not be swallowed by it.
   return realFetch(`${baseUrl}${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    async body: JSON.stringify(body),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
 }
 

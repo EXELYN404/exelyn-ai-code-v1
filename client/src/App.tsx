@@ -13,7 +13,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { AuthGate, ChangeCredentialsModal, type AuthStatus } from '@/components/auth-gate'
+import { AuthGate, ChangeCredentialsModal } from '@/components/auth-gate'
 import { CommandPalette } from '@/components/command-palette'
 import { openCommandPalette } from '@/components/command-palette-state'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -26,7 +26,7 @@ import { NewBuildPrompt } from '@/components/new-build-prompt'
 import { ExelynMark } from '@/components/brand/logo'
 import { usePremium } from '@/hooks/use-premium'
 import { I18nProvider, useI18n } from '@/i18n'
-import { apiFetch, logout } from '@/lib/api'
+import { logout } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { ThemeProvider } from '@/theme'
 
@@ -244,15 +244,6 @@ function Navbar() {
     return () => window.removeEventListener(OPEN_UPDATES_EVENT, open)
   }, [])
   const [credentialsMode, setCredentialsMode] = useState<'password' | 'email' | null>(null)
-  const { data: authStatus } = useQuery<AuthStatus>({
-    queryKey: ['auth-status'],
-    queryFn: async () => {
-      const { supabase } = await import('@/lib/supabase')
-      const { data } = await supabase!.auth.getUser()
-      return { needsSetup: false, authenticated: !!data.user, email: data.user?.email ?? null, hasLocalPassword: true } as AuthStatus
-    },
-    staleTime: 30_000,
-  })
   const showLocalCredentials = true
   const { data: premium, licensed, isLoading: premiumLoading, isError: premiumError } = usePremium()
   const showUpgrade = Boolean(premium) && !licensed && !premiumLoading && !premiumError

@@ -33,7 +33,7 @@ describe('ElectronHub speech and Plugsky catalog integration', async () => {
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe('https://api.electronhub.ai/v1/audio/speech');
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer electronhub-test-key');
-    expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice: model === 'humain-tts' ? 'sara' : 'Kore', async response_format: 'mp3' });
+    expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice: model === 'humain-tts' ? 'sara' : 'Kore', response_format: 'mp3' });
   });
 
   it('forwards an explicit voice and format, and detects actual audio instead of trusting MIME', async () => {

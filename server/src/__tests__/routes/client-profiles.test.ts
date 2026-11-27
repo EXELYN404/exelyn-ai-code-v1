@@ -61,7 +61,7 @@ async function fakeRoute() {
 }
 
 describe('client profiles (#411)', async () => {
-  let async app: Express;
+  let app: Express;
   let unifiedKey: string;
 
   beforeAll(async () => {
@@ -341,8 +341,7 @@ describe('client profiles (#411)', async () => {
         modelId, modelDbId: 9999, apiKey: 'k', keyId: 1, platform: 'fake', displayName: 'Fake Model',
       };
     }
-
-    async function replayedAssistant(call: number) {
+async function replayedAssistant(call: number) {
       return seenMessages[call].find((m: any) => m.role === 'assistant');
     }
 

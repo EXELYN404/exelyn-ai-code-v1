@@ -33,7 +33,6 @@ async function penalize(modelDbId: number, hits: number) {
   for (let i = 0; i < hits; i++) recordRateLimitHit(modelDbId);
   penalized.push(modelDbId);
 }
-
 async function addModel(opts: { platform: string; modelId: string; priority: number }): number {
   const db = getDb();
   db.prepare(`

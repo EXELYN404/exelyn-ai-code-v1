@@ -26,14 +26,13 @@ async function request(app: Express, method: string, path: string, body?: any) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function createKey(app: Express, platform: string, key: string) {
   const { body } = await request(app, 'POST', '/api/keys', { platform, key, label: `${platform} key` });
   return body.id as number;
 }
 
 describe('Key cooldown visibility and clearing', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

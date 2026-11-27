@@ -15,7 +15,7 @@ import { mintDashboardToken } from '../helpers/auth.js';
 // spied on the provider instance rather than stubbing global fetch, because
 // this suite's own HTTP calls also go through fetch.)
 describe('POST /api/health/quota/:keyId (#1403)', async () => {
-  let async server: Server;
+  let server: Server;
   let url: string;
   let token: string;
 

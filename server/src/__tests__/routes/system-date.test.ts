@@ -8,7 +8,7 @@ import { hashClientProfileKey, mintClientProfileKey } from '../../lib/system-pro
 import { setSystemDateMode } from '../../lib/system-date.js';
 import { mintDashboardToken } from '../helpers/auth.js';
 
-let async server: http.Server;
+let server: http.Server;
 let baseUrl: string;
 let dashToken: string;
 let apiKey: string;
@@ -41,7 +41,7 @@ afterAll(async () => {
 beforeEach(async () => {
   setSystemDateMode('off');
   capturedBodies = [];
-  globalThis.fetch = vi.fn(async (async input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.startsWith(baseUrl)) return origFetch(input, init);
     capturedBodies.push(JSON.parse(String(init?.body ?? '{}')));

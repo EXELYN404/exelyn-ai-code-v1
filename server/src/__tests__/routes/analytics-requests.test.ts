@@ -21,14 +21,12 @@ async function request(app: Express, path: string) {
 
   return { status: res.status, body: data };
 }
-
 async function insertCall(createdAt: string, clientIp: string | null, clientUserAgent: string | null, status = 'success', platform = 'test') {
   await getDb().prepare(`
     INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, error, created_at, client_ip, client_user_agent)
     VALUES (?, 'test-model', ?, 10, 5, 42, NULL, ?, ?, ?)
   `).run(platform, status, createdAt, clientIp, clientUserAgent);
 }
-
 async function recentUtcTimestamp(hour: number) {
   const day = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const hh = String(hour).padStart(2, '0');
@@ -39,7 +37,7 @@ async function recentUtcTimestamp(hour: number) {
 }
 
 describe('GET /api/analytics/requests', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

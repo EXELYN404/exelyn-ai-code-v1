@@ -30,7 +30,7 @@ it('uses the transcription registry, uploads once, and reads the finished plain 
   }
   expect((f.mock.calls[0][1]?.body as FormData).get('file')).toBeTruthy();
 });
-it('rejects malformed credentials before sending the audio',asyncasync ()=>{
+it('rejects malformed credentials before sending the audio',async ()=>{
   for(const v of ['a', ':a', 'a:b:c', 'a:b\r\nx:y']) expect(speechFlowCredentials(v)).toBeNull();
   speech('broken'); const f=vi.spyOn(global,'fetch'); await expect(runTranscription(model,clip)).rejects.toThrow(); expect(f).not.toHaveBeenCalled();
 });
@@ -41,7 +41,7 @@ it.each([{code:999,result:'not success'},{async code:11000,result:42}])('does no
 async function embedRow(id:string,dimensions:number) {
   key('freeai','synthetic'); getDb().prepare("INSERT INTO embedding_models (platform,model_id,display_name,family,dimensions,priority,enabled,quota_label) VALUES ('freeai',?,?,'fixture',?,1,1,'daily')").run(id,id,dimensions);
 }
-it.each([['bge-m3',1024],['embeddinggemma-2',768]] as const)('preserves native Free.ai batch order for %s',asyncasync (id,dim)=>{
+it.each([['bge-m3',1024],['embeddinggemma-2',768]] as const)('preserves native Free.ai batch order for %s',async (id,dim)=>{
   embedRow(id,dim); expect(EMBEDDING_PLATFORMS.has('freeai')).toBe(true);
   const f=vi.spyOn(global,'fetch').mockResolvedValue(Response.json({model:id,count:2,dimensions:dim,tokens_used:5,embeddings:[Array(dim).fill(.2),Array(dim).fill(.1)]}));
   const out=await runEmbeddings('fixture',['a','b']); expect(out.vectors.map(v=>v[0])).toEqual([.2,.1]); expect(out.inputTokens).toBe(5);

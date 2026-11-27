@@ -64,7 +64,6 @@ export async function builtinDiscoveryMode(): BuiltinDiscoveryMode {
   if (raw === '0' || raw === 'false' || raw === 'disabled') return 'off';
   return 'manual';
 }
-
 export type IneligibleReason = 'disabled' | 'not_allowlisted' | 'not_openai_compatible' | 'catalog_managed';
 
 export interface DiscoveryEligibility {
@@ -80,14 +79,13 @@ export async function builtinDiscoveryEligibility(db: Db, platform: string): Dis
   if (!(BUILTIN_DISCOVERY_PLATFORMS as readonly string[]).includes(platform)) {
     return { eligible: false, reason: 'not_allowlisted' };
   }
-  const provider = getProvider(platform as Platform);
+const provider = getProvider(platform as Platform);
   if (!(provider instanceof OpenAICompatProvider)) return { eligible: false, reason: 'not_openai_compatible' };
   if (appliedCatalogPlatforms(db).has(platform) || hasCatalogOwnedRows(db, platform)) {
     return { eligible: false, reason: 'catalog_managed' };
   }
   return { eligible: true, provider };
 }
-
 export async function isBuiltinDiscoveryEligible(db: Db, platform: string): boolean {
   return builtinDiscoveryEligibility(db, platform).eligible;
 }
@@ -115,7 +113,6 @@ async function hasCatalogOwnedRows(db: Db, platform: string): boolean {
   `).get(platform, platform, platform) as { c: number };
   return row.c > 0;
 }
-
 interface KeyRow {
   id: number;
   platform: string;
@@ -145,13 +142,11 @@ export async function registeredModelIds(db: Db, platform: string): Set<string> 
       .map(r => r.model_id),
   );
 }
-
 export interface DiscoveredEntry {
   modelId: string;
   contextWindow?: number;
   vision?: boolean;
 }
-
 export interface RegisterDiscoveredResult {
   created: string[];
   /** Already present (catalog, user or earlier discovery): left untouched. */
@@ -252,7 +247,6 @@ export async function autoRegistrable(models: DiscoveredModel[], platform?: stri
   }
   return { accepted, nonChat, paid };
 }
-
 export interface BuiltinDiscoveryResult {
   platforms: number;
   added: number;
@@ -262,7 +256,6 @@ export interface BuiltinDiscoveryResult {
   paidSkipped: number;
   failures: Array<{ platform: string; error: string }>;
 }
-
 async function usableKeys(db: Db, platform: string): KeyRow[] {
   return db.prepare(`
     SELECT id, platform, encrypted_key, iv, auth_tag, proxy_encrypted, proxy_iv, proxy_auth_tag
@@ -344,7 +337,7 @@ export async function triggerBuiltinModelDiscovery(
   }
   lastEventRunMs.set(platform, Date.now());
   const run = runBuiltinModelDiscovery(db, platform)
-    .catch(async (async err: unknown): BuiltinDiscoveryResult => {
+    .catch(async (err: unknown): BuiltinDiscoveryResult => {
       console.error(`[builtin-model-discovery] ${platform}: ${(err as Error)?.message ?? err}`);
       return { platforms: 0, added: 0, skipped: 0, tombstoned: 0, nonChatSkipped: 0, paidSkipped: 0, failures: [] };
     })

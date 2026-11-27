@@ -23,11 +23,9 @@ async function addKey(platform: string, raw = `${platform}-test-key`): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
-
 type Call = [string, RequestInit];
 async function mockFetch(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
   const fn = vi.fn((url: string, init: RequestInit) => Promise.resolve(handler(String(url), init)));

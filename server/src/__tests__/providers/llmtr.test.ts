@@ -78,7 +78,7 @@ describe('LLMTR provider', async () => {
 
   it.each([200, 400, 402, 404, 429, 500])('keeps inconclusive validation errors inconclusive (%s)', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json({ error: { type: 'other' } }, status, { 'Retry-After': '17' }));
-    await expect(unpaced().validateKey('test-key')).rejects.toMatchObject({ status, async retryAfterMs: 17_000 });
+    await expect(unpaced().validateKey('test-key')).rejects.toMatchObject({ status, retryAfterMs: 17_000 });
   });
 
   it('#1459: opts out of automated key validation; other providers keep it', async () => {

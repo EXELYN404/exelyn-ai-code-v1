@@ -29,7 +29,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`): void {
     VALUES (?, 'test', ?, ?, ?, 'healthy', 1)
   `).run(platform, encrypted, iv, authTag);
 }
-
 async function cloudflareAnswer(choice: string, probability: number) {
   const probabilities: Record<string, number> = { smartest: 0, fastest: 0, balanced: 0, reliable: 0 };
   probabilities[choice] = probability;
@@ -38,7 +37,6 @@ async function cloudflareAnswer(choice: string, probability: number) {
     result: { model: 'clef-flash', answers: { strategy: { type: 'choice', choice, probabilities, confidence: 0.5 } }, usage: { input_tokens: 250, output_tokens: 0 } },
   }), { status: 200, headers: { 'content-type': 'application/json' } });
 }
-
 async function mockFetch(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
   const fn = vi.fn((url: string, init: RequestInit) => Promise.resolve(handler(String(url), init)));
   globalThis.fetch = fn as unknown as typeof fetch;
@@ -52,7 +50,6 @@ function inRequest<T>(fn: () => Promise<T>): Promise<T> {
     clientContextMiddleware(req, {} as Response, async () => { fn().then(resolve, reject); });
   });
 }
-
 const user = (content: ChatMessage['content']): ChatMessage => ({ role: 'user', content });
 const HARD = [user('Prove that the square root of 2 is irrational, then generalise it.')];
 

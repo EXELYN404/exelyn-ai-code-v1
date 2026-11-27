@@ -35,7 +35,6 @@ async function request(method: string, path: string, body?: any, headers: Record
   try { json = JSON.parse(text); } catch { /* non-JSON */ }
   return { status: res.status, body: json, headers: res.headers };
 }
-
 const auth = () => ({ Authorization: `Bearer ${await getUnifiedApiKey()}` });
 
 async function addKey(platform: string, raw: string): void {
@@ -71,7 +70,6 @@ async function seedHistory(modelId: string, latencyMs: number, ttfbMs: number): 
   `);
   for (let i = 0; i < 20; i++) insert.run(modelId, latencyMs, ttfbMs);
 }
-
 let decisionChoice = 'smartest';
 let decisionCalls = 0;
 
@@ -99,7 +97,6 @@ async function mockUpstreams() {
     return origFetch(url as any, init);
   });
 }
-
 const servedModel = () =>
   (await getDb().prepare('SELECT model_id FROM requests ORDER BY id DESC LIMIT 1').get() as { async model_id: string }).model_id;
 

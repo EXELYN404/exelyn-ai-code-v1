@@ -36,7 +36,6 @@ export function up(db: Db): void {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
     .run(SETTING_KEY, isExistingInstall ? '1' : '0');
 }
-
 export function down(db: Db): void {
   db.prepare('DELETE FROM settings WHERE key = ?').run(SETTING_KEY);
 }

@@ -74,7 +74,7 @@ describe('catalog-only native voice gateways', async () => {
   it.each([401, 402, 403, 429, 503])('preserves HTTP %s without exposing a provider error body', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(new Response('echoed-secret', { status, headers: { 'Retry-After': '45' } }));
     const error = await voiceGatewaySpeech('typecast', 'ssfm-v31', 'test', { input: 'Hi' }).catch(e => e);
-    expect(error).toMatchObject({ status, async retryAfterMs: 45000 }); expect(error.message).not.toContain('echoed-secret');
+    expect(error).toMatchObject({ status, retryAfterMs: 45000 }); expect(error.message).not.toContain('echoed-secret');
   });
   it('bounds oversized downloads with and without Content-Length', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValueOnce(new Response('tiny', { headers: { 'Content-Length': String(21 * 1024 * 1024) } })).mockResolvedValueOnce(new Response(new Uint8Array(20 * 1024 * 1024 + 1)));

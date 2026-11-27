@@ -18,21 +18,17 @@ export interface SessionUser {
   hasLocalPassword: boolean;
   reauthenticatedAtMs: number | null;
 }
-
 export function hashSessionToken(s: string): string {
   return crypto.createHash('sha256').update(s).digest('hex');
 }
-
 function sha256(s: string): string {
   return hashSessionToken(s);
 }
-
 export function isSessionRecentlyReauthenticated(session: SessionUser, now = Date.now()): boolean {
   return session.authSource === 'oidc'
     && session.reauthenticatedAtMs != null
     && now - session.reauthenticatedAtMs <= OIDC_REAUTH_WINDOW_MS;
 }
-
 export function sessionReauthenticatedUntilMs(session: SessionUser, now = Date.now()): number | null {
   if (!isSessionRecentlyReauthenticated(session, now)) return null;
   return session.reauthenticatedAtMs! + OIDC_REAUTH_WINDOW_MS;
@@ -45,7 +41,6 @@ export function sessionReauthenticatedUntilMs(session: SessionUser, now = Date.n
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
-
 export function userCount(): number {
   const row = getDb().prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number };
   return row.c;
@@ -61,7 +56,7 @@ export function createUser(email: string, password: string): SessionUser {
     err.code = 'email_taken';
     throw err;
   }
-  const result = db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 1)')
+const result = db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 1)')
     .run(normalized, hashPassword(password));
   return {
     userId: Number(result.lastInsertRowid),
@@ -84,7 +79,7 @@ export function createPasswordlessUser(email: string): SessionUser {
     err.code = 'email_taken';
     throw err;
   }
-  const randomSecret = crypto.randomBytes(32).toString('hex');
+const randomSecret = crypto.randomBytes(32).toString('hex');
   const result = db.prepare('INSERT INTO users (email, password_hash, has_local_password) VALUES (?, ?, 0)')
     .run(normalized, hashPassword(randomSecret));
   return {
@@ -120,7 +115,7 @@ export function desktopSessionToken(): string {
   if (userCount() === 0) {
     createUser('desktop@localhost', crypto.randomBytes(24).toString('hex'));
   }
-  const first = getDb().prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get() as { id: number };
+const first = getDb().prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1').get() as { id: number };
   return createSession(first.id, 'desktop');
 }
 
@@ -164,7 +159,7 @@ export function validateSession(token: string | undefined | null): SessionUser |
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
     return null;
   }
-  const authSource: AuthSource = row.auth_source === 'oidc' || row.auth_source === 'desktop'
+const authSource: AuthSource = row.auth_source === 'oidc' || row.auth_source === 'desktop'
     ? row.auth_source
     : 'password';
   return {
@@ -175,7 +170,6 @@ export function validateSession(token: string | undefined | null): SessionUser |
     reauthenticatedAtMs: row.reauthenticated_at_ms ?? null,
   };
 }
-
 export function deleteSession(token: string | undefined | null): void {
   if (!token) return;
   getDb().prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
@@ -183,7 +177,8 @@ export function deleteSession(token: string | undefined | null): void {
 
 // Wrong-password strikes against a signed-in session, shared by every endpoint
 // that re-asks for the dashboard password: change-email, change-password, key
-// export and key reveal (#1885). A stolen session token must not be usable as an
+//
+export and key reveal (#1885). A stolen session token must not be usable as an
 // unlimited password oracle, so the third wrong password in a row ends the
 // session and the caller has to log in again, where the per-email login
 // lockout applies.
@@ -202,7 +197,6 @@ export function recordReauthFailure(userId: number, token: string | undefined | 
   reauthStrikes.set(userId, strikes);
   return false;
 }
-
 export function clearReauthFailures(userId: number): void {
   reauthStrikes.delete(userId);
 }

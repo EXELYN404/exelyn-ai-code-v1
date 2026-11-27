@@ -222,7 +222,7 @@ describe('Hugging Face backup target', async () => {
     process.env.FREEAPI_DB_BACKUP_TOKEN = 'hf_token';
 
     let stored = '';
-    const fetchMock = vi.fn(async (async url: string, init: RequestInit) => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
       if (init.method === 'POST') {
         stored = String(init.body);
         return new Response('{}', { status: 200 });

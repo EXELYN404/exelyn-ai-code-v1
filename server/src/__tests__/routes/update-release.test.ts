@@ -32,14 +32,12 @@ async function httpGet(app: Express, path: string): Promise<{ status: number; bo
     });
   });
 }
-
 async function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
 }
-
 async function releaseBody(overrides: Record<string, unknown> = {}) {
   return {
     tag_name: 'v0.7.0',
@@ -50,7 +48,6 @@ async function releaseBody(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
-
 async function createTestApp(overrides: Parameters<typeof createUpdateRouter>[0] = {}) {
   const app = express();
   const fetchMock = overrides.fetch ?? vi.fn(async () => response(releaseBody()));
@@ -179,7 +176,7 @@ describe('GET /api/update/release', async () => {
 
 // The flag the endpoint above reads, as the dashboard sets it.
 describe('/api/settings/update-check', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {

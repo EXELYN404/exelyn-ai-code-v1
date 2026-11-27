@@ -23,7 +23,6 @@ async function request(path: string, password?: string) {
   server.close();
   return { status: res.status, body: body as any };
 }
-
 async function addKey(key = 'gsk_testkey123') {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -93,7 +92,7 @@ describe('Reveal one key — password re-verification (#705)', async () => {
 // test passwords. Wrong guesses share the change-password strike async counter: the
 // third one in a row ends the session.
 describe('Reveal one key — wrong-password strikes (#1885)', async () => {
-  let async userId: number;
+  let userId: number;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -25,7 +25,6 @@ export interface OneTimeCode {
    */
   matches(provided: unknown): boolean;
 }
-
 export function createOneTimeCode(): OneTimeCode {
   let current: string | null = null;
 

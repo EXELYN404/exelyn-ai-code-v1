@@ -30,13 +30,11 @@
  *     (parameter values: JSON numbers/booleans/arrays/objects get that type,
  *     everything else is a string)
  */
-
 export interface RescuedToolCall {
   name: string;
   /** JSON string, exactly like OpenAI's function.arguments */
   arguments: string;
 }
-
 export interface RescueResult {
   /** True when the text contains inline tool-call dialect markers. */
   detected: boolean;
@@ -238,7 +236,6 @@ function dotsParamValue(raw: string): unknown {
   }
   return value;
 }
-
 function parseDotsDialect(text: string, toolNames: Set<string>): { calls: RescuedToolCall[] | null; cleanText: string } {
   const calls: RescuedToolCall[] = [];
   let parsedAll = true;
@@ -266,7 +263,7 @@ function parseDotsDialect(text: string, toolNames: Set<string>): { calls: Rescue
     }
     if (!sawInvoke) parsedAll = false;
   }
-  let clean = text;
+let clean = text;
   for (const s of [...spans].reverse()) clean = clean.slice(0, s.from) + clean.slice(s.to);
   // An opening tag with no close (truncated stream) is detected-but-broken.
   if (clean.includes('<dots_function_call>')) {

@@ -24,7 +24,6 @@ async function request(app: Express, path: string) {
 
   return { status: res.status, body: data };
 }
-
 async function insertRequest(status: string, createdAt: string): number {
   const insert = await getDb().prepare(`
     INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, error, created_at)
@@ -32,21 +31,19 @@ async function insertRequest(status: string, createdAt: string): number {
   `).run(status, createdAt);
   return Number(insert.lastInsertRowid);
 }
-
 async function insertAttempt(requestId: number, ordinal: number, platform: string, modelId: string, keyOrdinal: number, outcome: string, startOffsetMs: number, durationMs: number, errorSummary: string | null = null, keyLabel: string | null = null) {
   await getDb().prepare(`
     INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(requestId, ordinal, platform, modelId, keyOrdinal, keyLabel, outcome, startOffsetMs, durationMs, errorSummary);
 }
-
 async function recentSql(hour: number): string {
   const day = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   return `${day} ${String(hour).padStart(2, '0')}:00:00`;
 }
 
 describe('per-attempt traces in the analytics requests API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

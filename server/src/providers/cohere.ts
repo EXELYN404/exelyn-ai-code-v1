@@ -28,7 +28,6 @@ async function sanitizeCohereTools(tools?: ChatToolDefinition[]): ChatToolDefini
       : t,
   );
 }
-
 export class CohereProvider extends BaseProvider {
   readonly platform = 'cohere' as const;
   readonly name = 'Cohere';
@@ -75,13 +74,11 @@ export class CohereProvider extends BaseProvider {
       const err = await res.json().catch(() => ({}));
       throw providerHttpError(res, `Cohere API error ${res.status}: ${(err as any).error?.message ?? res.statusText}`, err);
     }
-
-    const data = await res.json() as ChatCompletionResponse;
+const data = await res.json() as ChatCompletionResponse;
     data._routed_via = { platform: 'cohere', model: modelId };
     return data;
   }
-
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -127,8 +124,7 @@ export class CohereProvider extends BaseProvider {
 
     yield* this.readSseStream(res);
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     // Transport errors propagate — health.ts marks status='error' without
     // counting toward auto-disable. Only confirmed 401/403 disables a key.
     const res = await this.fetchWithTimeout(`${API_BASE}/models`, {

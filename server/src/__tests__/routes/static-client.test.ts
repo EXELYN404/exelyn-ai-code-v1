@@ -9,7 +9,7 @@ import { initDb } from '../../db/index.js';
 // ships client/dist in extraResources, out of reach of the default
 // __dirname-relative path).
 describe('CLIENT_DIST override', async () => {
-  let async tmpDir: string;
+  let tmpDir: string;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

@@ -28,7 +28,6 @@ async function request(
   try { json = JSON.parse(text); } catch { json = null; }
   return { status: response.status, text, body: json, headers: response.headers };
 }
-
 async function seedGroq(): void {
   const key = encrypt('gsk_ollama_surface_test');
   await getDb().prepare(`
@@ -38,7 +37,7 @@ async function seedGroq(): void {
 }
 
 describe('Ollama emulation', async () => {
-  let async app: Express;
+  let app: Express;
   let dashboardToken: string;
 
   beforeAll(async () => {

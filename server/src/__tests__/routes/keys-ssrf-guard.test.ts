@@ -29,7 +29,7 @@ async function post(app: Express, path: string, body: unknown) {
 }
 
 describe('POST /api/keys/custom SSRF guard (#440)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

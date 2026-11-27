@@ -26,7 +26,6 @@ import type { Platform, QuotaMetric } from '@freellmapi/shared/types.js';
  *   - chain-disabled rows still contribute to the pool (they share the same
  *     provider allowance) and are only marked, never dropped.
  */
-
 export const freeTierRouter = Router();
 
 interface PoolAgg {
@@ -45,7 +44,6 @@ interface PoolAgg {
   bestLabel: string;
   kind: 'documented' | 'credits' | 'unpublished';
 }
-
 interface PoolQuota {
   limit: number | null;
   remaining: number | null;
@@ -75,7 +73,7 @@ function summarizeQuota(rows: ReturnType<typeof getQuotaStateForKeys>): PoolQuot
     if (list) list.push(row);
     else byMetric.set(row.metric, [row]);
   }
-  let metric = METRIC_PREFERENCE.find(m => byMetric.has(m));
+let metric = METRIC_PREFERENCE.find(m => byMetric.has(m));
   if (!metric) {
     // Unknown metric name (a newer provider, an older row): take the freshest.
     metric = [...byMetric.keys()].sort((a, b) => {
@@ -84,7 +82,7 @@ function summarizeQuota(rows: ReturnType<typeof getQuotaStateForKeys>): PoolQuot
       return bt.localeCompare(at);
     })[0];
   }
-  const chosen = byMetric.get(metric)!;
+const chosen = byMetric.get(metric)!;
 
   // One row per key (getQuotaStateForKeys is keyed by platform+key+pool+metric).
   const seenKeys = new Set<number>();
@@ -180,8 +178,7 @@ freeTierRouter.get('/', (_req: Request, res: Response) => {
     if (list) list.push(q);
     else quotaRows.set(key, [q]);
   }
-
-  const poolList = [...pools.values()].map(p => ({
+const poolList = [...pools.values()].map(p => ({
     ...p,
     // Pooled capacity, scaled the same way the model rows and the stacked bar
     // are (fallback.ts): one documented allowance per usable account.

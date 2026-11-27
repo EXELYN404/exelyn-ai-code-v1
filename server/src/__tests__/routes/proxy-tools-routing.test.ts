@@ -20,7 +20,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   try { json = JSON.parse(text); } catch {}
   return { status: res.status, body: json };
 }
-
 const WEATHER_TOOL = {
   type: 'function',
   function: {
@@ -56,7 +55,7 @@ const BUILTIN_TOOL_RESPONSES = {
 };
 
 describe('Tools-aware routing', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

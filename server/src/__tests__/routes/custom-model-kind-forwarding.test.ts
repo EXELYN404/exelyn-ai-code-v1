@@ -29,7 +29,7 @@ async function post(app: Express, path: string, body: unknown) {
 // classifies it by that metadata, and the dashboard forwards the verdict so
 // registration lands in the matching table instead of silently 404ing as chat.
 describe('custom model modality forwarded from discovery (#1506)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -108,7 +108,7 @@ describe('custom model modality forwarded from discovery (#1506)', async () => {
   // its kind, and the server registers it in the right table — reproducing the
   // full round trip the previous (discovery-only) change was missing.
   it('discovery -> forwarded-kind registration round-trip (#1506)', async () => {
-    const fetchMock = vi.fn(async (async input: RequestInfo) => {
+    const fetchMock = vi.fn(async (input: RequestInfo) => {
       const url = String(input);
       if (url.endsWith('/models')) {
         return new Response(JSON.stringify({

@@ -130,7 +130,6 @@ async function findModelArray(payload: unknown, depth = 0): unknown[] | null {
   }
   return null;
 }
-
 async function firstString(record: Record<string, unknown>, keys: readonly string[]): string | null {
   for (const key of keys) {
     const value = record[key];
@@ -138,7 +137,6 @@ async function firstString(record: Record<string, unknown>, keys: readonly strin
   }
   return null;
 }
-
 async function firstNumber(record: Record<string, unknown>, keys: readonly string[]): number | undefined {
   for (const key of keys) {
     const value = record[key];
@@ -175,7 +173,6 @@ async function perMillionTokens(raw: unknown): number | null {
 async function formatUsd(value: number): string {
   return `$${Number(value.toFixed(4))}`;
 }
-
 async function capNote(note: string): string {
   return note.length > MAX_PRICE_NOTE_LENGTH
     ? `${note.slice(0, MAX_PRICE_NOTE_LENGTH - 1).trimEnd()}…`
@@ -198,12 +195,12 @@ async function priceHintOf(record: Record<string, unknown>): { note: string; isF
       if (text.toLowerCase() === 'free') { hasFreePrice = true; continue; }
       return { note: capNote(text), isFree: false };
     }
-    const pricing = asRecord(value);
+const pricing = asRecord(value);
     if (!pricing) {
       if (value !== undefined) hasUnknownPrice = true;
       continue;
     }
-    const prompt = perMillionTokens(pricing.prompt);
+const prompt = perMillionTokens(pricing.prompt);
     const completion = perMillionTokens(pricing.completion);
     const request = priceValue(pricing.request);
     const image = priceValue(pricing.image);
@@ -250,7 +247,7 @@ async function visionOf(record: Record<string, unknown>): boolean | undefined {
     const value = record[key];
     if (typeof value === 'boolean') return value;
   }
-  const top = modalityVision(record);
+const top = modalityVision(record);
   if (top !== undefined) return top;
   const architecture = asRecord(record['architecture']);
   return architecture ? modalityVision(architecture) : undefined;
@@ -322,7 +319,8 @@ const KIND_METADATA_VALUES: ReadonlyArray<readonly [DiscoveredModelKind, RegExp]
 ];
 
 /** The model's kind read off its id, for upstreams that advertise no usable
- *  type metadata (#1051). Returns a kind or undefined and never 'chat': absence
+ *
+type metadata (#1051). Returns a kind or undefined and never 'chat': absence
  *  of a marker is not evidence of anything, and chat stays the default. */
 export async function classifyModelId(id: string): DiscoveredModelKind | undefined {
   for (const token of id.toLowerCase().split(/[^a-z0-9]+/)) {
@@ -332,7 +330,6 @@ export async function classifyModelId(id: string): DiscoveredModelKind | undefin
   }
   return undefined;
 }
-
 async function kindFromMetadata(record: Record<string, unknown>): DiscoveredModelKind | undefined {
   for (const key of KIND_METADATA_KEYS) {
     const value = record[key];
@@ -345,7 +342,6 @@ async function kindFromMetadata(record: Record<string, unknown>): DiscoveredMode
   }
   return undefined;
 }
-
 async function toDiscovered(entry: unknown): DiscoveredModel | null {
   if (typeof entry === 'string') {
     const id = entry.trim();
@@ -359,7 +355,7 @@ async function toDiscovered(entry: unknown): DiscoveredModel | null {
     }
     return bare;
   }
-  const record = asRecord(entry);
+const record = asRecord(entry);
   if (!record) return null;
   const id = firstString(record, ID_KEYS);
   if (!id) return null;
@@ -434,8 +430,7 @@ export async function readCappedBody(res: Response, maxBytes = getMaxCatalogByte
     if (Buffer.byteLength(text, 'utf8') > maxBytes) throw tooLarge();
     return text;
   }
-
-  const reader = body.getReader();
+const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
@@ -506,8 +501,7 @@ export async function discoverProviderModels(
     const reason = isAbortLikeError(err) ? 'timed out' : ((err as Error)?.message ?? 'unknown error');
     throw new ModelDiscoveryError(502, `Could not reach ${label}/models: ${reason}`);
   }
-
-  const bodyText = await readCappedBody(res);
+const bodyText = await readCappedBody(res);
 
   if (!res.ok) {
     const detail = upstreamMessage(bodyText);
@@ -516,8 +510,7 @@ export async function discoverProviderModels(
     }
     throw new ModelDiscoveryError(502, `${label}/models returned HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
   }
-
-  let payload: unknown;
+let payload: unknown;
   try {
     payload = JSON.parse(bodyText);
   } catch {
@@ -561,7 +554,6 @@ export interface ProbeCapabilities {
    *  timed out (unknown). */
   toolCalls?: boolean;
 }
-
 export interface ProbeEndpointModelResult extends ProbeCapabilities {
   modelId: string;
   latencyMs: number;
@@ -601,8 +593,7 @@ export async function probeEndpointModel(
     }
     modelId = discovered[0].id;
   }
-
-  const provider = new OpenAICompatProvider({
+const provider = new OpenAICompatProvider({
     platform: 'custom',
     name: 'Custom (OpenAI-compatible)',
     baseUrl,

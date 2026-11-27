@@ -43,7 +43,6 @@ async function clearProxyEnv(): void {
     delete process.env[name.toLowerCase()];
   }
 }
-
 let closed = false;
 
 beforeEach(async () => {

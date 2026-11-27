@@ -24,11 +24,9 @@ export function generateSetupCode(): string {
   console.log('');
   return code;
 }
-
 export function getSetupCode(): string | null {
   return _code.get();
 }
-
 export function clearSetupCode(): void {
   _code.clear();
 }

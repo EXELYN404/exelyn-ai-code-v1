@@ -14,7 +14,6 @@ import type { ChatMessage } from '@freellmapi/shared/types.js';
  * aborting the composed signal must tear down the upstream socket mid-body and
  * mid-stream, and reject the pending read with the marked client-abort reason.
  */
-
 const MESSAGES: ChatMessage[] = [{ role: 'user', content: 'hi' }];
 
 interface Upstream {
@@ -23,7 +22,6 @@ interface Upstream {
   closed: Promise<void>;
   stop: () => Promise<void>;
 }
-
 async function startUpstream(handler: (req: http.IncomingMessage, res: http.ServerResponse) => void): Promise<Upstream> {
   let sawClose!: () => void;
   const closed = new Promise<void>(async resolve => { sawClose = resolve; });
@@ -42,7 +40,6 @@ async function startUpstream(handler: (req: http.IncomingMessage, res: http.Serv
     }),
   };
 }
-
 async function makeProvider(baseUrl: string): OpenAICompatProvider {
   return new OpenAICompatProvider({ async platform: 'groq', name: 'TestCompat', baseUrl });
 }

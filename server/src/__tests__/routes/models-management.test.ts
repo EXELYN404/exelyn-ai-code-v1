@@ -59,7 +59,7 @@ async function request(app: Express, method: string, path: string, body?: any) {
 }
 
 describe('Model management API', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -397,15 +397,13 @@ describe('Model management API', async () => {
     `).run(modelId, `Named chain ${modelId}`, contextWindow);
     return Number(inserted.lastInsertRowid);
   }
-
-  async function newProfile(name: string, sortOrder: number): number {
+async function newProfile(name: string, sortOrder: number): number {
     const inserted = await getDb().prepare(`
       INSERT INTO profiles (name, emoji, color, type, sort_order) VALUES (?, '', '#6366f1', 'custom', ?)
     `).run(name, sortOrder);
     return Number(inserted.lastInsertRowid);
   }
-
-  async function addToProfile(profileId: number, modelDbId: number, enabled = 1): void {
+async function addToProfile(profileId: number, modelDbId: number, enabled = 1): void {
     await getDb().prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, 1, ?)')
       .run(profileId, modelDbId, enabled);
   }
@@ -535,8 +533,7 @@ describe('Model management API', async () => {
       return origFetch(url, init);
     });
   }
-
-  async function lastServedModel(): string | undefined {
+async function lastServedModel(): string | undefined {
     return (await getDb().prepare('SELECT model_id FROM requests ORDER BY id DESC LIMIT 1')
       .get() as { async model_id: string } | undefined)?.model_id;
   }

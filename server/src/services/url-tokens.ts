@@ -5,7 +5,6 @@ import { timingSafeStringEqual } from '../routes/proxy.js';
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
-
 export interface UrlTokenRow {
   id: number;
   label: string;
@@ -14,7 +13,6 @@ export interface UrlTokenRow {
   lastUsedAt: string | null;
   revokedAt: string | null;
 }
-
 export function listUrlTokens(): UrlTokenRow[] {
   const rows = getDb().prepare(`
     SELECT id, label, token_prefix, created_at, last_used_at, revoked_at
@@ -37,7 +35,6 @@ export function listUrlTokens(): UrlTokenRow[] {
     revokedAt: row.revoked_at,
   }));
 }
-
 export function mintUrlToken(label: string): UrlTokenRow & { token: string } {
   const token = `flmurl_${crypto.randomBytes(24).toString('base64url')}`;
   const prefix = `${token.slice(0, 12)}…`;
@@ -48,14 +45,12 @@ export function mintUrlToken(label: string): UrlTokenRow & { token: string } {
   const row = listUrlTokens().find(entry => entry.id === Number(result.lastInsertRowid))!;
   return { ...row, token };
 }
-
 export function revokeUrlToken(id: number): boolean {
   return getDb().prepare(`
     UPDATE url_tokens SET revoked_at = datetime('now')
     WHERE id = ? AND revoked_at IS NULL
   `).run(id).changes > 0;
 }
-
 export function validateUrlToken(token: string): boolean {
   if (!token || timingSafeStringEqual(token, getUnifiedApiKey())) {
     if (token) {
@@ -63,7 +58,7 @@ export function validateUrlToken(token: string): boolean {
     }
     return false;
   }
-  const hash = hashToken(token);
+const hash = hashToken(token);
   const row = getDb().prepare(`
     SELECT id FROM url_tokens
     WHERE token_hash = ? AND revoked_at IS NULL

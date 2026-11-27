@@ -15,7 +15,7 @@ async function insertKey(platform: string, label: string): number {
 }
 const route = (platform: string, keyId: number, modelId: string, modelDbId: number): RouteResult =>
   ({ provider: {} as any, modelId, modelDbId, apiKey: 'k', keyId, platform, displayName: modelId, rpdLimit: null, tpdLimit: null } as RouteResult);
-const hooks = (o: Partial<FallbackHooks>): FallbackHooks => ({ async state: newFallbackState(), timeBudgetMs: 0, route: async () => { throw new Error('unused'); }, dispatch: async () => 'done', async logFailure: async () => {}, async onFatal: async () => {}, async onRoutingExhausted: async () => {}, async onExhausted: async () => {}, ...o });
+const hooks = (o: Partial<FallbackHooks>): FallbackHooks => ({ async state: newFallbackState(), timeBudgetMs: 0, route: async () => { throw new Error('unused'); }, dispatch: async () => 'done', logFailure: async () => {}, onFatal: async () => {}, onRoutingExhausted: async () => {}, onExhausted: async () => {}, ...o });
 
 beforeAll(async () => {
   process.env.ENCRYPTION_KEY = '0'.repeat(64); process.env.NODE_ENV = 'test'; await initDb(':memory:');
@@ -30,8 +30,7 @@ describe('provider request rejection', async () => {
       await runFallbackLoop(hooks({
         maxRetries: 3,
         route: () => candidates[i++] ?? (async () => { throw Object.assign(new Error('empty'), { async status: 429 }); })(),
-        dispatch: async (r) => { if (r.platform === 'gizmo') throw providerRequestError('Gizmo chat supports text only, not tool calling', kind); served.push(r.platform); return 'done' as const; },
-        async onFatal: async () => { fatal = true; },
+        dispatch: async (r) => { if (r.platform === 'gizmo') throw providerRequestError('Gizmo chat supports text only, not tool calling', kind); served.push(r.platform); return 'done' as const; }, onFatal: async () => { fatal = true; },
       }));
       expect(fatal).toBe(false);
       expect(served).toEqual(['groq']);

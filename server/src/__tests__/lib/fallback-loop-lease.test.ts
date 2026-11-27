@@ -24,7 +24,6 @@ async function leasedRoute(keyId: number): RouteResult {
     release: () => releaseLease(id),
   };
 }
-
 async function hooks(overrides: Record<string, unknown> = {}) {
   return {
     state: newFallbackState(),
@@ -91,8 +90,7 @@ describe('fallback loop releases in-flight leases', async () => {
   it('releases on a non-retryable fatal error', async () => {
     const onFatal = vi.fn();
     await runFallbackLoop(hooks({
-      onFatal,
-      async dispatch: async () => { throw Object.assign(new Error('boom'), { async status: 418 }); },
+      onFatal, dispatch: async () => { throw Object.assign(new Error('boom'), { async status: 418 }); },
     }));
     expect(onFatal).toHaveBeenCalled();
     expect(inFlightForKey('groq', 1)).toBe(0);
@@ -108,13 +106,11 @@ describe('fallback loop releases in-flight leases', async () => {
   it('does not mask the provider error if release itself throws', async () => {
     const onFatal = vi.fn();
     const bad = {
-      ...leasedRoute(1),
-      async release: async () => { throw new Error('release exploded'); },
+      ...leasedRoute(1), release: async () => { throw new Error('release exploded'); },
     };
     await runFallbackLoop(hooks({
       route: () => bad,
-      onFatal,
-      async dispatch: async () => { throw Object.assign(new Error('real provider failure'), { status: 418 }); },
+      onFatal, dispatch: async () => { throw Object.assign(new Error('real provider failure'), { status: 418 }); },
     })).catch(() => undefined);
 
     // onFatal must have seen the provider error, not the release error.

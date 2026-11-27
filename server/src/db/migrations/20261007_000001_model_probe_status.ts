@@ -22,7 +22,6 @@ export function up(db: Db): void {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_model_probe_status_probed_at
     ON model_probe_status(last_probed_at)`);
 }
-
 export function down(db: Db): void {
   db.exec('DROP TABLE IF EXISTS model_probe_status');
 }

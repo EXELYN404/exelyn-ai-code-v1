@@ -8,12 +8,10 @@ export class FreeTtsProvider extends BaseProvider {
   readonly name = 'FreeTTS';
   readonly supportsChat = false;
   override get supportsKeyValidation(): boolean { return false; }
-
-  async validateKey(): Promise<KeyValidationResult> {
+async validateKey(): Promise<KeyValidationResult> {
     throw new Error('FreeTTS key validity is established by the first speech request, not its public voice list');
   }
-
-  async chatCompletion(): Promise<ChatCompletionResponse> {
+async chatCompletion(): Promise<ChatCompletionResponse> {
     throw Object.assign(new Error('FreeTTS supports text-to-speech, not chat'), { status: 400 });
   }
 

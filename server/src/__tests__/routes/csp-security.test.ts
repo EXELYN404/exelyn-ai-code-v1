@@ -38,7 +38,7 @@ async function getHeaders(
 }
 
 describe('CSP security headers', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -80,7 +80,7 @@ describe('CSP security headers', async () => {
 // browser rewrites /assets/* to async https:// on an origin with no TLS. The directive
 // is now gated by request protocol + the CSP_UPGRADE_INSECURE_REQUESTS env.
 describe('CSP upgrade-insecure-requests (#682)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -105,7 +105,7 @@ describe('CSP upgrade-insecure-requests (#682)', async () => {
 // them to a plain-HTTP LAN origin gets them discarded with a console error, so
 // they are emitted only where the browser would honour them.
 describe('secure-context-only headers (#734)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

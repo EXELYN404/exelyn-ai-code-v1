@@ -53,7 +53,6 @@ async function post(app: Express, body: any, key: string) {
   try { json = JSON.parse(raw); } catch { /* not JSON */ }
   return { status: res.status, body: json };
 }
-
 const GOOD_RESULT = {
   choices: [{ message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
   usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
@@ -99,7 +98,7 @@ async function setup(): void {
 }
 
 describe('provider-level failures skip the whole platform (#788)', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {

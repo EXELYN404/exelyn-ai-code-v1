@@ -44,7 +44,6 @@ function lowerMedian<T>(values: T[], rank: (value: T) => number): T | undefined 
   const sorted = [...values].sort((a, b) => rank(a) - rank(b));
   return sorted[Math.floor((sorted.length - 1) / 2)];
 }
-
 interface CatalogRankRow {
   size_label: string;
   intelligence_rank: number;

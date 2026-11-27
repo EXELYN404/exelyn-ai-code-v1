@@ -68,7 +68,7 @@ describe('Speka provider', async () => {
 
   it.each([200, 400, 402, 429, 500])('does not accept an inconclusive key check (%s)', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json({ error: { type: 'other' } }, status, { 'Retry-After': '17' }));
-    await expect(getProvider('speka')!.validateKey('test-key')).rejects.toMatchObject({ status, async retryAfterMs: 17_000 });
+    await expect(getProvider('speka')!.validateKey('test-key')).rejects.toMatchObject({ status, retryAfterMs: 17_000 });
   });
 
   it('does not accept a malformed validation response', async () => {

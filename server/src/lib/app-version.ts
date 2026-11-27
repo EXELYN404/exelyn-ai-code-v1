@@ -27,7 +27,6 @@ function readVersion(file: string): string | null {
     return null;
   }
 }
-
 function findDesktopVersion(): string | null {
   let dir: string;
   try {
@@ -44,7 +43,6 @@ function findDesktopVersion(): string | null {
   }
   return null;
 }
-
 let cached: string | null | undefined;
 
 /** The released app version, or null when it cannot be established honestly. */

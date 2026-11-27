@@ -20,13 +20,12 @@ export abstract class SearchOnlyProvider extends BaseProvider {
       { status: 422 },
     );
   }
-
-  async chatCompletion(_apiKey: string, _messages: ChatMessage[], _modelId: string, _options?: CompletionOptions): Promise<ChatCompletionResponse> {
+async chatCompletion(_apiKey: string, _messages: ChatMessage[], _modelId: string, _options?: CompletionOptions): Promise<ChatCompletionResponse> {
     throw this.chatRefusal();
   }
 
   // eslint-disable-next-line require-yield -- a rejected async iterator: the throw surfaces on first next()
-  async *streamChatCompletion(_apiKey: string, _messages: ChatMessage[], _modelId: string, _options?: CompletionOptions): AsyncGenerator<ChatCompletionChunk> {
+async *streamChatCompletion(_apiKey: string, _messages: ChatMessage[], _modelId: string, _options?: CompletionOptions): AsyncGenerator<ChatCompletionChunk> {
     throw this.chatRefusal();
   }
 

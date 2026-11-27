@@ -66,7 +66,6 @@ interface SchemaRow {
   tbl_name: string;
   sql: string | null;
 }
-
 interface DatabaseSnapshot {
   async schema: SchemaRow[];
   rows: Record<string, unknown[]>;
@@ -230,7 +229,6 @@ async function runDownToBaseline(db: Database.Database): Promise<void> {
       .not.toEqual(before);
   }
 }
-
 async function getLatestAppliedMigrationName(db: Database.Database): string {
   const row = await db.prepare(`
     SELECT filename
@@ -242,19 +240,16 @@ async function getLatestAppliedMigrationName(db: Database.Database): string {
   if (!row) throw new Error('No applied migrations found');
   return row.filename;
 }
-
 async function getAppliedMigrationNames(db: Database.Database): string[] {
   return getMigrationStatuses(db)
     .filter(status => status.status === 'applied')
     .map(status => status.filename);
 }
-
 async function getPendingMigrationNames(db: Database.Database): string[] {
   return getMigrationStatuses(db)
     .filter(status => status.status === 'pending')
     .map(status => status.filename);
 }
-
 async function getEnabledZenDeadPromoCount(db: Database.Database): number {
   const row = await db.prepare(`
     SELECT COUNT(*) AS count
@@ -266,7 +261,6 @@ async function getEnabledZenDeadPromoCount(db: Database.Database): number {
 
   return row.count;
 }
-
 async function snapshotSchema(db: Database.Database): SchemaRow[] {
   return await db.prepare(`
     SELECT type, name, tbl_name, sql
@@ -276,7 +270,6 @@ async function snapshotSchema(db: Database.Database): SchemaRow[] {
      ORDER BY type, name
   `).all() as SchemaRow[];
 }
-
 async function snapshotAppState(db: Database.Database): DatabaseSnapshot {
   const tableNames = getAppTableNames(db);
   const rows: Record<string, unknown[]> = {};
@@ -290,7 +283,6 @@ async function snapshotAppState(db: Database.Database): DatabaseSnapshot {
     rows,
   };
 }
-
 async function getAppTableNames(db: Database.Database): string[] {
   const rows = await db.prepare(`
     SELECT name
@@ -303,7 +295,6 @@ async function getAppTableNames(db: Database.Database): string[] {
 
   return rows.map(row => row.name);
 }
-
 async function snapshotTableRows(db: Database.Database, tableName: string): unknown[] {
   const columns = await db.prepare(`PRAGMA table_info(${quoteIdentifier(tableName)})`).all() as { name: string }[];
   const orderBy = columns.map(column => quoteIdentifier(column.name)).join(', ');
@@ -314,7 +305,6 @@ async function snapshotTableRows(db: Database.Database, tableName: string): unkn
      ORDER BY ${orderBy}
   `).all() as unknown[];
 }
-
 async function hasTable(db: Database.Database, tableName: string): boolean {
   const row = await db.prepare(`
     SELECT name
@@ -325,7 +315,6 @@ async function hasTable(db: Database.Database, tableName: string): boolean {
 
   return Boolean(row);
 }
-
 async function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`;
 }

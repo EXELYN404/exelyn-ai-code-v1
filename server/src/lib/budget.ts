@@ -83,7 +83,6 @@ export function normalizeBudgetInput(raw: string | undefined | null): string | n
   }
   return parseBudget(s) > 0 ? s : null;
 }
-
 export const BUDGET_INPUT_ERROR = 'monthlyTokenBudget must be a token count such as 30M, 500K/day or 30000000';
 // Sort score for the "budget" preset on the fallback/profiles dashboards.
 // Shares parseBudget so rate-limit labels can't masquerade as budgets: the

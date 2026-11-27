@@ -52,7 +52,6 @@ export interface RestrictOptions {
    *  lookup once. Tests pass it to skip the `whoami` round trip entirely. */
   ownerSid?: string | null;
 }
-
 const EXEC_TIMEOUT_MS = 5_000;
 
 /** SYSTEM and the local Administrators group, as well-known SIDs. Referenced by
@@ -70,7 +69,6 @@ const defaultExecFileSync: ExecFileSyncLike = (file, args, options) =>
 function system32(binary: string): string {
   return path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', binary);
 }
-
 let cachedOwnerSid: string | null | undefined;
 
 /**
@@ -158,8 +156,7 @@ function restrict(
       return false;
     }
   }
-
-  const ownerSid = opts?.ownerSid !== undefined
+const ownerSid = opts?.ownerSid !== undefined
     ? opts.ownerSid
     : resolveOwnerSid(exec, opts?.execFileSync === undefined);
   if (!ownerSid) return false;

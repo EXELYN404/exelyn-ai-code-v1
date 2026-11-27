@@ -39,7 +39,6 @@ async function request(
 
   return { status: res.status, body: json, raw };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -126,7 +125,6 @@ async function sseResponseUsageOnContentFrame() {
     headers: new Headers(),
   };
 }
-
 async function usageFrames(raw: string) {
   return raw
     .split('\n\n')
@@ -138,7 +136,7 @@ async function usageFrames(raw: string) {
 }
 
 describe('Streaming usage-frame fallback injection', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

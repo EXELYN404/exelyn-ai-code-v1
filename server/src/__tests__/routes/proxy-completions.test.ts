@@ -25,11 +25,9 @@ async function request(app: Express, method: string, path: string, body?: any, h
 
   return { status: res.status, body: json, headers: res.headers, raw: data };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
-
 async function seedGroqKey() {
   const db = getDb();
   const key = encrypt('gsk_completion_test');
@@ -40,7 +38,7 @@ async function seedGroqKey() {
 }
 
 describe('POST /v1/completions', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -186,8 +184,7 @@ describe('POST /v1/completions', async () => {
 
     const { status, body } = await request(app, 'POST', '/v1/completions', {
       model: 'auto',
-      prompt: 'function demo() {',
-      async max_tokens: 16,
+      prompt: 'function demo() {', max_tokens: 16,
       stop: ['\n', '}', ';', '<|end|>', '<|fim_suffix|>', '<|fim_middle|>'],
     }, authHeaders());
 

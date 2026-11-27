@@ -16,7 +16,6 @@ import type { RouteResult } from '../../services/router.js';
  * handed only the scraps a ladder left is not benched, one that stayed silent
  * for most of the whole budget is.
  */
-
 let keySeq = 900;
 async function leasedRoute(): { route: RouteResult; keyId: number } {
   const keyId = ++keySeq;
@@ -37,7 +36,6 @@ async function leasedRoute(): { route: RouteResult; keyId: number } {
     },
   };
 }
-
 async function hooks(state: FallbackState, overrides: Record<string, unknown>) {
   return {
     state,
@@ -310,11 +308,10 @@ describe('fallback loop per-attempt silent-window cap (#1960)', async () => {
   async function perAttemptAbort() {
     let ctrl = new AbortController();
     return {
-      current: () => ctrl,
-      async abortInFlight: vi.fn(async () => { ctrl.abort(newHedgeAbortError()); ctrl = new AbortController(); }),
+      current: () => ctrl, abortInFlight: vi.fn(async () => { ctrl.abort(newHedgeAbortError()); ctrl = new AbortController(); }),
     };
   }
-  async function stallOn(ctrl: AbortController): Promise<never> {
+async function stallOn(ctrl: AbortController): Promise<never> {
     return new Promise(async (_resolve, reject) => {
       ctrl.signal.addEventListener('abort', () => reject(newHedgeAbortError()), { once: true });
     });

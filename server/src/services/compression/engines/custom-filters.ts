@@ -22,7 +22,6 @@ function readFilterFile(file: string): ToolFilterRule[] {
     return [];
   }
 }
-
 export function loadCustomFilters(trustProjectFilters: boolean): ToolFilterRule[] {
   const key = `${process.cwd()}:${trustProjectFilters}`;
   if (key === cacheKey) return cached;
@@ -42,7 +41,6 @@ export function loadCustomFilters(trustProjectFilters: boolean): ToolFilterRule[
   cached = filters.slice(0, 100);
   return cached;
 }
-
 export function _clearCustomFilterCacheForTesting(): void {
   cacheKey = '';
   cached = [];

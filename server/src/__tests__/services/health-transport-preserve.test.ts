@@ -43,8 +43,7 @@ describe('transport errors do not demote a key', async () => {
     `).run(id, `preserve-${id}`, enc.encrypted, enc.iv, enc.authTag, status);
     return id;
   }
-
-  async function statusOf(id: number): string {
+async function statusOf(id: number): string {
     return (getDb().prepare('SELECT status FROM api_keys WHERE id = ?').get(id) as { async status: string }).status;
   }
 
@@ -106,8 +105,7 @@ describe('markKeyHealthyFromRequest', async () => {
     `).run(id, `heal-${id}`, enc.encrypted, enc.iv, enc.authTag, status);
     return id;
   }
-
-  async function row(id: number): { status: string; last_health_error: string | null } {
+async function row(id: number): { status: string; last_health_error: string | null } {
     return getDb().prepare('SELECT status, last_health_error FROM api_keys WHERE id = ?').get(id) as any;
   }
 

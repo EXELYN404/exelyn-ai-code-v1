@@ -27,7 +27,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(raw); } catch { /* SSE or empty body */ }
   return { status: res.status, body: json, headers: res.headers, raw };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${await getUnifiedApiKey()}` };
 }
@@ -90,7 +89,7 @@ async function mockGroq(content: string, streamOpts: { finish?: string; failMidS
 }
 
 describe('Response cache (proxy integration)', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -327,7 +326,7 @@ describe('Response cache (proxy integration)', async () => {
     mockGroq('four');
     await chat();        // MISS, populates
     await chat();        // HIT (1 hit, saves 5 prompt + 3 completion tokens)
-    const stats = await request(app, 'GET', '/api/cache/stats');
+const stats = await request(app, 'GET', '/api/cache/stats');
     expect(stats.status).toBe(200);
     expect(stats.body.enabled).toBe(true);
     expect(stats.body.entries).toBe(1);

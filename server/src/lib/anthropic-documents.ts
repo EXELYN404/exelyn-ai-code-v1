@@ -39,13 +39,11 @@ export interface DocumentBlockOk {
   /** The text block body to substitute for the document block. */
   text: string;
 }
-
 export interface DocumentBlockRejected {
   ok: false;
   /** Caller-facing reason, already phrased to slot into an error response. */
   reason: string;
 }
-
 export type DocumentBlockResult = DocumentBlockOk | DocumentBlockRejected;
 
 /**
@@ -110,8 +108,7 @@ export function convertDocumentBlock(block: unknown): DocumentBlockResult {
   if (!source || typeof source !== 'object') {
     return { ok: false, reason: 'a document block without a `source`' };
   }
-
-  const sourceType = typeof source.type === 'string' ? source.type : '';
+const sourceType = typeof source.type === 'string' ? source.type : '';
 
   if (!TEXTUAL_SOURCE_TYPES.has(sourceType)) {
     const mediaType = typeof source.media_type === 'string' ? source.media_type : '';
@@ -121,16 +118,14 @@ export function convertDocumentBlock(block: unknown): DocumentBlockResult {
       reason: `a document block of type ${mediaType || sourceType || 'unknown'}`,
     };
   }
-
-  const body = sourceType === 'text'
+const body = sourceType === 'text'
     ? (typeof source.data === 'string' ? source.data : '')
     : textFromContentSource(source.content);
 
   if (body.trim().length === 0) {
     return { ok: false, reason: 'a document block whose text source is empty' };
   }
-
-  const tag = fenceTag(body);
+const tag = fenceTag(body);
   const title = labelTitle((block as any)?.title);
   return { ok: true, text: `<${tag} title="${title}">\n${body}\n</${tag}>` };
 }

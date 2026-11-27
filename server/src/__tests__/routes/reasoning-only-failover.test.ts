@@ -81,7 +81,6 @@ function* reasoningThenTextTurn() {
   yield { choices: [{ delta: { content: 'the answer' } }] };
   yield { choices: [{ delta: {}, finish_reason: 'stop' }] };
 }
-
 async function insertKey(label: string): void {
   const db = getDb();
   const { encrypted, iv, authTag } = encrypt('test-key');
@@ -90,7 +89,6 @@ async function insertKey(label: string): void {
     VALUES ('groq', ?, ?, ?, ?, 'healthy', 1)
   `).run(label, encrypted, iv, authTag);
 }
-
 let builtApp: Express;
 const app = () => builtApp;
 
@@ -185,7 +183,7 @@ describe('long reasoning commits and keeps the stream alive (#1642)', async () =
     skew += 16_000;
     yield { choices: [{ delta: { reasoning_content: 'still thinking' } }] };
     if (answer) yield { choices: [{ delta: { content: answer } }] };
-    yield { choices: [{ delta: {}, async finish_reason: 'stop' }] };
+    yield { choices: [{ delta: {}, finish_reason: 'stop' }] };
   }
 
   beforeEach(async () => {
@@ -246,7 +244,7 @@ describe('long reasoning commits and keeps the stream alive (#1642)', async () =
       yield { choices: [{ delta: { reasoning_content: 'still thinking' } }] };
       if (prefix) yield { choices: [{ delta: { content: prefix } }] };
       yield { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_1', function: { name: 'lookup', arguments: '{}' } }] } }] };
-      yield { choices: [{ delta: {}, async finish_reason: 'tool_calls' }] };
+      yield { choices: [{ delta: {}, finish_reason: 'tool_calls' }] };
     }
     afterEach(async () => { getDb().prepare('DELETE FROM settings WHERE key = ?').run(TOOL_ARGUMENT_VALIDATION_SETTING); });
 

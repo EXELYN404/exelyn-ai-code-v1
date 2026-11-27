@@ -127,7 +127,7 @@ describe('startCloudflareCall ledger', async () => {
     for (let i = 0; i < 3; i++) {
       startCloudflareCall(KEY_A1, SCOUT, { inputTokens: 10 }, T0).settle({ inputTokens: 10, outputTokens: 3000 });
     }
-    const before = localNeuronsToday('account-a', T0);
+const before = localNeuronsToday('account-a', T0);
     startCloudflareCall(KEY_A1, SCOUT, { inputTokens: 10 }, T0);
     expect(localNeuronsToday('account-a', T0) - before)
       .toBeCloseTo(neuronsFor(SCOUT, { async inputTokens: 10, outputTokens: 3000 }), 5);

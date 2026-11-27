@@ -27,7 +27,6 @@ async function request(app: Express, method: string, path: string, body?: any, h
   try { json = JSON.parse(data); } catch { /* SSE / non-JSON */ }
   return { status: res.status, body: json, headers: res.headers };
 }
-
 async function authHeaders() {
   return { Authorization: `Bearer ${getUnifiedApiKey()}` };
 }
@@ -44,7 +43,6 @@ async function addModel(platform: string, modelId: string, displayName: string, 
   db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(id, priority);
   return id;
 }
-
 async function addKey(platform: string): void {
   const db = getDb();
   const { encrypted, iv, authTag } = encrypt(`test-key-${platform}`);
@@ -125,7 +123,7 @@ describe('Model unification (group the same model across providers)', async () =
 
   it('pinning the canonical id fails over across providers (Groq 429 → Cerebras)', async () => {
     const orig = global.fetch;
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com')) return new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 });
       if (u.includes('api.cerebras.ai')) return completion('tum-cerebras', 'answer from cerebras');
@@ -152,7 +150,7 @@ describe('Model unification (group the same model across providers)', async () =
       db.prepare('UPDATE fallback_config SET priority = ? WHERE model_db_id = ?').run(p, modelDbId);
     // Both providers stay healthy throughout, so the only thing that can move the
     // route between turns is stickiness — never a cooldown.
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com')) return completion('tum-groq', 'from groq');
       if (u.includes('api.cerebras.ai')) return completion('tum-cerebras', 'from cerebras');
@@ -202,7 +200,7 @@ describe('Model unification (group the same model across providers)', async () =
         db.prepare('UPDATE fallback_config SET priority = ? WHERE model_db_id = ?').run(priority, id);
       const originalFetch = global.fetch;
       const upstreamBodies: any[] = [];
-      vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+      vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
         const u = String(url);
         if (u.includes('api.groq.com') || u.includes('api.cerebras.ai')) {
           upstreamBodies.push(JSON.parse(init.body));
@@ -226,7 +224,7 @@ describe('Model unification (group the same model across providers)', async () =
       for (let i = 0; i < 8; i += 1) {
         conversation.push({ role: 'assistant', content: 'answer' }, { role: 'user', content: 'continue' });
       }
-      const next = await request(app, 'POST', '/v1/chat/completions', {
+const next = await request(app, 'POST', '/v1/chat/completions', {
         model: 'test-unify-model', messages: conversation,
       }, headers);
       expect(next.status).toBe(200);
@@ -237,7 +235,7 @@ describe('Model unification (group the same model across providers)', async () =
 
   it.each([
     ['/v1/messages', (model: string, msgs: { role: string; content: string }[]) => ({ model, max_tokens: 64, messages: msgs })],
-    ['/v1/responses', (model: string, msgs: { role: string; content: string }[]) => ({ model, async input: msgs })],
+    ['/v1/responses', (model: string, msgs: { role: string; content: string }[]) => ({ model, input: msgs })],
   ] as const)('keeps the sticky group member on %s when compression ages the first user turn', async (path, body) => {
     setCompressionConfig({ mode: 'aggressive' });
     const db = getDb();
@@ -248,7 +246,7 @@ describe('Model unification (group the same model across providers)', async () =
     const originalFetch = global.fetch;
     const upstreamBodies: any[] = [];
     const served: string[] = [];
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com') || u.includes('api.cerebras.ai')) {
         upstreamBodies.push(JSON.parse(init.body));
@@ -272,7 +270,7 @@ describe('Model unification (group the same model across providers)', async () =
     for (let i = 0; i < 8; i += 1) {
       conversation.push({ role: 'assistant', content: 'answer' }, { role: 'user', content: 'continue' });
     }
-    const next = await request(app, 'POST', path, body('test-unify-model', conversation), authHeaders());
+const next = await request(app, 'POST', path, body('test-unify-model', conversation), authHeaders());
     expect(next.status).toBe(200);
     expect(JSON.stringify(upstreamBodies.at(-1).messages)).toContain('[compressed older turn]');
     expect(served.at(-1)).toBe(stuck);
@@ -294,7 +292,7 @@ describe('Model unification (group the same model across providers)', async () =
     db.prepare('UPDATE fallback_config SET priority = ? WHERE model_db_id = ?').run(-9, groq.id);
     const originalFetch = global.fetch;
     let secondTurn = false;
-    let async fallbackBody: any;
+    let fallbackBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.cerebras.ai')) {
@@ -338,7 +336,7 @@ describe('Model unification (group the same model across providers)', async () =
     addKey('opencode');
     const originalFetch = global.fetch;
     let turn = 0;
-    let async nextBody: any;
+    let nextBody: any;
     vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       if (String(url).includes('opencode.ai')) {
         turn += 1;
@@ -361,7 +359,7 @@ describe('Model unification (group the same model across providers)', async () =
     for (let i = 0; i < 8; i += 1) {
       conversation.push({ role: 'assistant', content: 'answer' }, { role: 'user', content: 'continue' });
     }
-    const next = await request(app, 'POST', '/v1/chat/completions', {
+const next = await request(app, 'POST', '/v1/chat/completions', {
       model: 'opencode:compression-reasoning-model', messages: conversation,
     }, authHeaders());
     expect(next.status).toBe(200);
@@ -371,7 +369,7 @@ describe('Model unification (group the same model across providers)', async () =
 
   it('an old per-provider model_id still routes and now fails over within the group', async () => {
     const orig = global.fetch;
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com')) return new Response('{}', { status: 429 });
       if (u.includes('api.cerebras.ai')) return completion('tum-cerebras', 'answer from cerebras');
@@ -390,7 +388,7 @@ describe('Model unification (group the same model across providers)', async () =
 
   it('returns 429 (never a different model) when all of the group\'s providers are down', async () => {
     const orig = global.fetch;
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com') || u.includes('api.cerebras.ai')) {
         return new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 });
@@ -409,7 +407,7 @@ describe('Model unification (group the same model across providers)', async () =
 
   it('pinning "platform:model_id" hard-pins that provider — no cross-provider failover (#580)', async () => {
     const orig = global.fetch;
-    vi.spyOn(global, 'fetch').mockImplementation(async (async url: any, init?: any) => {
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init?: any) => {
       const u = String(url);
       if (u.includes('api.groq.com')) return new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 });
       if (u.includes('api.cerebras.ai')) return completion('tum-cerebras', 'from cerebras');

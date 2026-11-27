@@ -45,7 +45,6 @@ async function route(): RouteResult {
     tpdLimit: null,
   };
 }
-
 const tpmLimit = () =>
   (await getDb().prepare('SELECT tpm_limit FROM models WHERE id = ?').get(model.id) as { async tpm_limit: number | null }).tpm_limit;
 

@@ -25,11 +25,9 @@ export function generateResetCode(accountEmail?: string | null): string {
   console.log('');
   return code;
 }
-
 export function getResetCode(): string | null {
   return _code.get();
 }
-
 export function clearResetCode(): void {
   _code.clear();
   mintedAtMs = 0;

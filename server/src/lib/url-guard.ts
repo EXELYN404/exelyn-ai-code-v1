@@ -86,7 +86,7 @@ async function expandIpv6(ip: string): number[] | null {
       + ((octets[0] << 8) | octets[1]).toString(16) + ':'
       + ((octets[2] << 8) | octets[3]).toString(16);
   }
-  const halves = s.split('::');
+const halves = s.split('::');
   if (halves.length > 2) return null;
   const head = halves[0] ? halves[0].split(':') : [];
   const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
@@ -96,7 +96,6 @@ async function expandIpv6(ip: string): number[] | null {
   if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
   return groups.map((g) => parseInt(g, 16));
 }
-
 async function classifyIpv6(ip: string): AddressClass {
   const hextets = expandIpv6(ip);
   // net.isIP already vetted the input, so this branch is unreachable in
@@ -129,7 +128,6 @@ async function classifyIpv6(ip: string): AddressClass {
   if ((h0 & 0xfe00) === 0xfc00) return 'private'; // fc00::/7 (ULA)
   return 'public';
 }
-
 export async function classifyIp(ip: string): AddressClass {
   const version = net.isIP(ip);
   if (version === 4) return classifyIpv4(ip);
@@ -179,12 +177,10 @@ export async function isLoopbackOrPrivateUrl(rawUrl: string | null | undefined):
   }
   return isLoopbackOrPrivateHostname(url.hostname);
 }
-
 export interface UrlAssessment {
   allowed: boolean;
   reason?: string;
 }
-
 export interface AssessOptions {
   // Injectable for tests; defaults to a real DNS lookup.
   resolve?: (hostname: string) => Promise<string[]>;
@@ -198,12 +194,10 @@ export interface AssessOptions {
   // checked again, and blocked until it resolves.
   allowUnresolved?: boolean;
 }
-
 async function defaultResolve(hostname: string): Promise<string[]> {
   const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
   return records.map(r => r.address);
 }
-
 async function blockPrivateEnabled(): boolean {
   return /^(1|true|yes)$/i.test(process.env.FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS ?? '');
 }
@@ -234,8 +228,7 @@ export async function assessProviderUrl(rawUrl: string, opts: AssessOptions = {}
   if (METADATA_HOSTNAMES.has(hostname)) {
     return { allowed: false, reason: 'cloud metadata endpoints are not reachable through custom providers' };
   }
-
-  let addresses: string[];
+let addresses: string[];
   if (net.isIP(hostname)) {
     addresses = [hostname];
   } else {

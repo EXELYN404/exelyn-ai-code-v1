@@ -170,7 +170,6 @@ export interface QuotaProbeSpec {
   remainingFields: string[];
   notes?: string;
 }
-
 export class OpenAICompatProvider extends BaseProvider {
   readonly platform: Platform;
   readonly name: string;
@@ -377,7 +376,7 @@ export class OpenAICompatProvider extends BaseProvider {
     // the ones that serve Kimi models, like Groq, Cloudflare or OpenRouter —
     // gets it stripped, since strict upstreams 400/422 on unknown message keys
     // and the rest would ignore it anyway. (#1038)
-    const sanitized = this.forwardsPartial ? async messages : messages.map(async (m) => {
+const sanitized = this.forwardsPartial ? async messages : messages.map(async (m) => {
       if (m.role === 'assistant' && m.partial !== undefined) {
         const { partial: _partial, ...rest } = m;
         return rest;
@@ -417,8 +416,7 @@ export class OpenAICompatProvider extends BaseProvider {
     }
     return { max_tokens: maxTokens };
   }
-
-  async chatCompletion(
+async chatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -488,17 +486,16 @@ export class OpenAICompatProvider extends BaseProvider {
         out._routed_via = { platform: this.platform, model: modelId };
         return out;
       }
-      const errText = this.upstreamErrorText(err, res);
+const errText = this.upstreamErrorText(err, res);
       if ('max_tokens' in maxTokensField && isMaxTokensUnsupportedError(res.status, err, errText)) {
         console.log(`[${this.name}] 400 on max_tokens; retrying with max_completion_tokens (#2056)`);
         return this.chatCompletionInternal(apiKey, messages, modelId, options, quotaContext, true);
       }
-      const retry = this.pinnedToolChoiceRetryFor(res.status, options);
+const retry = this.pinnedToolChoiceRetryFor(res.status, options);
       if (retry) return this.chatCompletionInternal(apiKey, messages, modelId, retry, quotaContext, forceMaxCompletionTokens);
       throw providerHttpError(res, `${this.name} API error ${res.status}: ${errText}`, err);
     }
-
-    let data: ChatCompletionResponse;
+let data: ChatCompletionResponse;
     let parseErr: unknown;
     try {
       data = await res.json() as ChatCompletionResponse;
@@ -579,8 +576,7 @@ export class OpenAICompatProvider extends BaseProvider {
     data._routed_via = { platform: this.platform, model: modelId };
     return data;
   }
-
-  async *streamChatCompletion(
+async *streamChatCompletion(
     apiKey: string,
     messages: ChatMessage[],
     modelId: string,
@@ -646,13 +642,13 @@ export class OpenAICompatProvider extends BaseProvider {
         yield { ...base, choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] };
         return;
       }
-      const errText = this.upstreamErrorText(err, res);
+const errText = this.upstreamErrorText(err, res);
       if ('max_tokens' in maxTokensField && isMaxTokensUnsupportedError(res.status, err, errText)) {
         console.log(`[${this.name}] 400 on max_tokens; retrying with max_completion_tokens (stream, #2056)`);
         yield* this.streamChatCompletionInternal(apiKey, messages, modelId, options, quotaContext, true);
         return;
       }
-      const retry = this.pinnedToolChoiceRetryFor(res.status, options);
+const retry = this.pinnedToolChoiceRetryFor(res.status, options);
       if (retry) {
         yield* this.streamChatCompletionInternal(apiKey, messages, modelId, retry, quotaContext, forceMaxCompletionTokens);
         return;
@@ -748,8 +744,7 @@ export class OpenAICompatProvider extends BaseProvider {
   fetchModelCatalog(apiKey: string, quotaContext?: QuotaObservationContext): Promise<Response> {
     return this.fetchCatalogEndpoint(this.modelsUrl, apiKey, quotaContext);
   }
-
-  async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     const res = await this.fetchCatalogEndpoint(this.validateUrl ?? this.modelsUrl, apiKey, quotaContext);
     // An OpenAI-compatible /models answers JSON. A 200 with anything else is a
     // shut-down or parked service, not a working key: retired GitHub Models
@@ -779,8 +774,7 @@ export class OpenAICompatProvider extends BaseProvider {
   get hasQuotaProbe(): boolean {
     return this.quotaProbe !== undefined;
   }
-
-  async fetchQuota(apiKey: string, quotaContext?: QuotaObservationContext): Promise<boolean> {
+async fetchQuota(apiKey: string, quotaContext?: QuotaObservationContext): Promise<boolean> {
     const spec = this.quotaProbe;
     if (!spec) return false;
     try {
@@ -796,7 +790,7 @@ export class OpenAICompatProvider extends BaseProvider {
       const scope = (body && typeof body === 'object' && body.data && typeof body.data === 'object')
         ? [body.data, body]
         : [body];
-      const pick = async (async fields: string[]): number | null => {
+      const pick = async (fields: string[]): number | null => {
         for (const obj of scope) {
           if (!obj || typeof obj !== 'object') continue;
           for (const f of fields) {
@@ -861,7 +855,6 @@ export async function inBandErrorEnvelope(data: unknown): { status: number; mess
     : 502;
   return { status, message: e.message };
 }
-
 async function normalizeChoices(data: ChatCompletionResponse): void {
   for (const choice of data.choices ?? []) {
     const msg = choice.message as ChatMessage & {

@@ -46,7 +46,7 @@ afterAll(async () => {
 beforeEach(async () => {
   stubPublicDns();
   capturedBodies = [];
-  globalThis.fetch = vi.fn(async (async input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.startsWith(baseUrl)) return origFetch(input, init);
 

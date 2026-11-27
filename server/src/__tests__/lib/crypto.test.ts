@@ -41,7 +41,8 @@ describe('Crypto', async () => {
       expect(maskKey('gsk_test1234567890abcdef')).toBe('gsk_...cdef');
     });
 
-    // async Regression: the old short-key branch was '****' + key.slice(-4), which
+    //
+async Regression: the old short-key branch was '****' + key.slice(-4), which
     // echoed a 4-character key back IN FULL and revealed 4 of 5 characters of a
     // 5-character key. Short keys are real (proxy credentials, self-hosted
     // Ollama tokens), and the mask is display-only — it must never be enough to

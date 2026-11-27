@@ -9,7 +9,7 @@ const ORIGINAL_KUBERNETES_SERVICE_HOST = process.env.KUBERNETES_SERVICE_HOST;
 const ORIGINAL_STDOUT_TTY = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
 
 describe('legacy baseline unified API key output', async () => {
-  let async output: string[];
+  let output: string[];
 
   beforeEach(async () => {
     output = [];
@@ -104,14 +104,12 @@ async function runBaselineAndReadKey(): string {
     db.close();
   }
 }
-
 async function setStdoutTTY(value: boolean): void {
   Object.defineProperty(process.stdout, 'isTTY', {
     configurable: true,
     value,
   });
 }
-
 async function restoreEnv(name: string, value: string | undefined): void {
   if (value === undefined) delete process.env[name];
   else process.env[name] = value;

@@ -21,7 +21,6 @@ function addKey(platform: string, raw = `${platform}-test-key`): void {
     VALUES (?, 'fusion-decision', ?, ?, ?, 'healthy', 1)
   `).run(platform, encrypted, iv, authTag);
 }
-
 function addModel(modelId: string, sizeLabel: string, speedRank: number): void {
   const db = getDb();
   const id = Number(db.prepare(`
@@ -35,7 +34,6 @@ function addModel(modelId: string, sizeLabel: string, speedRank: number): void {
     db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority, enabled) VALUES (?, ?, ?, 1)').run(Number(profile.value), id, id);
   }
 }
-
 function seedHistory(modelId: string, latencyMs: number, ttfbMs: number): void {
   const insert = getDb().prepare(`
     INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, ttfb_ms)

@@ -64,7 +64,6 @@ export interface QuotaForecastEntry {
    *  regardless. */
   estimated_exhaustion_at: string | null;
 }
-
 function secondsUntilReset(resetAt: string | null): number | null {
   if (!resetAt) return null;
   const ms = new Date(resetAt).getTime() - Date.now();
@@ -79,7 +78,6 @@ export interface RecentQuotaActivity {
   pool: string;
   count: number;
 }
-
 export function getRecentQuotaActivity(now: number): RecentQuotaActivity[] {
   const sqliteUtc = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
   const since = sqliteUtc(now - RATE_OBSERVATION_WINDOW_MINUTES * 60_000);
@@ -93,7 +91,6 @@ export function getRecentQuotaActivity(now: number): RecentQuotaActivity[] {
   return rows.map(row => ({ platform: row.platform, keyId: row.keyId,
     pool: inferPoolForPlatform(row.platform, row.modelId), count: Number(row.count) }));
 }
-
 export function estimateExhaustionAt(
   remaining: number,
   ratePerMin: number | null,
@@ -115,7 +112,6 @@ export function estimateExhaustionAt(
   if (!Number.isFinite(ms) || Number.isNaN(resetMs) || ms >= resetMs || ms <= now) return null;
   return new Date(ms).toISOString();
 }
-
 function entryFor(row: QuotaObservationView, ratePerMin: number | null, now: number): QuotaForecastEntry | null {
   // Only request-based windows are predictable from quota headers; token pools
   // reset semantics vary too much across providers to forecast honestly.
@@ -173,7 +169,7 @@ export function getQuotaForecast(
     const identity = JSON.stringify([row.platform, row.pool, row.keyId]);
     counts.set(identity, (counts.get(identity) ?? 0) + row.count);
   }
-  const poolKeys = new Map<string, Set<string>>();
+const poolKeys = new Map<string, Set<string>>();
   for (const row of rows) {
     if (row.metric !== 'requests') continue;
     const pool = JSON.stringify([row.platform, row.quotaPoolKey]);

@@ -34,7 +34,6 @@ async function openAiJsonResponse(): any {
     headers: new Headers(),
   };
 }
-
 async function geminiJsonResponse(): any {
   return {
     ok: true,
@@ -46,7 +45,6 @@ async function geminiJsonResponse(): any {
     headers: new Headers(),
   };
 }
-
 async function hordeJsonResponse(): any {
   return {
     ok: true,

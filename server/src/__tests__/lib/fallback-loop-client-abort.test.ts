@@ -15,7 +15,6 @@ import type { RouteResult } from '../../services/router.js';
  * (#752) is a 'canceled' requests row, so the dashboard shows the request
  * happened; stats/scoring queries exclude that status everywhere.
  */
-
 let keySeq = 900;
 async function leasedRoute(): { route: RouteResult; keyId: number } {
   const keyId = ++keySeq;
@@ -36,11 +35,9 @@ async function leasedRoute(): { route: RouteResult; keyId: number } {
     },
   };
 }
-
 async function hooks(state: FallbackState, overrides: Record<string, unknown>) {
   return {
-    state,
-    async timeBudgetMs: 0,
+    state, timeBudgetMs: 0,
     logFailure: vi.fn(),
     onFatal: vi.fn(),
     onRoutingExhausted: vi.fn(),
@@ -99,8 +96,7 @@ describe('fallback loop on client abort', async () => {
       throw newClientAbortError();
     }
     await runFallbackLoop(hooks(state, {
-      route: () => route,
-      async dispatch: async () => {
+      route: () => route, dispatch: async () => {
         for await (const _chunk of abortedStream()) { /* pump until the abort */ }
         return 'done' as const;
       },
@@ -113,8 +109,7 @@ describe('fallback loop on client abort', async () => {
     const state = newFallbackState();
     const { route, keyId } = leasedRoute();
     await runFallbackLoop(hooks(state, {
-      route: () => route,
-      async dispatch: async () => { throw newClientAbortError(); },
+      route: () => route, dispatch: async () => { throw newClientAbortError(); },
     }));
 
     // No cooldown row: a vanished client is not a provider-health signal.
@@ -129,8 +124,7 @@ describe('fallback loop on client abort', async () => {
     const state = newFallbackState();
     const { route } = leasedRoute();
     await runFallbackLoop(hooks(state, {
-      route: () => route,
-      async dispatch: async () => { throw newClientAbortError(); },
+      route: () => route, dispatch: async () => { throw newClientAbortError(); },
     }));
 
     const row = await getDb().prepare(
@@ -157,8 +151,7 @@ describe('fallback loop on client abort', async () => {
     await runFallbackLoop(hooks(state, {
       maxRetries: 5,
       clientGone: () => gone,
-      route: () => leasedRoute().route,
-      async dispatch: async () => {
+      route: () => leasedRoute().route, dispatch: async () => {
         gone = true; // client vanishes during the first attempt
         return dispatch();
       },

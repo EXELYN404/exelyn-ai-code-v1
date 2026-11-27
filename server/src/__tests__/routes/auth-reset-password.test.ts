@@ -26,14 +26,12 @@ async function jump(ms: number) {
   clock += ms;
   vi.setSystemTime(clock);
 }
-
 async function makeApp(): Express {
   const app = express();
   app.use(express.json());
   app.use('/api/auth', authRouter);
   return app;
 }
-
 async function post(app: Express, path: string, body?: unknown) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -47,7 +45,6 @@ async function post(app: Express, path: string, body?: unknown) {
   server.close();
   return { status: res.status, body: data };
 }
-
 async function get(app: Express, path: string, token: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -63,7 +60,6 @@ async function forgot(app: Express) {
   jump(COOLDOWN_MS + 1_000);
   return post(app, '/api/auth/forgot-password');
 }
-
 const EMAIL = 'owner@example.test';
 const PASSWORD = 'original-password';
 
@@ -86,7 +82,7 @@ describe('forgot-password with no account', async () => {
 });
 
 describe('password reset by log code', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);

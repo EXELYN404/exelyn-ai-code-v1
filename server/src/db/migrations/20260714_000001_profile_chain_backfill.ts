@@ -36,7 +36,6 @@ export function up(db: Db): void {
     });
   }
 }
-
 export function down(db: Db): void {
   // Removing rows on downgrade would discard user-managed profile order and
   // enabled state. Older app versions ignore this marker, and the next upgrade

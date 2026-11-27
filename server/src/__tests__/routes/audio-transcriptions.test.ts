@@ -16,7 +16,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`): number {
   `).run(platform, encrypted, iv, authTag);
   return Number(row.lastInsertRowid);
 }
-
 async function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
@@ -38,7 +37,6 @@ async function seedTranscriptionModels(): void {
   insert.run('cloudflare', '@cf/openai/whisper', 'Whisper (Cloudflare Workers AI)', 3,
     JSON.stringify({ subtitleFormats: ['vtt'], requestStyle: 'binary' }));
 }
-
 interface MultipartOpts {
   file?: { bytes: Buffer; name: string; type?: string } | null;
   fields?: Record<string, string>;
@@ -70,11 +68,10 @@ async function postTranscription(app: Express, opts: MultipartOpts) {
   try { json = JSON.parse(raw); } catch {}
   return { status: res.status, body: json, raw, headers: res.headers };
 }
-
 const AUDIO = Buffer.from('RIFFfakewavbytes');
 
 describe('POST /v1/audio/transcriptions', async () => {
-  let async app: Express;
+  let app: Express;
 
   beforeEach(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
@@ -220,7 +217,7 @@ describe('POST /v1/audio/transcriptions', async () => {
   it('falls over to cloudflare when groq is rate-limited (429)', async () => {
     addKey('groq');
     addKey('cloudflare', 'acct123:token456');
-    globalThis.fetch = vi.fn(async (async url: any) => {
+    globalThis.fetch = vi.fn(async (url: any) => {
       if (String(url).includes('groq.com')) return jsonResponse({ error: { message: 'slow down' } }, 429);
       return jsonResponse({ result: { text: 'cf text' }, success: true });
     }) as any;

@@ -58,7 +58,7 @@ describe('learnContextWindowFromError (persistence)', () => {
     ).run(`m-${Math.random().toString(36).slice(2)}`, contextWindow);
     return info.lastInsertRowid as number;
   }
-  const windowOf = (id: number) =>
+const windowOf = (id: number) =>
     (getDb().prepare('SELECT context_window FROM models WHERE id = ?').get(id) as { context_window: number | null }).context_window;
   const tooLong = { message: "This endpoint's maximum context length is 262144 tokens. However, you requested about 404225 tokens." };
 
@@ -100,7 +100,7 @@ describe('learnContextWindowFromError with the refused request size (#1717)', ()
     ).run(`m-${Math.random().toString(36).slice(2)}`, contextWindow);
     return info.lastInsertRowid as number;
   }
-  const windowOf = (id: number) =>
+const windowOf = (id: number) =>
     (getDb().prepare('SELECT context_window FROM models WHERE id = ?').get(id) as { context_window: number | null }).context_window;
   const freeTier = { message: 'BazaarLink API error 400: This request is too large for a free tier' };
 

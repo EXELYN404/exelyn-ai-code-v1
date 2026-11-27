@@ -18,7 +18,6 @@ async function addKey(platform: string, raw = `${platform}-test-key`) {
     VALUES (?, 'test', ?, ?, ?, 'healthy', 1)
   `).run(platform, encrypted, iv, authTag);
 }
-
 async function addCustomKey(baseUrl: string, raw = 'custom-media-key'): number {
   const { encrypted, iv, authTag } = encrypt(raw);
   const row = getDb().prepare(`
@@ -27,7 +26,6 @@ async function addCustomKey(baseUrl: string, raw = 'custom-media-key'): number {
   `).run(encrypted, iv, authTag, baseUrl);
   return Number(row.lastInsertRowid);
 }
-
 async function addMedia(
   platform: string,
   modelId: string,
@@ -41,7 +39,6 @@ async function addMedia(
     VALUES (?, ?, ?, ?, ?, 1, '', ?, ?)
   `).run(platform, modelId, modelId, modality, priority, keyId, metaJson);
 }
-
 async function jsonResponse(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 }
@@ -181,7 +178,7 @@ describe('media service', async () => {
       addKey('nvidia');
       addKey('siliconflow');
     }
-    const limited = (ra?: string) => new Response('slow down', { status: 429, headers: ra ? { 'retry-after': ra } : {} });
+const limited = (ra?: string) => new Response('slow down', { status: 429, headers: ra ? { 'retry-after': ra } : {} });
     const byHost = (nvidia: () => Response, siliconflow: () => Response) =>
       vi.fn(async (url: string) => (String(url).includes('siliconflow') ? siliconflowasync () : nvidia())) as any;
 
@@ -336,7 +333,7 @@ describe('media service', async () => {
       addKey('nvidia');
       addMedia('siliconflow', 'flux-s', 'image', 2);
       addKey('siliconflow');
-      globalThis.fetch = vi.fn(async (async url: any) => {
+      globalThis.fetch = vi.fn(async (url: any) => {
         if (String(url).includes('nvidia')) return new Response('upstream boom', { status: 500 });
         return jsonResponse({ images: [{ url: 'ok' }] });
       }) as any;
@@ -380,7 +377,7 @@ describe('media service', async () => {
       for (const key of [first, second]) {
         registerCustomMediaModel(getDb(), key, { modelId: 'shared-image', displayName: null, modality: 'image' });
       }
-      const fetchMock = vi.fn(async (url: string) => String(url).includes(':8282/')
+const fetchMock = vi.fn(async (url: string) => String(url).includes(':8282/')
         ? new Response('unavailable', { status: 503 })
         : jsonResponse({ data: [{ url: 'https://example.test/image.png' }] }));
       globalThis.fetch = fetchMock as any;
@@ -556,7 +553,7 @@ describe('media service', async () => {
       const submitUrl = 'https://router.huggingface.co/fal-ai/fal-ai/ltx-video-v095?_subdomain=queue';
       const jobUrl = 'https://router.huggingface.co/fal-ai/fal-ai/ltx-video-v095/requests/job-1?_subdomain=queue';
       const statusUrl = 'https://router.huggingface.co/fal-ai/fal-ai/ltx-video-v095/requests/job-1/status?_subdomain=queue';
-      const fetchMock = vi.fn(async (async input: string | URL | Request) => {
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
         const url = String(input);
         if (url === submitUrl) {
           return jsonResponse({
@@ -611,7 +608,7 @@ describe('media service', async () => {
         addMedia('huggingface', 'Lightricks/LTX-Video-0.9.5', 'video', 1, null,
           JSON.stringify({ providerModelId: 'fal-ai/ltx-video-v095' }));
         addKey('huggingface', 'hf_test_token');
-        const fetchMock = vi.fn(async (async input: string | URL | Request) => {
+        const fetchMock = vi.fn(async (input: string | URL | Request) => {
           const url = String(input);
           if (url === submitUrl) {
             return jsonResponse({ request_id: 'job-1', status: 'IN_QUEUE',
@@ -624,7 +621,7 @@ describe('media service', async () => {
         globalThis.fetch = fetchMock as any;
         return fetchMock;
       }
-      const downloads = (m: ReturnType<typeof vi.fn>) =>
+const downloads = (m: ReturnType<typeof vi.fn>) =>
         m.mock.calls.map(c => String(c[0])).filter(u => !u.includes('huggingface.co'));
       const redirect = (to: string) => new Response(null, { status: 302, headers: { async location: to } });
 
@@ -709,7 +706,7 @@ describe('media service', async () => {
         JSON.stringify({ providerModelId: 'fal-ai/ltx-video-v095' }),
       );
       addKey('huggingface', 'hf_test_token');
-      const fetchMock = vi.fn(async (async input: string | URL | Request) => {
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
         const url = String(input);
         if (url.includes('requests/job-1?_subdomain=queue')) {
           return jsonResponse({ video: { url: 'http://169.254.169.254/latest/meta-data/' } });
@@ -834,7 +831,7 @@ describe('media service', async () => {
       expect(url).toBe('https://api.speechify.ai/v1/audio/speech');
       expect(new Headers(init?.headers).get('Speechify-Version')).toBe('2026-09-08');
       expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer speechify-test-key');
-      expect(JSON.parse(String(init?.body))).toEqual({ model, async input: 'Hello', voice_id: 'alec', audio_format: 'mp3' });
+      expect(JSON.parse(String(init?.body))).toEqual({ model, input: 'Hello', voice_id: 'alec', audio_format: 'mp3' });
     });
 
     it('Speechify preserves native voices and requested supported formats', async () => {
@@ -969,7 +966,7 @@ describe('media service', async () => {
       addMedia('google', 'gemini-2.5-flash-preview-tts', 'audio', 2);
       addKey('google');
       const pcm = Buffer.from([1, 2]);
-      const fetchMock = vi.fn(async (async url: string | URL | Request) => {
+      const fetchMock = vi.fn(async (url: string | URL | Request) => {
         if (String(url).includes('cloudflare.com')) {
           return new Response('temporarily unavailable', { status: 503 });
         }

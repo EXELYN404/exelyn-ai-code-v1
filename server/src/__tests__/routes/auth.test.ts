@@ -23,7 +23,7 @@ async function call(app: Express, method: string, path: string, body?: any, toke
 // Tests run in definition order against one shared in-memory DB, mirroring the
 // real bootstrap sequence: needs-setup → setup → gated access → login → logout.
 describe('Dashboard auth (#35)', async () => {
-  let async app: Express;
+  let app: Express;
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
     await initDb(':memory:');

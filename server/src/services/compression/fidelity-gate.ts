@@ -11,24 +11,20 @@ export interface FidelityResult {
   diffHunksPreserved: boolean;
   criticalLinesPreserved: boolean;
 }
-
 function unique(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))];
 }
-
 function survival(values: string[], output: string): number {
   const required = unique(values);
   if (required.length === 0) return 1;
   return required.filter(value => output.includes(value)).length / required.length;
 }
-
 function toolEnvelope(messages: ChatMessage[]): string[] {
   return messages.flatMap(message => [
     ...(message.tool_calls ?? []).map(call => JSON.stringify(call)),
     ...(message.tool_call_id ? [`result:${message.tool_call_id}`] : []),
   ]);
 }
-
 export function checkFidelity(before: ChatMessage[], after: ChatMessage[]): FidelityResult {
   const beforeChars = messageChars(before);
   const afterChars = messageChars(after);
@@ -54,14 +50,14 @@ export function checkFidelity(before: ChatMessage[], after: ChatMessage[]): Fide
     const text = allMessageText([message]);
     afterCounts.set(text, (afterCounts.get(text) ?? 0) + 1);
   }
-  const changed: string[] = [];
+const changed: string[] = [];
   for (const message of before) {
     const text = allMessageText([message]);
     const count = afterCounts.get(text) ?? 0;
     if (count > 0) afterCounts.set(text, count - 1);
     else changed.push(text);
   }
-  const input = changed.join('\n');
+const input = changed.join('\n');
   const output = allMessageText(after);
   // Numbers and JSON keys have their own deliberately shaped invariants below:
   // jsoncompact keeps a key in the table header (without its original colon),

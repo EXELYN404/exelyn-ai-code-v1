@@ -27,15 +27,12 @@ async function fakeRoute(provider: any) {
     platform: 'fake', displayName: 'Fake Model', rpdLimit: null, tpdLimit: null,
   };
 }
-
 async function jsonProvider(response: any) {
   return { async chatCompletion() { return response; }, async *streamChatCompletion(): AsyncGenerator<any> { /* unused */ } };
 }
-
 async function streamProvider(gen: () => AsyncGenerator<any>) {
   return { async chatCompletion() { throw new Error('nope'); }, streamChatCompletion: gen };
 }
-
 async function post(app: Express, body: any, key: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -51,7 +48,6 @@ async function post(app: Express, body: any, key: string) {
   try { json = JSON.parse(text); } catch { /* SSE */ }
   return { status: res.status, text, body: json };
 }
-
 async function sseEvents(text: string): Array<{ event: string; data: any }> {
   const events: Array<{ event: string; data: any }> = [];
   for (const block of text.split('\n\n')) {
@@ -65,7 +61,6 @@ async function sseEvents(text: string): Array<{ event: string; data: any }> {
   }
   return events;
 }
-
 const chunk = (delta: any, finish: string | null = null) => ({
   id: 'c1', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta, finish_reason: finish }],
 });
@@ -76,7 +71,7 @@ const WEATHER_TOOL = {
 };
 
 describe('/v1/messages shared-loop convergence', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -92,7 +87,7 @@ describe('/v1/messages shared-loop convergence', async () => {
   });
 
   it('exhaustion returns a 400 invalid_request_error when every provider rejected the request (drift #3)', async () => {
-    mockRouteRequest.mockImplementation(async (async _estimated: number, skipKeys?: Set<string>) => {
+    mockRouteRequest.mockImplementation(async (_estimated: number, skipKeys?: Set<string>) => {
       if (skipKeys?.size) throw Object.assign(new Error('All models exhausted'), { status: 429 });
       return fakeRoute({
         async chatCompletion() {
@@ -110,7 +105,7 @@ describe('/v1/messages shared-loop convergence', async () => {
   });
 
   it('exhaustion returns a 429 rate_limit_error (Anthropic-shaped) when every provider is rate-limited', async () => {
-    mockRouteRequest.mockImplementation(async (async _estimated: number, skipKeys?: Set<string>) => {
+    mockRouteRequest.mockImplementation(async (_estimated: number, skipKeys?: Set<string>) => {
       if (skipKeys?.size) throw Object.assign(new Error('All models exhausted'), { status: 429 });
       return fakeRoute({
         async chatCompletion() { throw Object.assign(new Error('Groq API error 429: rate limit'), { status: 429 }); },

@@ -35,7 +35,7 @@ async function unbornDataDir(): { dataDir: string; dbPath: string } {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'freeapi-hardening-parent-'));
   createdDirs.push(parent);
   const dataDir = path.join(parent, 'data');
-  return { dataDir, async dbPath: path.join(dataDir, 'freeapi.db') };
+  return { dataDir, dbPath: path.join(dataDir, 'freeapi.db') };
 }
 
 afterEach(async () => {
@@ -230,8 +230,7 @@ describe('WAL sidecars on a normal start', async () => {
     await db.exec('CREATE TABLE IF NOT EXISTS probe (id INTEGER PRIMARY KEY)');
     await db.exec('INSERT INTO probe (id) VALUES (1)');
   }
-
-  async function sidecars(dbPath: string): string[] {
+async function sidecars(dbPath: string): string[] {
     return ['-wal', '-shm'].map(s => `${dbPath}${s}`).filter(p => fs.existsSync(p));
   }
 

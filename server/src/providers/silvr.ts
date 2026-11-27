@@ -14,7 +14,7 @@ async function checkModel(requested: string, returned: unknown): void {
 export class SilvrProvider extends OpenAICompatProvider {
   constructor() { super({ platform: 'silvr', name: 'SilvR AI', baseUrl: SILVR_BASE_URL }); }
   override get supportsKeyValidation(): boolean { return false; }
-  async validateKey(): Promise<KeyValidationResult> {
+async validateKey(): Promise<KeyValidationResult> {
     throw new Error('SilvR key validity is established by the first completion, not its model list');
   }
   protected override fetchWithTimeout(url: string, init: RequestInit, timeoutMs?: number,

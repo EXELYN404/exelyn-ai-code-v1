@@ -23,7 +23,7 @@ async function request(app: Express, method: string, path: string, body: any, to
 }
 
 describe('/api/settings/enable-mcp', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
 
   beforeAll(async () => {
@@ -72,7 +72,7 @@ describe('/api/settings/enable-mcp', async () => {
 });
 
 describe('/mcp lifecycle gate (#925)', async () => {
-  let async app: Express;
+  let app: Express;
   let token: string;
   let unifiedKey: string;
 
@@ -134,8 +134,7 @@ describe('enable_mcp default seed (#925)', async () => {
     `);
     return db;
   }
-
-  async function stored(db: Database.Database): string | undefined {
+async function stored(db: Database.Database): string | undefined {
     const row = db.prepare("SELECT value FROM settings WHERE key = 'enable_mcp'").get() as { async value: string } | undefined;
     return row?.value;
   }

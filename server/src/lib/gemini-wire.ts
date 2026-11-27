@@ -18,12 +18,10 @@ export interface GeminiPart {
   thoughtSignature?: string;
   [key: string]: unknown;
 }
-
 export interface GeminiContent {
   role?: 'user' | 'model';
   parts?: GeminiPart[];
 }
-
 export interface GeminiInboundRequest {
   contents: GeminiContent[];
   systemInstruction?: { parts?: GeminiPart[] };
@@ -85,7 +83,6 @@ export function normalizeGeminiSchema(schema: unknown): unknown {
   if (nullable && typeof out.type === 'string') out.type = [out.type, 'null'];
   return out;
 }
-
 const UNSUPPORTED_SCHEMA_KEYS = new Set([
   '$schema', '$id', '$ref', '$defs', '$comment',
   'definitions',
@@ -117,7 +114,6 @@ interface CollapsedType {
   type?: string;
   nullable: boolean;
 }
-
 function collapseTypeUnion(value: unknown[], hasItems: boolean): CollapsedType {
   const names = value.filter((entry): entry is string => typeof entry === 'string');
   const nullable = names.some(name => name.toLowerCase() === 'null');
@@ -144,18 +140,15 @@ function resolvePointer(root: unknown, ref: string): unknown {
   }
   return node;
 }
-
 interface SanitizeContext {
   root: unknown;
   // Refs expanded on the current path, so a self-referential definition drops
   // out instead of recursing forever.
   expanding: ReadonlySet<string>;
 }
-
 export function sanitizeForGemini(schema: unknown): unknown {
   return sanitizeSchema(schema, false, { root: schema, expanding: new Set() });
 }
-
 function sanitizeSchema(schema: unknown, insidePropertiesMap: boolean, ctx: SanitizeContext): unknown {
   if (Array.isArray(schema)) return schema.map(value => sanitizeSchema(value, false, ctx));
   if (!schema || typeof schema !== 'object') return schema;
@@ -232,7 +225,7 @@ function normalizeArrayItems(
   if (Array.isArray(source.prefixItems)) {
     members.push(...(sanitizeSchema(source.prefixItems, false, ctx) as unknown[]));
   }
-  let single: Record<string, unknown> | undefined;
+let single: Record<string, unknown> | undefined;
   if (Array.isArray(merged.items)) members.push(...merged.items);
   else if (isSchemaObject(merged.items)) single = merged.items;
 
@@ -281,15 +274,12 @@ function mergeAllOf(branches: Record<string, unknown>[], own: Record<string, unk
   if (required.length > 0) result.required = required;
   return result;
 }
-
 function isSchemaObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
-
 function isArrayType(type: unknown): boolean {
   return typeof type === 'string' && type.toLowerCase() === 'array';
 }
-
 function serializeResponse(value: unknown): string {
   if (typeof value === 'string') return value;
   try {
@@ -298,14 +288,12 @@ function serializeResponse(value: unknown): string {
     return String(value);
   }
 }
-
 function systemText(system?: GeminiInboundRequest['systemInstruction']): string {
   return (system?.parts ?? [])
     .map(part => typeof part.text === 'string' ? part.text : '')
     .filter(Boolean)
     .join('\n');
 }
-
 export function geminiContentsToMessages(body: GeminiInboundRequest): ChatMessage[] {
   const messages: ChatMessage[] = [];
   // FIFO per name: parallel calls to the same tool without client-echoed ids
@@ -326,7 +314,7 @@ export function geminiContentsToMessages(body: GeminiInboundRequest): ChatMessag
       if (typeof part.text === 'string' && part.thought !== true) {
         textBlocks.push({ type: 'text', text: part.text });
       }
-      const inline = part.inlineData ?? (
+const inline = part.inlineData ?? (
         part.inline_data
           ? { mimeType: part.inline_data.mime_type, data: part.inline_data.data }
           : undefined
@@ -387,7 +375,6 @@ export function geminiContentsToMessages(body: GeminiInboundRequest): ChatMessag
   }
   return messages;
 }
-
 export function geminiToolsToChatTools(
   tools: GeminiInboundRequest['tools'],
 ): ChatToolDefinition[] | undefined {
@@ -408,7 +395,6 @@ export function geminiToolsToChatTools(
     }));
   return converted.length ? converted : undefined;
 }
-
 export function geminiToolChoice(config: GeminiInboundRequest['toolConfig']): ChatToolChoice | undefined {
   const fc = config?.functionCallingConfig;
   const mode = fc?.mode?.toUpperCase();
@@ -423,7 +409,6 @@ export function geminiToolChoice(config: GeminiInboundRequest['toolConfig']): Ch
   }
   return undefined;
 }
-
 export function geminiResponseFormat(
   config: GeminiInboundRequest['generationConfig'],
 ): ResponseFormat | undefined {
@@ -440,7 +425,6 @@ export function geminiResponseFormat(
   }
   return { type: 'json_object' };
 }
-
 export function effortFromGeminiThinking(
   config: GeminiInboundRequest['generationConfig'],
 ): ReasoningEffort | undefined {
@@ -454,7 +438,6 @@ export function effortFromGeminiThinking(
   if (budget < 16384) return 'medium';
   return 'high';
 }
-
 export function geminiFinishReason(
   finishReason: string | null,
   hasToolCalls = false,
@@ -469,7 +452,6 @@ export function geminiFinishReason(
       return 'STOP';
   }
 }
-
 export function geminiPartsFromResult(result: Pick<InboundChatResult, 'text' | 'reasoning' | 'toolCalls'>): GeminiPart[] {
   const parts: GeminiPart[] = [];
   if (result.reasoning) parts.push({ text: result.reasoning, thought: true });
@@ -492,7 +474,6 @@ export function geminiPartsFromResult(result: Pick<InboundChatResult, 'text' | '
   }
   return parts;
 }
-
 export function geminiResponseFromResult(result: InboundChatResult): Record<string, unknown> {
   return {
     candidates: [{

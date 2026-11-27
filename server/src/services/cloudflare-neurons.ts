@@ -47,7 +47,6 @@ export interface CloudflarePrice {
   perAudioMinute?: number;
   per1kChars?: number;
 }
-
 export const CLOUDFLARE_PRICES: Record<string, CloudflarePrice> = {
   '@cf/ai4bharat/indictrans2-en-indic-1B': { inputPerM: 0.342, outputPerM: 0.342 },
   '@cf/aisingapore/gemma-sea-lion-v4-27b-it': { inputPerM: 0.351, outputPerM: 0.555 },
@@ -126,7 +125,6 @@ export interface NeuronUsage {
   audioMinutes?: number;
   characters?: number;
 }
-
 const n = (v: number | undefined): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 
 /** Neurons Cloudflare charges for `usage` on `modelId`. */
@@ -145,7 +143,6 @@ export async function neuronsFor(modelId: string, usage: NeuronUsage): number {
   if (price.per1kChars !== undefined) usd += (n(usage.characters) / 1000) * price.per1kChars;
   return usd * NEURONS_PER_USD;
 }
-
 async function generatesTokens(modelId: string): boolean {
   const listed = CLOUDFLARE_PRICES[modelId];
   return listed ? listed.outputPerM !== undefined : true;
@@ -162,11 +159,9 @@ export async function getCloudflareDailyNeuronCap(): number | null {
   }
   return DEFAULT_CLOUDFLARE_DAILY_NEURON_CAP;
 }
-
 async function utcDay(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
-
 export async function msUntilUtcMidnight(now = Date.now()): number {
   const d = new Date(now);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - now;
@@ -187,7 +182,6 @@ async function ledgerReady(): boolean {
     return false;
   }
 }
-
 async function charge(day: string, account: string, modelId: string, delta: {
   calls?: number; settled?: number; input?: number; output?: number; neurons?: number;
 }): void {
@@ -212,7 +206,6 @@ export async function localNeuronsToday(account: string, now = Date.now()): numb
   `).get(utcDay(now), account, REMOTE_ROW) as { used: number };
   return row.used;
 }
-
 async function remoteNeuronsToday(account: string, now: number): number | null {
   const row = getDb().prepare(`
     SELECT remote_neurons FROM cloudflare_neuron_usage WHERE day = ? AND account_id = ? AND model_id = ?
@@ -224,7 +217,6 @@ async function remoteNeuronsToday(account: string, now: number): number | null {
 export async function cloudflareNeuronsUsedToday(account: string, now = Date.now()): number {
   return Math.max(localNeuronsToday(account, now), remoteNeuronsToday(account, now) ?? 0);
 }
-
 async function averageOutputTokens(day: string, account: string, modelId: string): number | null {
   const row = getDb().prepare(`
     SELECT settled_calls, output_tokens FROM cloudflare_neuron_usage
@@ -233,7 +225,6 @@ async function averageOutputTokens(day: string, account: string, modelId: string
   if (!row || row.settled_calls < 3) return null;
   return row.output_tokens / row.settled_calls;
 }
-
 let lastPruneDay = '';
 async function pruneOldRows(now: number): void {
   const day = utcDay(now);
@@ -253,7 +244,6 @@ export async function cloudflareNeuronsAvailable(apiKey: string, now = Date.now(
   maybeRefreshRemote(apiKey, account, now);
   return cloudflareNeuronsUsedToday(account, now) < cap;
 }
-
 export class CloudflareNeuronCapError extends Error {
   readonly status = 429;
   readonly retryAfterSec: number;
@@ -274,7 +264,6 @@ export interface CloudflareCallEstimate extends NeuronUsage {
   /** The request's max_tokens, when the client sent one. Bounds the output guess. */
   maxOutputTokens?: number;
 }
-
 export interface CloudflareNeuronCall {
   /** The call completed: replace the estimate with what it really used. Pass
    *  null when the real usage is unknown (the estimate stays). */
@@ -286,7 +275,6 @@ export interface CloudflareNeuronCall {
    *  nothing was billed, so take the estimate back. */
   refund(): void;
 }
-
 const NOOP_CALL: CloudflareNeuronCall = { settle() {}, settleAtLeast() {}, refund() {} };
 
 /**
@@ -310,7 +298,7 @@ export async function startCloudflareCall(
     const max = n(estimate.maxOutputTokens) || Infinity;
     usage.outputTokens = Math.min(averageOutputTokens(day, account, modelId) ?? DEFAULT_OUTPUT_ESTIMATE, max);
   }
-  const estimated = neuronsFor(modelId, usage);
+const estimated = neuronsFor(modelId, usage);
 
   const cap = getCloudflareDailyNeuronCap();
   if (cap !== null) {
@@ -358,7 +346,6 @@ const remoteInFlight = new Set<string>();
 async function remoteAnalyticsEnabled(): boolean {
   return process.env.CLOUDFLARE_NEURON_ANALYTICS !== '0';
 }
-
 async function maybeRefreshRemote(apiKey: string, account: string, now: number): void {
   if (!remoteAnalyticsEnabled() || remoteInFlight.has(account)) return;
   if ((remoteNextCheck.get(account) ?? 0) > now) return;
@@ -398,7 +385,7 @@ export async function refreshRemoteNeurons(apiKey: string, now = Date.now()): Pr
       remoteNextCheck.set(account, now + REMOTE_BACKOFF_MS);
       return null;
     }
-    const total = n(groups[0]?.sum?.totalNeurons);
+const total = n(groups[0]?.sum?.totalNeurons);
     getDb().prepare(`
       INSERT INTO cloudflare_neuron_usage (day, account_id, model_id, remote_neurons, remote_checked_at_ms)
       VALUES (?, ?, ?, ?, ?)
@@ -443,7 +430,7 @@ export async function meterCloudflare<T>(
     if (e instanceof CloudflareNeuronCapError && wrapCapError) throw wrapCapError(e);
     throw e;
   }
-  let result: T;
+let result: T;
   try {
     result = await run();
   } catch (e) {

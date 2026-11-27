@@ -68,7 +68,7 @@ describe('Typhoon provider', async () => {
 
   it.each([200, 400, 402, 404, 429, 500])('leaves other validation responses inconclusive (%s)', async status => {
     vi.spyOn(global, 'fetch').mockResolvedValue(json({ detail: 'Something else' }, status, { 'Retry-After': '17' }));
-    await expect(getProvider('typhoon')!.validateKey('test-key')).rejects.toMatchObject({ status, async retryAfterMs: 17_000 });
+    await expect(getProvider('typhoon')!.validateKey('test-key')).rejects.toMatchObject({ status, retryAfterMs: 17_000 });
   });
 
   it('does not accept malformed validation JSON', async () => {

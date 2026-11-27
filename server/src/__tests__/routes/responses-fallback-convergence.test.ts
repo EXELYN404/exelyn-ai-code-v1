@@ -30,7 +30,6 @@ async function fakeRoute(provider: any) {
     platform: 'fake', displayName: 'Fake Model', rpdLimit: null, tpdLimit: null,
   };
 }
-
 async function throwingProvider(err: any) {
   return {
     async chatCompletion() { throw err; },
@@ -38,7 +37,6 @@ async function throwingProvider(err: any) {
     async *streamChatCompletion(): AsyncGenerator<any> { throw err; },
   };
 }
-
 async function post(app: Express, path: string, body: any, key: string) {
   const server = app.listen(0, '127.0.0.1');
   if (!server.listening) await new Promise<void>(resolve => server.once('listening', () => resolve()));
@@ -52,7 +50,6 @@ async function post(app: Express, path: string, body: any, key: string) {
   server.close();
   return { status: res.status, text };
 }
-
 async function cooldownExpiry(): number | null {
   const row = getDb().prepare(
     "SELECT expires_at_ms FROM rate_limit_cooldowns WHERE platform = 'fake' AND model_id = 'fake-model' AND key_id = 1",
@@ -61,7 +58,7 @@ async function cooldownExpiry(): number | null {
 }
 
 describe('/v1/responses shared-loop convergence', async () => {
-  let async app: Express;
+  let app: Express;
   let key: string;
 
   beforeAll(async () => {
@@ -122,11 +119,11 @@ describe('/v1/responses shared-loop convergence', async () => {
       yield { id: 'c', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }] };
       throw Object.assign(new Error('OpenRouter API error 503: Provider returned error'), { status: 503 });
     }
-    async function* good(): AsyncGenerator<any> {
+async function* good(): AsyncGenerator<any> {
       yield { id: 'c', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [{ index: 0, delta: { role: 'assistant', content: 'recovered ' }, finish_reason: null }] };
       yield { id: 'c', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [{ index: 0, delta: { content: 'answer' }, finish_reason: 'stop' }] };
     }
-    const streamGood = vi.fn(good);
+const streamGood = vi.fn(good);
     mockRouteRequest
       .mockReturnValueOnce(fakeRoute({ async chatCompletion() { throw new Error('nope'); }, streamChatCompletion: roleThenError }))
       .mockReturnValueOnce(fakeRoute({ async chatCompletion() { throw new Error('nope'); }, streamChatCompletion: streamGood }));

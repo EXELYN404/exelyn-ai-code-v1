@@ -29,13 +29,11 @@ async function addKey(platform: string, monthlyRequestCap: number, baseUrl: stri
       `).run(platform, encrypted, iv, authTag, monthlyRequestCap);
   return Number(row.lastInsertRowid);
 }
-
 async function spendRequests(keyId: number, requests: number) {
   getDb().prepare(
     'INSERT INTO key_monthly_usage (key_id, month, requests, tokens) VALUES (?, ?, ?, 10)',
   ).run(keyId, new Date().toISOString().slice(0, 7), requests);
 }
-
 const ok = (results: unknown) => new Response(JSON.stringify({ results }), { async status: 200 });
 
 describe('rerank honors the per-key monthly budget (#1158)', async () => {

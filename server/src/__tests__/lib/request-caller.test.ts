@@ -17,7 +17,6 @@ interface RequestRow {
   caller: string | null;
   status: string;
 }
-
 async function latestRequest(): RequestRow | undefined {
   return await getDb().prepare(
     `SELECT platform, model_id, caller, status FROM requests ORDER BY id DESC LIMIT 1`,

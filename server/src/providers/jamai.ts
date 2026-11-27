@@ -15,11 +15,9 @@ export async function jamaiHeaders(credential: string): Record<string, string> {
   if (!match) throw Object.assign(new Error('JamAI requires a project ID and PAT in project_id:PAT form'), { status: 401 });
   return { Authorization: `Bearer ${match[2]}`, 'X-PROJECT-ID': match[1], 'Content-Type': 'application/json' };
 }
-
 async function checkModel(requested: string, returned: unknown): void {
   if (returned !== requested) throw upstreamError('returned a different or missing model identity');
 }
-
 export class JamaiProvider extends BaseProvider {
   readonly platform: Platform = 'jamai';
   readonly name = 'JamAI Base';
@@ -47,11 +45,10 @@ export class JamaiProvider extends BaseProvider {
   private record(res: Response, endpoint: string, context?: QuotaObservationContext, modelId?: string): void {
     recordQuotaObservationsFromResponse(res, { ...context, platform: this.platform, endpoint, modelId });
   }
-
-  async validateKey(credential: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+async validateKey(credential: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
     let headers: Record<string, string>;
     try { headers = jamaiHeaders(credential); } catch { return { valid: false, error: 'JamAI requires both a project ID (proj_…) and a PAT (jamai_pat_…)' }; }
-    const res = await this.fetchWithTimeout(`${JAMAI_BASE_URL}/models`, { headers, redirect: 'error' },
+const res = await this.fetchWithTimeout(`${JAMAI_BASE_URL}/models`, { headers, redirect: 'error' },
       providerTimeoutMs(this.platform, 30_000), { timeoutBounds: 'request' });
     this.record(res, 'models', quotaContext);
     if (res.headers.get('cf-mitigated') === 'challenge') throw providerHttpError(res, 'JamAI key validation was blocked; credentials were not checked');
@@ -75,8 +72,7 @@ export class JamaiProvider extends BaseProvider {
     if (!res.ok) throw providerHttpError(res, `JamAI API error (HTTP ${res.status})`);
     return res;
   }
-
-  async chatCompletion(credential: string, messages: ChatMessage[], modelId: string,
+async chatCompletion(credential: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): Promise<ChatCompletionResponse> {
     const res = await this.request(credential, messages, modelId, options, false, quotaContext);
     const data = await res.json() as ChatCompletionResponse;
@@ -92,8 +88,7 @@ export class JamaiProvider extends BaseProvider {
     data._routed_via = { platform: this.platform, model: modelId };
     return data;
   }
-
-  async *streamChatCompletion(credential: string, messages: ChatMessage[], modelId: string,
+async *streamChatCompletion(credential: string, messages: ChatMessage[], modelId: string,
     options?: CompletionOptions, quotaContext?: QuotaObservationContext): AsyncGenerator<ChatCompletionChunk> {
     const res = await this.request(credential, messages, modelId, options, true, quotaContext);
     let finished = false;

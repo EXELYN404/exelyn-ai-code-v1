@@ -66,11 +66,9 @@ export function budgetThresholdCrossings(
   consider('tokens', usage.tokens, caps.tokenCap);
   return crossings;
 }
-
 function stateKey(keyId: number, month: string): string {
   return `budget_alerts_fired:${keyId}:${month}`;
 }
-
 function firedList(raw: string | undefined): string[] {
   if (!raw) return [];
   try {
@@ -80,7 +78,6 @@ function firedList(raw: string | undefined): string[] {
     return [];
   }
 }
-
 function pct(used: number, cap: number): string {
   return `${Math.floor((used / cap) * 100)}%`;
 }
@@ -172,7 +169,6 @@ export function budgetWebhookPayload(
     })),
   };
 }
-
 function dispatchBudgetWebhook(
   keyId: number,
   label: string,

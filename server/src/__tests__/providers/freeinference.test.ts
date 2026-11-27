@@ -51,7 +51,7 @@ describe('FreeInference chat', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(sse(model)); const chunks = [];
     for await (const chunk of new FreeInferenceProvider().streamChatCompletion('test-key', messages, model)) chunks.push(chunk);
     expect(chunks[0].choices[0].delta.content).toBe('OK');
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, async stream: true });
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model, stream: true });
   });
   it.each(['bge-m3', 'glm-5.3', 'paid-model', 'deepseek-v4-flash:paid', 'DEEPSEEK-V4-FLASH'])('rejects untested/non-chat route %s before a request', async id => {
     const fetch = vi.spyOn(global, 'fetch'); const provider = new FreeInferenceProvider();

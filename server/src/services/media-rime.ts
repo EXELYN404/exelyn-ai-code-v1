@@ -5,7 +5,6 @@ import type { SpeechParams, TranscriptionParams } from './media.js';
 export class RimeMediaError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string, readonly retryAfterMs?: number) { super(message); }
 }
-
 const VOICES = new Set(['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse', 'marin', 'cedar']);
 const TTS_HOSTS: Record<string, string> = { coda: 'https://coda.api.rime.ai/', mistv3: 'https://mist.api.rime.ai/' };
 
@@ -31,7 +30,7 @@ export async function rimeSpeech(model: string, key: string | null, p: SpeechPar
   if (!response.body || Number(response.headers.get('content-length')) > max) {
     await response.body?.cancel(); throw new RimeMediaError('Rime speech output is missing or too large', 502);
   }
-  const reader = response.body.getReader(), chunks: Buffer[] = [];
+const reader = response.body.getReader(), chunks: Buffer[] = [];
   let bytes = 0;
   try {
     while (true) {
@@ -41,7 +40,7 @@ export async function rimeSpeech(model: string, key: string | null, p: SpeechPar
       chunks.push(Buffer.from(value));
     }
   } finally { reader.releaseLock(); }
-  const audio = Buffer.concat(chunks);
+const audio = Buffer.concat(chunks);
   if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') throw new RimeMediaError('Rime returned no recognized WAV audio', 502);
   return { audio, contentType: 'audio/wav' };
 }
@@ -70,7 +69,7 @@ export async function rimePcm(file: Buffer, provider = 'Rime'): Buffer {
   const frames = data.length / align, outputFrames = Math.floor(frames * 16000 / rate);
   if (outputFrames < 1 || outputFrames * 2 > 16 * 1024 * 1024) throw new RimeMediaError(provider + ' transcription exceeds the 16 MiB decoded-audio limit', 413);
   const output = Buffer.alloc(outputFrames * 2);
-  const sample = async (async index: number) => {
+  const sample = async (index: number) => {
     const start = Math.min(index, frames - 1) * align;
     return channels === 1 ? data.readInt16LE(start) : (data.readInt16LE(start) + data.readInt16LE(start + 2)) / 2;
   };
@@ -80,7 +79,6 @@ export async function rimePcm(file: Buffer, provider = 'Rime'): Buffer {
   }
   return output;
 }
-
 export async function rimeTranscription(model: string, key: string | null, p: TranscriptionParams): Promise<{ text: string; language: string; duration: number }> {
   if (!key) throw new RimeMediaError('Rime API key required', 401);
   if (model !== 'rime-stt') throw new RimeMediaError('Unknown Rime transcription model', 400);
@@ -120,7 +118,7 @@ export async function rimeTranscription(model: string, key: string | null, p: Tr
               // terminal events and respect backpressure during a long upload.
               if (socket.bufferedAmount < 128 * 1024) {
                 if (offset >= pcm.length) { socket.send(JSON.stringify({ end: {} })); return; }
-                const chunk = pcm.subarray(offset, offset + 32 * 1024); offset += chunk.length;
+const chunk = pcm.subarray(offset, offset + 32 * 1024); offset += chunk.length;
                 socket.send(JSON.stringify({ audio: chunk.toString('base64') }));
               }
               pump = setTimeout(send, socket.bufferedAmount >= 128 * 1024 ? 10 : 0);

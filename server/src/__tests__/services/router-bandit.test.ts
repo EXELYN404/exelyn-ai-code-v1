@@ -70,7 +70,6 @@ async function addHistory(platform: string, modelId: string, opts: {
     ins.run(platform, modelId, 'error', 0, opts.latencyMs ?? 1000, 'boom', opts.ttfbMs ?? null);
   }
 }
-
 async function pickCounts(runs: number): Record<string, number> {
   const counts: Record<string, number> = {};
   for (let i = 0; i < runs; i++) {

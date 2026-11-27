@@ -21,7 +21,6 @@ async function addCustomKey(db: Database.Database, baseUrl: string, label: strin
   `).run(label, baseUrl);
   return Number(r.lastInsertRowid);
 }
-
 async function addCustomModel(db: Database.Database, modelId: string, keyId: number): number {
   const r = await db.prepare(`
     INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, enabled, key_id)
