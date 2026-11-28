@@ -11,9 +11,17 @@
     },
     "api/health.ts": {
       "maxDuration": 30
+    },
+    "api/router.ts": {
+      "maxDuration": 60,
+      "memory": 1024
     }
   },
   "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/router?path=:path*"
+    },
     {
       "source": "/server_info",
       "destination": "/api/server_info"
