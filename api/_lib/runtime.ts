@@ -515,6 +515,31 @@ const publicConversation = (row: any) => ({
 async function handleConversations(req: Req, res: Res, userId: string, rest: string[]) {
   const method = req.method ?? "GET";
   const query = req.query ?? {};
+
+  // `/conversations/search` and `/conversations/count` are collection routes,
+  // not conversation ids, so they must be matched before the id branch.
+  if (method === "GET" && rest[0] === "search") {
+    const { data, error } = await db()
+      .from("conversations")
+      .select("id, title, created_at, updated_at, agent_state")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(Number(query.limit ?? 50));
+    if (error) return json(res, 500, { detail: error.message });
+    return json(res, 200, {
+      conversations: (data ?? []).map((row) => publicConversation(row)),
+      next_page_id: null,
+    });
+  }
+
+  if (method === "GET" && rest[0] === "count") {
+    const { count } = await db()
+      .from("conversations")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId);
+    return json(res, 200, { count: count ?? 0 });
+  }
+
   const id = rest[0];
 
   if (id) {
