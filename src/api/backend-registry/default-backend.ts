@@ -4,6 +4,7 @@ import {
   getCookieAuthCloudHost,
   getLockedCloudHost,
 } from "../agent-server-config";
+import { SERVERLESS_SESSION_TOKEN } from "./auth";
 import type { Backend } from "./types";
 
 /**
@@ -57,6 +58,16 @@ export function makeDefaultLocalBackend(): Backend | null {
 
   const host = getAgentServerBaseUrl();
   const apiKey = getAgentServerSessionApiKey();
+
+  if (host && import.meta.env.VITE_SERVERLESS_RUNTIME === "true") {
+    return {
+      id: SEEDED_DEFAULT_BACKEND_ID,
+      name: DEFAULT_LOCAL_BACKEND_NAME,
+      host,
+      apiKey: SERVERLESS_SESSION_TOKEN,
+      kind: "cloud",
+    };
+  }
 
   if (!host || !apiKey) return null;
 
