@@ -1,21 +1,39 @@
-.git
-.github
-node_modules
-client/node_modules
-server/node_modules
-shared/node_modules
-client/dist
-server/dist
-server/data
-dist
+# Dependencies
+node_modules/
+
+# Build outputs (rebuilt in Docker)
+build/
+dist/
+
+# Development files
+.git/
+.github/
+.openhands/
+.agents/
+.pr/
+
+# Test files
+__tests__/
+tests/
+__mocks__/
+test-results/
+playwright-report*/
+coverage/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Environment
 .env
 .env.*
-*.db
-*.db-wal
-*.db-shm
-*.bak
-.encryption-key
-.DS_Store
-npm-debug.log*
-repo-assets
-free-ai-apis.pdf
+!.env.sample
+
+# Misc
+artifacts/
+*.tgz
+*.log

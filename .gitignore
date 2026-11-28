@@ -1,44 +1,50 @@
-# Dependencies
-node_modules/
-
-# Env files
+# i18n translation files make by script using `make build`
+public/locales/**/*
+src/i18n/declaration.ts
 .env
-.env.*
-!.env.example
-
-# Build output
-dist/
+.envrc
+node_modules/
 build/
-.vercel/
-.next/
-*.tsbuildinfo
+logs/
+/.tmp/live-e2e-state/
+# Scratch space for local E2E runs. Ignore the whole directory: besides the
+# mock-llm state dirs, the suite also drops an automation DB and an unignored
+# `secrets.json` here, which should never be committable.
+/.tmp/
+dist/
+__pycache__
 
-# OS/IDE
-.DS_Store
-.idea/
-.vscode/
-*.swp
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-*.log
-
-# Coverage
-coverage/
-
-# Supabase local
-.supabase/
-
-# Misc
-tmp/
-.temp/
-
-# Local DB
-server/data/
-*.db
-*.db-shm
-*.db-wal
+/test-results/
+/test-results-live/
+/test-results-mock-llm/
+/test-results-mock-llm-docker/
+/test-results-windows-install/
+/.mock-llm-markers/
+/playwright-report/
+/playwright-report-live/
+/playwright-report-mock-llm/
+/playwright-report-mock-llm-docker/
+/playwright-report-windows-install/
+/blob-report/
+/playwright/.cache/
+/.stryker-tmp/
+/reports/
+.react-router/
+ralph/
 .vercel
-.env*
+*.tgz
+
+# Local runtime artifacts produced by static-server / agent-server runs
+workspace/
+build-fresh/
+
+# Electron desktop build outputs
+/dist-electron/
+# Downloaded uv binary (populated by `npm run download-uv` before packaging)
+/resources/bin/
+# Downloaded Node.js distribution (populated by `npm run download-node` before packaging)
+/resources/node/
+# Per-arch runtime downloads for macOS universal builds (ELECTRON_ARCH=universal)
+/resources/bin-*/
+/resources/node-*/
