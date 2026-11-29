@@ -1,3 +1,4 @@
+import { SERVERLESS_SESSION_TOKEN } from "./auth";
 import {
   SEEDED_DEFAULT_BACKEND_ID,
   makeDefaultLocalBackend,
@@ -67,6 +68,23 @@ function shouldSyncLauncherDefaultLocalBackend(
   );
 }
 
+/**
+ * Backends seeded before the serverless runtime was typed as local were stored
+ * as cloud entries, and cloud entries are probed against Cloud auth endpoints —
+ * which reads as logged out. Repair them on load.
+ */
+function normalizeServerlessBackends(backends: Backend[]): Backend[] {
+  let changed = false;
+  const normalized = backends.map((backend) => {
+    if (backend.apiKey !== SERVERLESS_SESSION_TOKEN) return backend;
+    if (backend.kind === "local" && backend.authMode !== "cookie") return backend;
+    changed = true;
+    return { ...backend, kind: "local" as const, authMode: undefined };
+  });
+  if (changed) writeStoredBackends(normalized);
+  return normalized;
+}
+
 function syncLauncherDefaultLocalBackend(backends: Backend[]): Backend[] {
   const defaultBackend = makeDefaultLocalBackend();
   if (!defaultBackend) return backends;
@@ -129,7 +147,7 @@ export function readStoredBackends(): Backend[] {
 
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const valid = parsed.filter(isValidBackend);
+    const valid = normalizeServerlessBackends(parsed.filter(isValidBackend));
 
     // If the stored array is empty (or everything in it failed validation),
     // only re-seed when the launcher supplied both a host and API key.
