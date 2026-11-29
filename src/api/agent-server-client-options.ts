@@ -1,3 +1,7 @@
+import {
+  SERVERLESS_SESSION_TOKEN,
+  resolveServerlessToken,
+} from "#/api/backend-registry/auth";
 import { buildHttpBaseUrl } from "#/utils/websocket-url";
 import { getAgentServerWorkingDir } from "./agent-server-config";
 import { getEffectiveLocalBackend } from "./backend-registry/active-store";
@@ -50,8 +54,12 @@ export function getAgentServerClientOptions(
     throw new NoBackendAvailableError();
   }
 
-  const apiKey =
+  const rawKey =
     overrides.sessionApiKey ?? overrides.apiKey ?? backend?.apiKey ?? undefined;
+  const apiKey =
+    rawKey === SERVERLESS_SESSION_TOKEN
+      ? (resolveServerlessToken() ?? rawKey)
+      : rawKey;
 
   const conversationId =
     overrides.conversationId ??
