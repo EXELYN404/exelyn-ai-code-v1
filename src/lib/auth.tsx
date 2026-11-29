@@ -1,5 +1,6 @@
 import React from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { setServerlessSessionToken } from "#/api/backend-registry/auth";
 import { isSupabaseConfigured, supabase } from "#/lib/supabase";
 
 interface AuthContextValue {
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(({ data }) => {
         if (!active) return;
         setSession(data.session ?? null);
+        setServerlessSessionToken(data.session?.access_token ?? null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -41,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
+      setServerlessSessionToken(next?.access_token ?? null);
     });
 
     return () => {
