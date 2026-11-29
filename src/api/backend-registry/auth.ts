@@ -15,6 +15,10 @@ export function setServerlessSessionToken(token: string | null): void {
  * from storage keeps header building synchronous for the many call sites that
  * cannot await.
  */
+export function resolveServerlessToken(): string | null {
+  return cachedToken ?? readStoredSupabaseToken();
+}
+
 function readStoredSupabaseToken(): string | null {
   if (typeof localStorage === "undefined") return null;
   try {
@@ -46,7 +50,7 @@ export function buildAuthHeaders(backend: Backend): Record<string, string> {
   if (backend.kind === "cloud" && backend.authMode === "cookie") return {};
 
   if (backend.apiKey === SERVERLESS_SESSION_TOKEN) {
-    const token = cachedToken ?? readStoredSupabaseToken();
+    const token = resolveServerlessToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
