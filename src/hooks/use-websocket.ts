@@ -1,4 +1,5 @@
 import React from "react";
+import { maybeCreateServerlessSocket } from "#/utils/serverless-socket";
 import { sendWebSocketAuth } from "#/utils/websocket-auth";
 import { startHandshakeWatchdog } from "#/utils/websocket-handshake";
 
@@ -63,7 +64,8 @@ export const useWebSocket = (url: string, options?: WebSocketHookOptions) => {
       wsUrl = `${url}?${params.toString()}`;
     }
 
-    const ws = new WebSocket(wsUrl);
+    const ws =
+      maybeCreateServerlessSocket(wsUrl) ?? new WebSocket(wsUrl);
     wsRef.current = ws;
     // Mark this WebSocket instance as allowed to reconnect
     allowedToReconnectRef.current.add(ws);
