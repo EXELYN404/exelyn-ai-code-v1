@@ -745,6 +745,30 @@ export async function handle(req: Req, res: Res): Promise<void> {
     return json(res, 200, body);
   }
 
+
+  if (segments[0] === "workspaces") {
+    const defaultWorkspace = {
+      id: "default",
+      name: "EXELYN workspace",
+      path: "/workspace",
+    };
+    if (req.method === "GET") {
+      return json(res, 200, { workspaces: [defaultWorkspace], workspaceParents: [] });
+    }
+    if (req.method === "POST") {
+      const body = parseBody(req) as { workspaces?: unknown[]; parents?: unknown[] };
+      const extra = Array.isArray(body.workspaces) ? body.workspaces : [];
+      return json(res, 200, {
+        workspaces: [defaultWorkspace, ...(extra as never[])],
+        workspaceParents: [],
+      });
+    }
+    if (req.method === "DELETE") {
+      return json(res, 200, { deleted: true });
+    }
+    return json(res, 405, { detail: "Method not allowed" });
+  }
+
   if (segments[0] === "secrets") return json(res, 200, { secrets: [] });
   if (segments[0] === "user") {
     return json(res, 200, { id: userId, name: "EXELYN AI user", runtime: "serverless" });
